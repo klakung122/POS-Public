@@ -1,0 +1,124 @@
+/*MainPage*/
+
+.head {
+    font-size: 32px;
+    font-weight: 600;
+}
+
+.sub-head {
+    font-size: 26px;
+    font-weight: 600;
+}
+
+.box:nth-child(1) .icon-box {
+    color: #34C759;
+}
+
+.box:nth-child(2) .icon-box {
+    color: #F44336;
+}
+
+.box:nth-child(3) .icon-box {
+    color: #2563EB;
+}
+
+.con {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    padding: 10px;
+    align-self: stretch;
+    border-radius: 10px;
+    background: #FFF;
+}
+
+.status {
+    display: inline-block;
+    background-color: #FF9F00;
+    color: white;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 3px 10px;
+    border-radius: 10px;
+    min-width: 76px;
+    box-sizing: border-box;
+}
+
+.btn-con {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+.btn-check {
+    display: flex;
+    font-size: 18px;
+    color: #1b1b1b;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: none;
+}
+
+.title-con {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.btn-edit,
+.btn-full {
+    display: flex;
+    align-items: center;
+    height: fit-content;
+    padding: 5px;
+    font-size: 20px;
+    border: 0.5px solid #B9B9B9;
+    border-radius: 5px;
+    cursor: pointer;
+    background: #ffffff;
+}
+
+/*SalesPage*/
+
+.hi-ti {
+    display: flex;
+    flex-direction: column;
+}
+
+.hi-ti span:nth-child(2) {
+    color: rgba(28, 28, 30, 0.70);
+    font-size: 18px;
+    font-weight: 600;
+}
+
+/*TablesPage*/
+
+.table-con {
+    display: flex;
+    padding: 10px 19px;
+    gap: 40px;
+    align-self: stretch;
+    flex-wrap: wrap;
+}
+
+.tables {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 170px;
+    height: 170px;
+    position: relative;
+}
+
+.table-i {
+    position: absolute;
+    z-index: 1;
+}
+
+.tables span {
+    color: rgba(0, 0, 0, 0.70);
+    font-size: 36px;
+    font-weight: 700;
+    z-index: 2;
+}

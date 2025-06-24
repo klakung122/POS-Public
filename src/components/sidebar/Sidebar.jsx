@@ -1,0 +1,87 @@
+import './Sideber.css'
+import React from 'react'
+import { useNavigate } from 'react-router-dom';
+import { BiSolidDashboard, BiSolidFoodMenu } from "react-icons/bi";
+import { IoFolderOpen, IoSettingsSharp } from "react-icons/io5";
+import { FaClock, FaCircleUser } from "react-icons/fa6";
+import { FaCalendarDay } from "react-icons/fa";
+import { MdAnalytics } from "react-icons/md";
+import { HiOutlineLogout } from "react-icons/hi";
+
+function Sidebar() {
+    const navItems = [
+        { icon: <BiSolidDashboard className="nav-icon" />, label: 'Dashboard', to: '/admin' },
+        { icon: <BiSolidFoodMenu className="nav-icon" />, label: 'Menus', to: '/admin/menus' },
+        { icon: <IoFolderOpen className="nav-icon" />, label: 'Orders', to: '/admin/orders' },
+        { icon: <FaClock className="nav-icon" />, label: 'History', to: '/admin/history' },
+        { icon: <MdAnalytics className="nav-icon" />, label: 'Analytic', to: '/admin/analytic' },
+        { icon: <IoSettingsSharp className="nav-icon" />, label: 'Setting', to: '/admin/setting' },
+    ];
+
+    const navigate = useNavigate();
+
+    const handleNavigate = (path) => {
+        navigate(path);
+    };
+
+    const handleLogout = () => {
+        console.log("Logging out...");
+        navigate('/login');
+    };
+
+    return (
+        <>
+            <nav className='sidebar'>
+                <div className="head-side">
+                    <img src="/src/assets/iconpos.png" alt="" />
+                    <div className="title-side">
+                        <span>FoodPOS</span>
+                        <span>Thu 16 Jun</span>
+                    </div>
+                </div>
+
+                <div className="line" />
+
+                <div className="user">
+                    <FaCircleUser className='user-i' />
+                    <div className="title-side">
+                        <span>Name: Tonkla</span>
+                        <span>ID: 652020</span>
+                    </div>
+                </div>
+
+                <div className="line" />
+
+                <ul className='ul-sidebar'>
+                    {navItems.map((item, index) => {
+                        const isActive = location.pathname === item.to;
+                        return (
+                            <li key={index} className="nav-item">
+                                {isActive && <div className="active-indicator" />}
+                                <div
+                                    className={`nav-link ${isActive ? 'active' : ''}`}
+                                    onClick={() => handleNavigate(item.to)}
+                                >
+                                    {item.icon}
+                                    <span>{item.label}</span>
+                                </div>
+                            </li>
+                        );
+                    })}
+                </ul>
+                <div className="line" />
+
+                <ul className='ul-sidebar'>
+                    <li>
+                        <div className="nav-link logout" onClick={handleLogout}>
+                            <HiOutlineLogout className="nav-icon" />
+                            <span>Logout</span>
+                        </div>
+                    </li>
+                </ul>
+            </nav>
+        </>
+    )
+}
+
+export default Sidebar

@@ -1,0 +1,58 @@
+.box-con {
+    display: flex;
+    align-self: stretch;
+    height: fit-content;
+    gap: 20px;
+}
+
+.box {
+    display: flex;
+    padding: 10px;
+    align-items: center;
+    gap: 10px;
+    min-width: 320px;
+    border-radius: 10px;
+    background: #FFF;
+    box-sizing: border-box;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.icon-box {
+    display: flex;
+    padding: 20px;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    border-radius: 10px;
+    background: #F4F4F4;
+    font-size: 48px;
+}
+
+.box-title {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.box-title span:nth-child(1) {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.box-title span:nth-child(2),
+.box-title span:nth-child(3) {
+    font-size: 18px;
+    color: rgba(28, 28, 30, 0.70);
+    transition: all 0.3s ease
+}
+
+.active-box {
+    background-color: #007bff;
+    color: white;
+}
+
+.active-box span:nth-child(2),
+.active-box span:nth-child(3) {
+    color: white;
+}

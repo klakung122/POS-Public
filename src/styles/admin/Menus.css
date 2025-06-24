@@ -1,0 +1,145 @@
+.box-ms {
+    justify-content: center;
+}
+
+.btn-sh,
+.btn-te,
+.btn-ps,
+.btn-ad,
+.btn-se {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: solid 1px #B9B9B9;
+    color: #5a5a5a;
+    border-radius: 5px;
+    background-color: #fff;
+    font-size: 18px;
+    padding: 5px 8px;
+    cursor: pointer;
+}
+
+.btn-ps,
+.btn-se {
+    justify-content: center;
+    background-color: #007bff;
+    color: #fff;
+    border: solid 1px #007bff;
+    min-width: 100px;
+    transition: all 0.3s ease;
+}
+
+.btn-ps:hover,
+.btn-se:hover {
+    background-color: #0059b8;
+    border: solid 1px #0059b8;
+}
+
+.title {
+    display: flex;
+    justify-content: center;
+    padding: 10px;
+    background-color: #f1f1f1;
+}
+
+.title span {
+    display: flex;
+    align-items: center;
+    font-size: 20px;
+    color: #5a5a5a;
+}
+
+.i-cat {
+    font-size: 28px;
+    color: #9b9b9b;
+    cursor: pointer;
+}
+
+.cat-con {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.cat {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    gap: 15px;
+    background: #f9f9f9;
+    border: 2px solid #f1f1f1;
+    border-radius: 5px;
+}
+
+.cat-name {
+    display: flex;
+    flex: 1;
+    font-size: 18px;
+}
+
+.btn-pen,
+.btn-de {
+    border: none;
+    background: none;
+    padding: 0;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 5px;
+    transition: all 0.3s ease;
+}
+
+.btn-pen {
+    color: #007bff;
+}
+
+.btn-pen:hover {
+    color: #0059b8;
+}
+
+.btn-de {
+    color: #5a5a5a;
+}
+
+.btn-de:hover {
+    color: #d35656;
+}
+
+.line-hi {
+    border-radius: 50px;
+    width: 2px;
+    background: #9b9b9b;
+}
+
+.switch.ch {
+    width: 34px;
+    height: 20px;
+}
+
+.slider.ch:before {
+    height: 12px;
+    width: 12px;
+    left: 4px;
+    bottom: 4px;
+}
+
+input:checked+.slider.ch:before {
+    transform: translateX(14px);
+}
+
+.menutitle.ch {
+    gap: 0;
+    justify-content: space-between;
+    padding: 0;
+}
+
+.menuti-con {
+    display: flex;
+    flex: 1;
+    gap: 5px;
+    padding: 10px;
+}
+
+.btn-con.ch {
+    padding: 10px;
+}
