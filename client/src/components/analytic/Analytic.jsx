@@ -1,9 +1,9 @@
 import './Analytic.css'
 import React, { useState } from 'react'
-import LineChart from '../../components/graph/LineChart'
-import CurcleChart from '../../components/graph/CurcleChart'
-import Vector from '../../components/svg/Vector'
-import Table from '../../components/table/Table'
+import LineChart from '../graph/LineChart'
+import CurcleChart from '../graph/CurcleChart'
+import Vector from '../svg/Vector'
+import Table from '../table/Table'
 import { FaSortUp } from "react-icons/fa";
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { AiOutlineFullscreen } from "react-icons/ai";
