@@ -18,7 +18,7 @@ function AppWrapper() {
 
   return (
     <Routes>
-      <Route path="/" element={<h1>หน้าแรก</h1>} />
+      <Route path="/" element={<h1>น่ารัก</h1>} />
       <Route path="/admin" element={<Dashboard />} />
       <Route path="/admin/menus" element={<Menus />} />
       <Route path="/admin/orders" element={<Orders />} />
