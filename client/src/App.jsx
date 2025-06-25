@@ -6,6 +6,7 @@ import Orders from './pages/admin/orders/Orders';
 import History from './pages/admin/History';
 import AnalyticPage from './pages/admin/AnalyticPage';
 import Setting from './pages/admin/setting/Setting';
+import Login from './pages/admin/Login';
 import './styles/App.css'
 
 function AppWrapper() {
@@ -18,7 +19,7 @@ function AppWrapper() {
 
   return (
     <Routes>
-      <Route path="/" element={<h1>หน้าแรก</h1>} />
+      <Route path="/" element={<Login />} />
       <Route path="/admin" element={<Dashboard />} />
       <Route path="/admin/menus" element={<Menus />} />
       <Route path="/admin/orders" element={<Orders />} />
