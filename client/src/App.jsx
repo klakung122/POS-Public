@@ -7,6 +7,7 @@ import History from './pages/admin/History';
 import AnalyticPage from './pages/admin/AnalyticPage';
 import Setting from './pages/admin/setting/Setting';
 import Login from './pages/admin/Login';
+import PrivateRoute from './PrivateRoute';
 import './styles/App.css'
 
 function AppWrapper() {
@@ -20,12 +21,12 @@ function AppWrapper() {
   return (
     <Routes>
       <Route path="/" element={<Login />} />
-      <Route path="/admin" element={<Dashboard />} />
-      <Route path="/admin/menus" element={<Menus />} />
-      <Route path="/admin/orders" element={<Orders />} />
-      <Route path="/admin/history" element={<History />} />
-      <Route path="/admin/analytic" element={<AnalyticPage />} />
-      <Route path="/admin/setting" element={<Setting />} />
+      <Route path="/admin" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
+      <Route path="/admin/menus" element={<PrivateRoute><Menus /></PrivateRoute>} />
+      <Route path="/admin/orders" element={<PrivateRoute><Orders /></PrivateRoute>} />
+      <Route path="/admin/history" element={<PrivateRoute><History /></PrivateRoute>} />
+      <Route path="/admin/analytic" element={<PrivateRoute><AnalyticPage /></PrivateRoute>} />
+      <Route path="/admin/setting" element={<PrivateRoute><Setting /></PrivateRoute>} />
     </Routes>
   );
 }

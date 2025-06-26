@@ -18,6 +18,10 @@ function Sidebar() {
         { icon: <IoSettingsSharp className="nav-icon" />, label: 'Setting', to: '/admin/setting' },
     ];
 
+    const name = localStorage.getItem("name") || "-";
+    const username = localStorage.getItem("username") || "-";
+    const role = localStorage.getItem("role") || "-";
+
     const navigate = useNavigate();
 
     const handleNavigate = (path) => {
@@ -25,8 +29,8 @@ function Sidebar() {
     };
 
     const handleLogout = () => {
-        console.log("Logging out...");
-        navigate('/login');
+        localStorage.removeItem("loggedIn");
+        navigate('/');
     };
 
     return (
@@ -45,8 +49,9 @@ function Sidebar() {
                 <div className="user">
                     <FaCircleUser className='user-i' />
                     <div className="title-side">
-                        <span>Name: Tonkla</span>
-                        <span>ID: 652020</span>
+                        <span>Name: {name}</span>
+                        <span>ID: {username}</span>
+                        <span>Role: {role}</span>
                     </div>
                 </div>
 
