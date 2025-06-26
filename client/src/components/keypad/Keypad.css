@@ -1,0 +1,47 @@
+.keypad-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 10px;
+}
+
+.display {
+    font-size: 24px;
+    text-align: center;
+    margin-bottom: 20px;
+    width: 260px;
+    height: 40px;
+    border-radius: 5px;
+}
+
+.keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 75px);
+    gap: 10px;
+}
+
+.keypad button {
+    width: 75px;
+    height: 75px;
+    font-size: 24px;
+    font-weight: 600;
+    border: none;
+    border-radius: 50%;
+    background-color: #ddd;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.keypad button:hover {
+    background-color: #ccc;
+}
+
+.keypad .delete {
+    background: none;
+    transition: color 0.2s;
+}
+
+.keypad .delete:hover {
+    background: none;
+    color: rgb(68, 68, 68);
+}
