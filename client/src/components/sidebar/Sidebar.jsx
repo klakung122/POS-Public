@@ -3,7 +3,7 @@ import React from 'react'
 import { useNavigate } from 'react-router-dom';
 import { BiSolidDashboard, BiSolidFoodMenu } from "react-icons/bi";
 import { IoFolderOpen, IoSettingsSharp } from "react-icons/io5";
-import { FaClock, FaCircleUser } from "react-icons/fa6";
+import { FaClock, FaCircleUser, FaHive } from "react-icons/fa6";
 import { FaCalendarDay } from "react-icons/fa";
 import { MdAnalytics } from "react-icons/md";
 import { HiOutlineLogout } from "react-icons/hi";
@@ -33,7 +33,7 @@ function Sidebar() {
         <>
             <nav className='sidebar'>
                 <div className="head-side">
-                    <img src="/src/assets/iconpos.png" alt="" />
+                    <FaHive className='head-i' />
                     <div className="title-side">
                         <span>FoodPOS</span>
                         <span>Thu 16 Jun</span>

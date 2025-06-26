@@ -10,16 +10,9 @@
     font-weight: 600;
 }
 
-.box:nth-child(1) .icon-box {
-    color: #34C759;
-}
-
-.box:nth-child(2) .icon-box {
-    color: #F44336;
-}
-
-.box:nth-child(3) .icon-box {
+.box .icon-box {
     color: #2563EB;
+    background-color: #b1caff;
 }
 
 .con {

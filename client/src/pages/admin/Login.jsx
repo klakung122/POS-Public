@@ -11,13 +11,13 @@ function Login() {
                 <Ellipse1 className='prop-bg' />
                 <Ellipse2 className='prop-bg' />
                 <Ellipse3 className='prop-bg' />
-                <form className="form-con" action="">
+                <form className="form-con glass" action="">
                     <span>POS</span>
                     <div className="form">
                         <label htmlFor="">ID</label>
-                        <input type="text" />
+                        <input type="text" placeholder='Enter your ID' />
                         <label htmlFor="">Password</label>
-                        <input type="password" />
+                        <input type="password" placeholder='Enter your password' />
                         <button type="submit">Login</button>
                     </div>
                 </form>

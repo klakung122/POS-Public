@@ -20,9 +20,10 @@
     position: fixed;
 }
 
-.head-side img {
+.head-i {
     width: 70px;
     height: 70px;
+    color: #2e64f7;
 }
 
 .head-side {
@@ -101,15 +102,15 @@
 }
 
 .active {
-    color: #F7662E;
-    background: rgba(247, 102, 46, 0.13);
+    color: #2e64f7;
+    background: rgba(46, 116, 247, 0.13);
 }
 
 .active-indicator {
     width: 2px;
     height: 21px;
     border-radius: 50px;
-    background: #F7662E;
+    background: #2e64f7;
     top: 7px;
     left: -7px;
     position: absolute;
