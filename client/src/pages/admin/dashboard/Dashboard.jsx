@@ -1,5 +1,6 @@
 import '../../../styles/admin/Dashboard.css'
 import React, { useState, useEffect } from 'react'
+import axios from 'axios';
 import Sidebar from '../../../components/sidebar/Sidebar'
 import Table from '../../../components/table/Table'
 import Analytic from '../../../components/analytic/Analytic'

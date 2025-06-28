@@ -143,3 +143,14 @@ input:checked+.slider.ch:before {
 .btn-con.ch {
     padding: 10px;
 }
+
+/*Add*/
+
+.add {
+    gap: 10px;
+    padding: 1rem 1rem 0;
+}
+
+.add .sub-head {
+    font-size: 22px;
+}

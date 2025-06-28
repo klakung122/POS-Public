@@ -40,7 +40,13 @@ function Sidebar() {
                     <FaHive className='head-i' />
                     <div className="title-side">
                         <span>FoodPOS</span>
-                        <span>Thu 16 Jun</span>
+                        <span>
+                            {new Date().toLocaleDateString('en-GB', {
+                                weekday: 'short',
+                                day: '2-digit',
+                                month: 'short'
+                            })}
+                        </span>
                     </div>
                 </div>
 
