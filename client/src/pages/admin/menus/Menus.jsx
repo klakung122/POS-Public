@@ -2,10 +2,11 @@ import '../../../styles/admin/Menus.css';
 import React, { useState, useEffect } from 'react';
 import Box from '../../../components/box/Box';
 import Sidebar from '../../../components/sidebar/Sidebar';
+import DropdownMenu from '../../../components/dropdown/DropdownMenu';
+import AddMenu from './AddMenu';
 import ChoiceContent from './ChoiceContent';
 import CatagoryContent from './CatagoryContent';
-import DropdownMenu from '../../../components/dropdown/DropdownMenu';
-import { FaSearch, FaPlus, FaTable } from "react-icons/fa";
+import { FaSearch, FaPlus, FaTable, FaCaretUp, FaCaretDown, FaAngleRight } from "react-icons/fa";
 
 function Menus() {
     const [activeComponent, setActiveComponent] = useState(() => {
@@ -57,6 +58,8 @@ function Menus() {
 }
 
 function MainPage() {
+    const [isAdding, setIsAdding] = useState(false);
+
     return (
         <>
             <div className="con">
@@ -64,13 +67,20 @@ function MainPage() {
                     <span className='sub-head'>เมนูอาหาร</span>
                     <div className="btn-con">
                         <button className='btn-sh'><FaSearch /></button>
-                        <button className='btn-te'><FaTable />แก้ไขตารางเมนู</button>
-                        <button className='btn-ps'><FaPlus />เพิ่มเมนู</button>
+                        <button className='btn-ps' onClick={() => setIsAdding(true)}><FaPlus />เพิ่มเมนู</button>
                     </div>
                 </div>
 
                 <DropdownMenu />
             </div>
+
+            {isAdding && (
+                <div className="popup-overlay">
+                    <div className="popup-content">
+                        <AddMenu onBack={() => setIsAdding(false)} />
+                    </div>
+                </div>
+            )}
         </>
     )
 }

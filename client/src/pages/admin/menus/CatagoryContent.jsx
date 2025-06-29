@@ -13,13 +13,24 @@ function CatagoryContent() {
                     <span className='sub-head'>หมวดหมู่</span>
                     <div className="btn-con">
                         <button className='btn-ad no-select'
-                            onClick={() => setIsAdding(true)}><FaPlus />เพิ่มหมวดหมู่</button>
+                            onClick={() => setIsAdding(true)}
+                        >
+                            <FaPlus />เพิ่มหมวดหมู่
+                        </button>
                         <button className='btn-se no-select'>บันทึก</button>
                     </div>
                 </div>
 
-                {isAdding ? <AddCatagory /> : <Catagory />}
+                <Catagory />
             </div>
+
+            {isAdding && (
+                <div className="popup-overlay">
+                    <div className="popup-content">
+                        <AddCatagory onBack={() => setIsAdding(false)} />
+                    </div>
+                </div>
+            )}
         </>
     )
 }

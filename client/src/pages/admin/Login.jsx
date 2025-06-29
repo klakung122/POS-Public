@@ -50,9 +50,9 @@ function Login() {
                     <span>POS</span>
                     {message && <p>{message}</p>}
                     <div className="form">
-                        <label htmlFor="">ID</label>
+                        <label>ID</label>
                         <input type="text" placeholder='Enter your ID' value={username} onChange={(e) => setUsername(e.target.value)} required />
-                        <label htmlFor="">Password</label>
+                        <label>Password</label>
                         <input type="password" placeholder='Enter your password' value={password} onChange={(e) => setPassword(e.target.value)} required />
                         <button type="submit">Login</button>
                     </div>

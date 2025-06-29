@@ -1,13 +1,14 @@
 import React from 'react'
+import { FaAngleLeft } from "react-icons/fa";
 
-function AddCatagory() {
+function AddCatagory({ onBack }) {
     return (
         <div className='add'>
-            <span className='sub-head'>เพิ่มหมวดหมู่</span>
+            <span className='sub-head'><button type="button" onClick={onBack} ><FaAngleLeft /></button>เพิ่มหมวดหมู่</span>
             <form action="">
-                <label htmlFor="">ชื่อหมวดหมู่</label>
-                <input type="text" />
-                <button type="submit">บันทึก</button>
+                <label>ชื่อหมวดหมู่</label>
+                <input className='input' type="text" />
+                <button className='btn-el' type="submit">บันทึก</button>
             </form>
         </div>
     )
