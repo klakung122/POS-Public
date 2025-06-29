@@ -71,6 +71,9 @@ function AddMenu({ onBack }) {
                     </div>
                 )
                 }
+
+                <label>คำอธิบาย(ถ้ามี)</label>
+                <input type="text" className='input' />
                 <button className='btn-el' type="submit">บันทึก</button>
             </form >
         </div >
