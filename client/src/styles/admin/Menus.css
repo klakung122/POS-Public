@@ -374,7 +374,7 @@ input:checked+.slider.ch:before {
     cursor: pointer;
 }
 
-.btn-catagory {
+.btn-input {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -391,4 +391,12 @@ input:checked+.slider.ch:before {
     display: flex;
     flex-direction: column;
     gap: 10px;
+}
+
+.choice-ul {
+    padding: 0 2rem;
+}
+
+.choice-ul li {
+    color: #666666;
 }
