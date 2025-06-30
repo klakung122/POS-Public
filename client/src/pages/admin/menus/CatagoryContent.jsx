@@ -5,6 +5,26 @@ import AddCatagory from './AddCatagory';
 
 function CatagoryContent() {
     const [isAdding, setIsAdding] = useState(false);
+    const [categories, setCategories] = useState([]);
+
+    const fetchCategories = async () => {
+        try {
+            const res = await fetch('http://localhost:5000/api/categories');
+            const data = await res.json();
+            setCategories(data);
+        } catch (err) {
+            console.error('❌ Fetch error:', err);
+        }
+    };
+
+    useEffect(() => {
+        fetchCategories();
+    }, []);
+
+    const handleAdded = () => {
+        setIsAdding(false);
+        fetchCategories();
+    };
 
     return (
         <>
@@ -21,13 +41,13 @@ function CatagoryContent() {
                     </div>
                 </div>
 
-                <Catagory />
+                <Catagory categories={categories} />
             </div>
 
             {isAdding && (
                 <div className="popup-overlay">
                     <div className="popup-content">
-                        <AddCatagory onBack={() => setIsAdding(false)} />
+                        <AddCatagory onBack={handleAdded} />
                     </div>
                 </div>
             )}
@@ -35,7 +55,7 @@ function CatagoryContent() {
     )
 }
 
-function Catagory() {
+function Catagory({ categories }) {
     return (
         <>
             <div className="title no-select">
@@ -43,25 +63,17 @@ function Catagory() {
             </div>
 
             <div className="cat-con">
-                <div className="cat">
-                    <RxDragHandleDots2 className='i-cat' />
-                    <span className='cat-name no-select'>เมนูประจำร้าน</span>
-                    <div className="btn-con">
-                        <button className='btn-pen'><FaPen /></button>
-                        <div className="line-hi"></div>
-                        <button className='btn-de'><FaTrash /></button>
+                {categories.map((cat) => (
+                    <div className="cat" key={cat.id}>
+                        <RxDragHandleDots2 className='i-cat' />
+                        <span className='cat-name no-select'>{cat.name}</span>
+                        <div className="btn-con">
+                            <button className='btn-pen'><FaPen /></button>
+                            <div className="line-hi"></div>
+                            <button className='btn-de'><FaTrash /></button>
+                        </div>
                     </div>
-                </div>
-
-                <div className="cat">
-                    <RxDragHandleDots2 className='i-cat' />
-                    <span className='cat-name no-select'>เมนูประจำร้าน</span>
-                    <div className="btn-con">
-                        <button className='btn-pen'><FaPen /></button>
-                        <div className="line-hi"></div>
-                        <button className='btn-de'><FaTrash /></button>
-                    </div>
-                </div>
+                ))}
             </div>
         </>
     )
