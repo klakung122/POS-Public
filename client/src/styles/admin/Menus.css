@@ -144,6 +144,23 @@ input:checked+.slider.ch:before {
     padding: 10px;
 }
 
+.no-data-message {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+}
+
+.no-data-message span {
+    font-size: 20px;
+    color: #5a5a5a;
+}
+
+.no-data-message .line {
+    width: 100%;
+}
+
 /*Add*/
 
 .popup-overlay {

@@ -1,9 +1,9 @@
-// server.js
 import express from 'express';
 import dotenv from 'dotenv';
 import cors from 'cors';
 import authRoutes from './routes/auth.js';
 import categoryRoutes from './routes/categoryRoutes.js';
+import choiceRoutes from './routes/choices.js';
 import db from './db.js';
 
 dotenv.config();
@@ -17,6 +17,8 @@ app.use(express.json());
 app.get('/', (req, res) => {
     res.send('✅ Backend is working!');
 });
+
+app.use('/api/choices', choiceRoutes);
 
 app.use('/api/categories', categoryRoutes);
 

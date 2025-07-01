@@ -1,16 +1,22 @@
 import React, { useState } from 'react'
 import { FaAngleLeft } from "react-icons/fa";
 
-function AddCatagory({ onBack }) {
-    const [name, setName] = useState('');
+function AddCatagory({ onBack, editId = null, defaultName = '' }) {
+    const [name, setName] = useState(defaultName);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!name.trim()) return;
 
         try {
-            const res = await fetch('http://localhost:5000/api/categories', {
-                method: 'POST',
+            const url = editId
+                ? `http://localhost:5000/api/categories/${editId}`
+                : 'http://localhost:5000/api/categories';
+
+            const method = editId ? 'PUT' : 'POST';
+
+            const res = await fetch(url, {
+                method,
                 headers: {
                     'Content-Type': 'application/json',
                 },
@@ -18,9 +24,9 @@ function AddCatagory({ onBack }) {
             });
 
             if (res.ok) {
-                alert('เพิ่มหมวดหมู่สำเร็จ');
+                alert(editId ? 'แก้ไขสำเร็จ' : 'เพิ่มหมวดหมู่สำเร็จ');
                 setName('');
-                onBack(); // กลับหน้าหลักหรือหน้าก่อนหน้า
+                onBack(); // ปิด popup
             } else {
                 alert('เกิดข้อผิดพลาด');
             }
@@ -32,7 +38,10 @@ function AddCatagory({ onBack }) {
 
     return (
         <div className='add'>
-            <span className='sub-head'><button type="button" onClick={onBack} ><FaAngleLeft /></button>เพิ่มหมวดหมู่</span>
+            <span className='sub-head'>
+                <button type="button" onClick={onBack}><FaAngleLeft /></button>
+                {editId ? 'แก้ไขหมวดหมู่' : 'เพิ่มหมวดหมู่'}
+            </span>
             <form onSubmit={handleSubmit}>
                 <label>ชื่อหมวดหมู่</label>
                 <input
@@ -44,7 +53,7 @@ function AddCatagory({ onBack }) {
                 <button className='btn-el' type="submit">บันทึก</button>
             </form>
         </div>
-    )
+    );
 }
 
 export default AddCatagory

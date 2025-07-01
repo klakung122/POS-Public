@@ -3,8 +3,13 @@ import { FaAngleLeft, FaMinus, FaPlus } from "react-icons/fa";
 import { IoClose } from "react-icons/io5";
 
 function AddChoice({ onBack }) {
+    const [groupName, setGroupName] = useState('');
+    const [isRequired, setIsRequired] = useState(false);
     const [choiceMode, setChoiceMode] = useState('one');
     const [maxChoices, setMaxChoices] = useState(1);
+    const [choices, setChoices] = useState([
+        { id: Date.now(), label: '', priceMode: 'default', extraPrice: 0 },
+    ]);
 
     const handleIncrement = () => {
         setMaxChoices(prev => prev + 1);
@@ -16,17 +21,75 @@ function AddChoice({ onBack }) {
         }
     };
 
+    const handleChoiceChange = (id, updated) => {
+        setChoices((prev) =>
+            prev.map((c) => (c.id === id ? updated : c))
+        );
+    };
+
+    const addChoice = () => {
+        setChoices([...choices, {
+            id: Date.now(),
+            label: '',
+            priceMode: 'default',
+            extraPrice: 0,
+        }]);
+    };
+
+    const removeChoice = (id) => {
+        setChoices(choices.filter((c) => c.id !== id));
+    };
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+
+        const payload = {
+            groupName,
+            isRequired,
+            multipleChoice: choiceMode === 'multiple',
+            maxChoices: choiceMode === 'multiple' ? maxChoices : 1,
+            choices: choices.map(({ id, ...rest }) => rest)
+        };
+
+        try {
+            const res = await fetch('http://localhost:5000/api/choices', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                alert('เพิ่มกลุ่มตัวเลือกสำเร็จ');
+                onBack();
+            } else {
+                alert('เกิดข้อผิดพลาด');
+            }
+            console.log('✅ สร้างสำเร็จ');
+            window.location.reload();
+        } catch (err) {
+            console.error('❌', err);
+            alert('เชื่อมต่อไม่ได้');
+        }
+    };
+
     return (
         <div className='add'>
             <span className='sub-head'><button type="button" onClick={onBack} ><FaAngleLeft /></button>เพิ่มตัวเลือก</span>
-            <form action="">
+            <form onSubmit={handleSubmit}>
                 <label>ชื่อตัวเลือก</label>
-                <input type="text" className='input' />
+                <input
+                    type="text"
+                    className='input'
+                    value={groupName}
+                    onChange={(e) => setGroupName(e.target.value)}
+                />
                 <label className="essential no-select">
                     <span>ลูกค้าจำเป็นต้องเลือกไหม</span>
                     <label className="switch ch">
                         <input
                             type="checkbox"
+                            checked={isRequired}
+                            onChange={(e) => setIsRequired(e.target.checked)}
                         />
                         <span className="slider ch"></span>
                     </label>
@@ -77,17 +140,31 @@ function AddChoice({ onBack }) {
                 </label>
 
                 <label>ช้อยส์</label>
-                <ChoiceList />
+                <ChoiceList
+                    choices={choices}
+                    onChange={handleChoiceChange}
+                    onRemove={removeChoice}
+                    onAdd={addChoice}
+                />
+
                 <button className='btn-el' type="submit">บันทึก</button>
             </form>
         </div>
     )
 }
 
-function ChoiceItem({ onRemove }) {
-    const [label, setLabel] = useState('');
-    const [priceMode, setPriceMode] = useState('default');
-    const [extraPrice, setExtraPrice] = useState(0.0);
+function ChoiceItem({ id, data, onChange, onRemove }) {
+    const handleLabelChange = (e) => {
+        onChange(id, { ...data, label: e.target.value });
+    };
+
+    const handlePriceModeChange = (value) => {
+        onChange(id, { ...data, priceMode: value });
+    };
+
+    const handleExtraPriceChange = (e) => {
+        onChange(id, { ...data, extraPrice: parseFloat(e.target.value) || 0 });
+    };
 
     return (
         <div className="choice-item">
@@ -96,38 +173,39 @@ function ChoiceItem({ onRemove }) {
                     type="text"
                     placeholder="กรอกชื่อช้อยส์"
                     maxLength={100}
-                    value={label}
-                    onChange={(e) => setLabel(e.target.value)}
+                    value={data.label}
+                    onChange={handleLabelChange}
                 />
                 <button type="button" onClick={onRemove}><IoClose /></button>
             </div>
 
             <div className='bottom-ch'>
                 <label className='radio-row no-select'>
-                    <input className='radio-input'
+                    <input
                         type="radio"
-                        name={`price-${label}`}
+                        name={`price-${id}`}
                         value="default"
-                        checked={priceMode === 'default'}
-                        onChange={() => setPriceMode('default')}
+                        checked={data.priceMode === 'default'}
+                        onChange={() => handlePriceModeChange('default')}
                     />
                     <span>ราคาเท่าเดิม</span>
                 </label>
 
                 <label className='radio-row no-select'>
-                    <input className='radio-input'
+                    <input
                         type="radio"
-                        name={`price-${label}`}
+                        name={`price-${id}`}
                         value="add"
-                        checked={priceMode === 'add'}
-                        onChange={() => setPriceMode('add')}
+                        checked={data.priceMode === 'add'}
+                        onChange={() => handlePriceModeChange('add')}
                     />
                     <span>ราคาเพิ่มขึ้น</span>
-                    <input className='btch-input'
+                    <input
+                        className='btch-input'
                         type="number"
-                        value={extraPrice}
-                        onChange={(e) => setExtraPrice(parseFloat(e.target.value))}
-                        disabled={priceMode !== 'add'}
+                        value={data.extraPrice}
+                        onChange={handleExtraPriceChange}
+                        disabled={data.priceMode !== 'add'}
                         min={0}
                         step="0.01"
                     />
@@ -138,27 +216,23 @@ function ChoiceItem({ onRemove }) {
     );
 }
 
-function ChoiceList() {
-    const [choices, setChoices] = useState([0]);
-
-    const addChoice = () => {
-        setChoices([...choices, Date.now()]);
-    };
-
-    const removeChoice = (id) => {
-        setChoices(choices.filter((c) => c !== id));
-    };
-
+function ChoiceList({ choices, onChange, onRemove, onAdd }) {
     return (
         <>
-            {choices.map((id) => (
-                <ChoiceItem key={id} onRemove={() => removeChoice(id)} />
+            {choices.map((choice) => (
+                <ChoiceItem
+                    key={choice.id}
+                    id={choice.id}
+                    data={choice}
+                    onChange={onChange}
+                    onRemove={() => onRemove(choice.id)}
+                />
             ))}
 
             <button
                 className='btn-choice'
                 type="button"
-                onClick={addChoice}
+                onClick={onAdd}
             >
                 เพิ่มช้อยส์
             </button>

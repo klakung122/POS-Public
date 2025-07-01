@@ -2,28 +2,38 @@ import React, { useState, useEffect } from 'react'
 import { FaPlus, FaPen, FaTrash } from 'react-icons/fa'
 import { RxDragHandleDots2 } from "react-icons/rx";
 import AddCatagory from './AddCatagory';
+import { ReactSortable } from 'react-sortablejs';
 
 function CatagoryContent() {
+    const [editingCategory, setEditingCategory] = useState(null);
     const [isAdding, setIsAdding] = useState(false);
     const [categories, setCategories] = useState([]);
 
     const fetchCategories = async () => {
-        try {
-            const res = await fetch('http://localhost:5000/api/categories');
-            const data = await res.json();
-            setCategories(data);
-        } catch (err) {
-            console.error('❌ Fetch error:', err);
-        }
+        const res = await fetch('http://localhost:5000/api/categories');
+        const data = await res.json();
+        setCategories(data);
     };
 
     useEffect(() => {
         fetchCategories();
     }, []);
 
-    const handleAdded = () => {
-        setIsAdding(false);
-        fetchCategories();
+    const handleSaveOrder = async () => {
+        const orderedIds = categories.map(cat => cat.id); // ✅ ใช้ลำดับใหม่ตรง ๆ
+        try {
+            await fetch('http://localhost:5000/api/categories/sort', {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ order: orderedIds }),
+            });
+            alert('บันทึกลำดับแล้ว');
+            fetchCategories(); // รีโหลดใหม่จาก DB
+        } catch (err) {
+            console.error('❌ Sort save error:', err);
+        }
     };
 
     return (
@@ -32,51 +42,82 @@ function CatagoryContent() {
                 <div className="title-con">
                     <span className='sub-head'>หมวดหมู่</span>
                     <div className="btn-con">
-                        <button className='btn-ad no-select'
-                            onClick={() => setIsAdding(true)}
-                        >
+                        <button className='btn-ad no-select' onClick={() => setIsAdding(true)}>
                             <FaPlus />เพิ่มหมวดหมู่
                         </button>
-                        <button className='btn-se no-select'>บันทึก</button>
+                        <button className='btn-se no-select' onClick={handleSaveOrder}>บันทึก</button>
                     </div>
                 </div>
 
-                <Catagory categories={categories} />
+                <Catagory
+                    categories={categories}
+                    setCategories={setCategories}
+                    onDelete={fetchCategories}
+                    onEdit={(cat) => setEditingCategory(cat)}
+                />
             </div>
 
-            {isAdding && (
+            {(isAdding || editingCategory) && (
                 <div className="popup-overlay">
                     <div className="popup-content">
-                        <AddCatagory onBack={handleAdded} />
+                        <AddCatagory
+                            onBack={() => {
+                                setIsAdding(false);
+                                setEditingCategory(null);
+                                fetchCategories();
+                            }}
+                            editId={editingCategory?.id}
+                            defaultName={editingCategory?.name || ''}
+                        />
                     </div>
                 </div>
             )}
         </>
-    )
+    );
 }
 
-function Catagory({ categories }) {
+function Catagory({ categories, setCategories, onDelete, onEdit }) {
+    const handleDelete = async (id) => {
+        if (!window.confirm('ลบหมวดหมู่นี้?')) return;
+        await fetch(`http://localhost:5000/api/categories/${id}`, { method: 'DELETE' });
+        onDelete();
+    };
+
     return (
         <>
             <div className="title no-select">
                 <span>แตะค้างที่ไอคอน <RxDragHandleDots2 className='i-cat' /> บนกล่องเพื่อสลับตำแหน่ง</span>
             </div>
 
-            <div className="cat-con">
-                {categories.map((cat) => (
-                    <div className="cat" key={cat.id}>
-                        <RxDragHandleDots2 className='i-cat' />
-                        <span className='cat-name no-select'>{cat.name}</span>
-                        <div className="btn-con">
-                            <button className='btn-pen'><FaPen /></button>
-                            <div className="line-hi"></div>
-                            <button className='btn-de'><FaTrash /></button>
+            {categories.length === 0 ? (
+                <div className="no-data-message">
+                    <div className="line" />
+                    <span>ยังไม่มีหมวดหมู่</span>
+                </div>
+            ) : (
+                <ReactSortable
+                    tag="div"
+                    className="cat-con"
+                    list={categories}
+                    setList={setCategories}
+                >
+                    {categories.map(cat => (
+                        <div className="cat" key={cat.id} data-id={cat.id.toString()}>
+                            <RxDragHandleDots2 className='i-cat' />
+                            <span className='cat-name no-select'>{cat.name}</span>
+                            <div className="btn-con">
+                                <button className='btn-pen' onClick={() => onEdit(cat)}><FaPen /></button>
+                                <div className="line-hi"></div>
+                                <button className='btn-de' onClick={() => handleDelete(cat.id)}>
+                                    <FaTrash />
+                                </button>
+                            </div>
                         </div>
-                    </div>
-                ))}
-            </div>
+                    ))}
+                </ReactSortable>
+            )}
         </>
-    )
+    );
 }
 
 export default CatagoryContent

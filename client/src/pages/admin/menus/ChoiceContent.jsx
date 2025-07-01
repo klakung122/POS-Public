@@ -10,7 +10,7 @@ function ChoiceContent() {
         <>
             <div className="con">
                 <div className="title-con">
-                    <span className='sub-head'>หมวดหมู่</span>
+                    <span className='sub-head'>ช้อยส์</span>
                     <div className="btn-con">
                         <button className='btn-sh'><FaSearch /></button>
                         <button className='btn-ps' onClick={() => setIsAdding(true)}><FaPlus />เพิ่มตัวเลือก</button>
@@ -32,70 +32,118 @@ function ChoiceContent() {
 }
 
 function Choice() {
-    const [isOpen, setIsOpen] = useState(false);
+    useEffect(() => {
+        const fetchChoices = async () => {
+            try {
+                const res = await fetch('http://localhost:5000/api/choices'); // แก้ให้ตรง route จริง
+                const data = await res.json();
+                setChoiceGroups(data);
+            } catch (err) {
+                console.error('❌ โหลดช้อยส์ล้มเหลว:', err);
+            }
+        };
 
-    const toggleDropdown = () => {
-        setIsOpen(!isOpen);
+        fetchChoices();
+    }, []);
+
+    const [choiceGroups, setChoiceGroups] = useState([]);
+
+    const [openIndex, setOpenIndex] = useState(null);
+
+    const toggleDropdown = (index) => {
+        setOpenIndex(openIndex === index ? null : index);
     };
 
-    const [menuData, setMenuData] = useState([
-        { name: 'ข้าวผัด', price: '50฿', available: true },
-        { name: 'ข้าวผัด', price: '50฿', available: true }
-    ]);
+    const handleToggle = async (groupIndex, itemIndex) => {
+        const updatedGroups = [...choiceGroups];
+        const item = updatedGroups[groupIndex].choices[itemIndex];
 
-    const handleToggle = (index) => {
-        const updatedMenuData = [...menuData];
-        updatedMenuData[index].available = !updatedMenuData[index].available;
-        setMenuData(updatedMenuData);
+        try {
+            const res = await fetch(`http://localhost:5000/api/choices/${item.id}/status`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ available: !item.available }),
+            });
+
+            if (!res.ok) throw new Error('Update failed');
+
+            item.available = !item.available;
+            setChoiceGroups(updatedGroups);
+        } catch (err) {
+            console.error('❌ เปลี่ยนสถานะไม่สำเร็จ:', err);
+        }
+    };
+
+    const handleDeleteGroup = async (groupId) => {
+        if (!window.confirm('คุณแน่ใจหรือไม่ว่าต้องการลบกลุ่มนี้?')) return;
+
+        try {
+            const res = await fetch(`http://localhost:5000/api/choices/${groupId}`, {
+                method: 'DELETE',
+            });
+
+            if (!res.ok) throw new Error('ลบไม่สำเร็จ');
+
+            // เอา group ที่ลบออกจาก state
+            setChoiceGroups(prev => prev.filter(group => group.id !== groupId));
+        } catch (err) {
+            console.error('❌ ลบกลุ่มไม่สำเร็จ:', err);
+        }
     };
 
     return (
         <>
-            <div className='no-select'>
-                <div className='menutitle ch'>
-                    <div onClick={toggleDropdown} className="menuti-con">
-                        <span className='arrow'>
-                            {isOpen ? <FaCaretUp className='me-i' /> : <FaCaretDown className='me-i' />}
-                        </span>
-                        <span>เมนูประจำร้าน</span>
-                    </div>
-                    <div className="btn-con ch">
-                        <button className='btn-pen'><FaPen /></button>
-                        <div className="line-hi"></div>
-                        <button className='btn-de'><FaTrash /></button>
-                    </div>
+            {choiceGroups.length === 0 ? (
+                <div className="no-data-message">
+                    <div className="line" />
+                    <span>ยังไม่มีตัวเลือกหรือกลุ่มตัวเลือก</span>
                 </div>
-                {isOpen && (
-                    <div className='menuitems'>
-                        <div>
-                            <table className="menutable">
-                                <tbody>
-                                    {menuData.map((item, index) => (
-                                        <tr key={index}>
-                                            <td>{item.name}</td>
-                                            <td>+ {item.price}</td>
-                                            <td>
-                                                <label className="switch ch">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={item.available}
-                                                        onChange={() => handleToggle(index)}
-                                                    />
-                                                    <span className="slider ch"></span>
-                                                </label>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-
+            ) : (
+                choiceGroups.map((group, groupIndex) => (
+                    <div className='no-select' key={group.id}>
+                        <div className='menutitle ch'>
+                            <div onClick={() => toggleDropdown(groupIndex)} className="menuti-con">
+                                <span className='arrow'>
+                                    {openIndex === groupIndex ? <FaCaretUp className='me-i' /> : <FaCaretDown className='me-i' />}
+                                </span>
+                                <span>{group.name}</span>
+                            </div>
+                            <div className="btn-con ch">
+                                <button className='btn-pen'><FaPen /></button>
+                                <div className="line-hi"></div>
+                                <button className='btn-de' onClick={() => handleDeleteGroup(group.id)}><FaTrash /></button>
+                            </div>
                         </div>
+
+                        {openIndex === groupIndex && (
+                            <div className='menuitems'>
+                                <table className="menutable">
+                                    <tbody>
+                                        {group.choices.map((item, index) => (
+                                            <tr key={item.id}>
+                                                <td>{item.label}</td>
+                                                <td>+ {item.extra_price || 0}฿</td>
+                                                <td>
+                                                    <label className="switch ch">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={item.available}
+                                                            onChange={() => handleToggle(groupIndex, index)}
+                                                        />
+                                                        <span className="slider ch"></span>
+                                                    </label>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
                     </div>
-                )
-                }
-            </div>
+                ))
+            )}
         </>
-    )
+    );
 }
 
 export default ChoiceContent
