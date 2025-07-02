@@ -3,6 +3,7 @@ import { createChoiceGroup } from '../controllers/choiceController.js';
 import { getAllChoices } from '../controllers/choiceController.js';
 import { updateChoiceStatus } from '../controllers/choiceController.js';
 import { deleteChoiceGroup } from '../controllers/choiceController.js';
+import { updateChoiceGroup } from '../controllers/choiceController.js';
 
 const router = express.Router();
 
@@ -13,5 +14,7 @@ router.get('/', getAllChoices);
 router.patch('/:id/status', updateChoiceStatus);
 
 router.delete('/:id', deleteChoiceGroup);
+
+router.put('/:id', updateChoiceGroup);
 
 export default router;

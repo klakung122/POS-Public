@@ -3,7 +3,7 @@ import dotenv from 'dotenv';
 import cors from 'cors';
 import authRoutes from './routes/auth.js';
 import categoryRoutes from './routes/categoryRoutes.js';
-import choiceRoutes from './routes/choices.js';
+import choiceRoutes from './routes/choicesRoutes.js';
 import db from './db.js';
 
 dotenv.config();

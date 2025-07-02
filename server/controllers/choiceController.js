@@ -105,3 +105,40 @@ export const deleteChoiceGroup = async (req, res) => {
         conn.release();
     }
 };
+
+export const updateChoiceGroup = async (req, res) => {
+    const { id } = req.params;
+    const { groupName, isRequired, multipleChoice, maxChoices, choices } = req.body;
+
+    const conn = await db.getConnection();
+    try {
+        await conn.beginTransaction();
+
+        // อัปเดตข้อมูลในตาราง choice_groups
+        await conn.query(
+            `UPDATE choice_groups SET name = ?, is_required = ?, is_multiple = ?, max_choices = ? WHERE id = ?`,
+            [groupName, isRequired, multipleChoice, maxChoices, id]
+        );
+
+        // ลบ choices เดิมทั้งหมดก่อน แล้วเพิ่มใหม่
+        await conn.query(`DELETE FROM choices WHERE group_id = ?`, [id]);
+
+        const insertPromises = choices.map(choice =>
+            conn.query(
+                `INSERT INTO choices (group_id, label, price_mode, extra_price) VALUES (?, ?, ?, ?)`,
+                [id, choice.label, choice.priceMode, choice.extraPrice || 0]
+            )
+        );
+
+        await Promise.all(insertPromises);
+        await conn.commit();
+
+        res.json({ message: 'อัปเดตกลุ่มตัวเลือกสำเร็จ' });
+    } catch (err) {
+        await conn.rollback();
+        console.error('❌ updateChoiceGroup error:', err);
+        res.status(500).json({ error: 'Database error' });
+    } finally {
+        conn.release();
+    }
+};
