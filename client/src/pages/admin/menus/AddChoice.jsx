@@ -1,8 +1,8 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { FaAngleLeft, FaMinus, FaPlus } from "react-icons/fa";
 import { IoClose } from "react-icons/io5";
 
-function AddChoice({ onBack }) {
+function AddChoice({ onBack, editData = null }) {
     const [groupName, setGroupName] = useState('');
     const [isRequired, setIsRequired] = useState(false);
     const [choiceMode, setChoiceMode] = useState('one');
@@ -10,6 +10,8 @@ function AddChoice({ onBack }) {
     const [choices, setChoices] = useState([
         { id: Date.now(), label: '', priceMode: 'default', extraPrice: 0 },
     ]);
+    const [choiceErrors, setChoiceErrors] = useState([]);
+    const [groupNameError, setGroupNameError] = useState(false);
 
     const handleIncrement = () => {
         setMaxChoices(prev => prev + 1);
@@ -43,45 +45,100 @@ function AddChoice({ onBack }) {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
+        const trimmedGroupName = groupName.trim();
+        const trimmedChoices = choices.map(choice => ({
+            ...choice,
+            label: choice.label.trim()
+        }));
+
+        const validChoices = trimmedChoices.filter(choice => choice.label !== '');
+
+        if (trimmedGroupName === '') {
+            setGroupNameError(true);
+        } else {
+            setGroupNameError(false);
+        }
+
+        const errors = trimmedChoices.map(choice => choice.label === '');
+        setChoiceErrors(errors);
+
+        if (trimmedGroupName === '' || validChoices.length === 0) {
+            alert('กรุณากรอกข้อมูลให้ครบ');
+            return;
+        }
+
         const payload = {
             groupName,
             isRequired,
             multipleChoice: choiceMode === 'multiple',
             maxChoices: choiceMode === 'multiple' ? maxChoices : 1,
-            choices: choices.map(({ id, ...rest }) => rest)
+            choices: validChoices
+                .map(({ id, label, priceMode, extraPrice }) => ({
+                    id,
+                    label,
+                    priceMode,
+                    extraPrice
+                }))
+
         };
 
         try {
-            const res = await fetch('http://localhost:5000/api/choices', {
-                method: 'POST',
+            const url = editData
+                ? `http://localhost:5000/api/choices/${editData.id}`
+                : `http://localhost:5000/api/choices`;
+
+            const method = editData ? 'PUT' : 'POST';
+
+            const res = await fetch(url, {
+                method,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             });
 
             if (res.ok) {
-                alert('เพิ่มกลุ่มตัวเลือกสำเร็จ');
+                alert(editData ? 'แก้ไขกลุ่มตัวเลือกสำเร็จ' : 'เพิ่มกลุ่มตัวเลือกสำเร็จ');
                 onBack();
+                window.location.reload(); // หรือเรียกฟังก์ชัน refresh ถ้ามี
             } else {
                 alert('เกิดข้อผิดพลาด');
             }
-            console.log('✅ สร้างสำเร็จ');
-            window.location.reload();
         } catch (err) {
             console.error('❌', err);
             alert('เชื่อมต่อไม่ได้');
         }
     };
 
+    useEffect(() => {
+        if (editData) {
+            setGroupName(editData.name);
+            setIsRequired(Boolean(editData.is_required));
+            setChoiceMode(editData.is_multiple ? 'multiple' : 'one');
+            setMaxChoices(editData.max_choices || 1);
+            setChoices(editData.choices.map(c => ({
+                id: c.id,
+                label: c.label,
+                priceMode: c.price_mode,
+                extraPrice: c.extra_price || 0,
+            })));
+        }
+    }, [editData]);
+
     return (
         <div className='add'>
-            <span className='sub-head'><button type="button" onClick={onBack} ><FaAngleLeft /></button>เพิ่มตัวเลือก</span>
+            <span className='sub-head'>
+                <button type="button" onClick={onBack}><FaAngleLeft /></button>
+                {editData ? 'แก้ไขตัวเลือก' : 'เพิ่มตัวเลือก'}
+            </span>
             <form onSubmit={handleSubmit}>
                 <label>ชื่อตัวเลือก</label>
                 <input
                     type="text"
-                    className='input'
+                    className={`input ${groupNameError ? 'input-error' : ''}`}
                     value={groupName}
-                    onChange={(e) => setGroupName(e.target.value)}
+                    onChange={(e) => {
+                        setGroupName(e.target.value);
+                        if (groupNameError) setGroupNameError(false);
+                    }}
                 />
                 <label className="essential no-select">
                     <span>ลูกค้าจำเป็นต้องเลือกไหม</span>
@@ -145,6 +202,7 @@ function AddChoice({ onBack }) {
                     onChange={handleChoiceChange}
                     onRemove={removeChoice}
                     onAdd={addChoice}
+                    choiceErrors={choiceErrors}
                 />
 
                 <button className='btn-el' type="submit">บันทึก</button>
@@ -153,7 +211,7 @@ function AddChoice({ onBack }) {
     )
 }
 
-function ChoiceItem({ id, data, onChange, onRemove }) {
+function ChoiceItem({ id, data, onChange, onRemove, hasError }) {
     const handleLabelChange = (e) => {
         onChange(id, { ...data, label: e.target.value });
     };
@@ -175,6 +233,7 @@ function ChoiceItem({ id, data, onChange, onRemove }) {
                     maxLength={100}
                     value={data.label}
                     onChange={handleLabelChange}
+                    className={hasError ? 'input-error' : ''}
                 />
                 <button type="button" onClick={onRemove}><IoClose /></button>
             </div>
@@ -216,14 +275,15 @@ function ChoiceItem({ id, data, onChange, onRemove }) {
     );
 }
 
-function ChoiceList({ choices, onChange, onRemove, onAdd }) {
+function ChoiceList({ choices, onChange, onRemove, onAdd, choiceErrors = [] }) {
     return (
         <>
-            {choices.map((choice) => (
+            {choices.map((choice, index) => (
                 <ChoiceItem
                     key={choice.id}
                     id={choice.id}
                     data={choice}
+                    hasError={choiceErrors[index] || false}
                     onChange={onChange}
                     onRemove={() => onRemove(choice.id)}
                 />

@@ -2,7 +2,6 @@
     justify-content: center;
 }
 
-.btn-sh,
 .btn-te,
 .btn-ps,
 .btn-ad,
@@ -229,21 +228,30 @@ input:checked+.slider.ch:before {
     font-size: 18px;
 }
 
-.add form .input {
+.input {
     width: 50vh;
     font-size: 16px;
     padding: 12px 16px;
     border: 2px solid transparent;
     border-radius: 8px;
     border-color: #5b64b8;
-    background-color: #ffffff;
     transition: 0.3s ease;
 }
 
-.add form .input:focus {
+.input:focus {
     border-color: #2939ce;
     outline: none;
     box-shadow: 0 0 0 2px rgba(0, 45, 191, 0.2);
+}
+
+.input.input-error {
+    border-color: #d35656;
+    box-shadow: 0 0 0 2px rgba(191, 0, 0, 0.2);
+
+}
+
+.input-error {
+    background-color: #ffe5e5;
 }
 
 .add form button.btn-el {

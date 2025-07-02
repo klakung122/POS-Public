@@ -2,11 +2,17 @@ import React, { useState } from 'react'
 import { FaAngleLeft } from "react-icons/fa";
 
 function AddCatagory({ onBack, editId = null, defaultName = '' }) {
+    const [nameError, setNameError] = useState(false);
     const [name, setName] = useState(defaultName);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!name.trim()) return;
+        if (!name.trim()) {
+            setNameError(true);
+            return;
+        } else {
+            setNameError(false);
+        }
 
         try {
             const url = editId
@@ -45,10 +51,13 @@ function AddCatagory({ onBack, editId = null, defaultName = '' }) {
             <form onSubmit={handleSubmit}>
                 <label>ชื่อหมวดหมู่</label>
                 <input
-                    className='input'
+                    className={`input ${nameError ? 'input-error' : ''}`}
                     type="text"
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                        setName(e.target.value);
+                        if (nameError) setNameError(false);
+                    }}
                 />
                 <button className='btn-el' type="submit">บันทึก</button>
             </form>

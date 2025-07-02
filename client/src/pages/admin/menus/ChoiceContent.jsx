@@ -1,10 +1,14 @@
 import React, { useState, useEffect } from 'react'
 import AddChoice from './AddChoice';
-import { FaPlus, FaSearch, FaPen, FaTrash } from 'react-icons/fa'
+import SearchSlide from '../../../components/searchslide/SearchSlide';
+import { FaPlus, FaPen, FaTrash } from 'react-icons/fa'
 import { FaCaretUp, FaCaretDown, FaAngleRight } from "react-icons/fa";
 
 function ChoiceContent() {
     const [isAdding, setIsAdding] = useState(false);
+    const [editChoiceGroup, setEditChoiceGroup] = useState(null);
+    const [choiceGroups, setChoiceGroups] = useState([]);
+    const [searchTerm, setSearchTerm] = useState('');
 
     return (
         <>
@@ -12,18 +16,33 @@ function ChoiceContent() {
                 <div className="title-con">
                     <span className='sub-head'>ช้อยส์</span>
                     <div className="btn-con">
-                        <button className='btn-sh'><FaSearch /></button>
-                        <button className='btn-ps' onClick={() => setIsAdding(true)}><FaPlus />เพิ่มตัวเลือก</button>
+                        <SearchSlide onSearchChange={(value) => setSearchTerm(value)} />
+                        <button className='btn-ps' onClick={() => {
+                            setEditChoiceGroup(null);
+                            setIsAdding(true);
+                        }}><FaPlus />เพิ่มตัวเลือก</button>
                     </div>
                 </div>
 
-                <Choice />
+                <Choice
+                    choiceGroups={choiceGroups}
+                    setChoiceGroups={setChoiceGroups}
+                    onEditGroup={(group) => {
+                        setEditChoiceGroup(group);
+                        setIsAdding(true);
+                    }}
+                    searchTerm={searchTerm}
+                />
             </div>
 
             {isAdding && (
                 <div className="popup-overlay">
                     <div className="popup-content">
-                        <AddChoice onBack={() => setIsAdding(false)} />
+                        <AddChoice onBack={() => {
+                            setIsAdding(false);
+                            setEditChoiceGroup(null);
+                        }}
+                            editData={editChoiceGroup} />
                     </div>
                 </div>
             )}
@@ -31,11 +50,13 @@ function ChoiceContent() {
     )
 }
 
-function Choice() {
+function Choice({ choiceGroups, setChoiceGroups, onEditGroup, searchTerm }) {
+    const [openIndex, setOpenIndex] = useState(null);
+
     useEffect(() => {
         const fetchChoices = async () => {
             try {
-                const res = await fetch('http://localhost:5000/api/choices'); // แก้ให้ตรง route จริง
+                const res = await fetch('http://localhost:5000/api/choices');
                 const data = await res.json();
                 setChoiceGroups(data);
             } catch (err) {
@@ -44,11 +65,7 @@ function Choice() {
         };
 
         fetchChoices();
-    }, []);
-
-    const [choiceGroups, setChoiceGroups] = useState([]);
-
-    const [openIndex, setOpenIndex] = useState(null);
+    }, [setChoiceGroups]);
 
     const toggleDropdown = (index) => {
         setOpenIndex(openIndex === index ? null : index);
@@ -84,22 +101,36 @@ function Choice() {
 
             if (!res.ok) throw new Error('ลบไม่สำเร็จ');
 
-            // เอา group ที่ลบออกจาก state
             setChoiceGroups(prev => prev.filter(group => group.id !== groupId));
         } catch (err) {
             console.error('❌ ลบกลุ่มไม่สำเร็จ:', err);
         }
     };
 
+    const hasData = choiceGroups.length > 0;
+    const filteredGroups = choiceGroups.filter(group => {
+        const term = searchTerm.toLowerCase();
+        const groupNameMatch = group.name.toLowerCase().includes(term);
+        const anyChoiceMatch = group.choices.some(choice =>
+            choice.label.toLowerCase().includes(term)
+        );
+        return groupNameMatch || anyChoiceMatch;
+    });
+
     return (
         <>
-            {choiceGroups.length === 0 ? (
+            {!hasData ? (
                 <div className="no-data-message">
                     <div className="line" />
                     <span>ยังไม่มีตัวเลือกหรือกลุ่มตัวเลือก</span>
                 </div>
+            ) : filteredGroups.length === 0 ? (
+                <div className="no-data-message">
+                    <div className="line" />
+                    <span>ไม่พบข้อมูลที่ค้นหา</span>
+                </div>
             ) : (
-                choiceGroups.map((group, groupIndex) => (
+                filteredGroups.map((group, groupIndex) => (
                     <div className='no-select' key={group.id}>
                         <div className='menutitle ch'>
                             <div onClick={() => toggleDropdown(groupIndex)} className="menuti-con">
@@ -109,7 +140,7 @@ function Choice() {
                                 <span>{group.name}</span>
                             </div>
                             <div className="btn-con ch">
-                                <button className='btn-pen'><FaPen /></button>
+                                <button className='btn-pen' onClick={() => onEditGroup(group)}><FaPen /></button>
                                 <div className="line-hi"></div>
                                 <button className='btn-de' onClick={() => handleDeleteGroup(group.id)}><FaTrash /></button>
                             </div>
