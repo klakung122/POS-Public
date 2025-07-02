@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useCallback, useMemo, useEffect } from 'react'
 import { FaAngleLeft, FaAngleRight } from "react-icons/fa";
 
 function AddMenu({ onBack }) {
@@ -11,7 +11,15 @@ function AddMenu({ onBack }) {
     ];
 
     const [showPopupChoice, setShowPopupChoice] = useState(false);
+    const [selectedChoiceGroups, setSelectedChoiceGroups] = useState([]);
+    const choiceGroups = useMemo(() => [
+        { label: 'ตัวเลือกเนื้อสัตว์', items: ['เนื้อไก่', 'ทะเล'] },
+        { label: 'ตัวเลือกเพิ่มเติม', items: ['ไข่ขาว', 'ไข่เขียว'] }
+    ], []);
 
+    const handleChoiceGroupChange = useCallback((selected) => {
+        setSelectedChoiceGroups(selected);
+    }, []);
 
     return (
         <div className='add'>
@@ -54,16 +62,27 @@ function AddMenu({ onBack }) {
                 <input className='input' type="number" />
                 <label>ตัวเลือก</label>
                 <button className='btn-input' type='button' onClick={() => setShowPopupChoice(true)} >เพิ่มตัวเลือก</button>
+                <label>กลุ่มตัวเลือกที่เลือก:</label>
+                <ul>
+                    {selectedChoiceGroups.map((group, i) => (
+                        <li key={i}>
+                            <strong>{group.group}</strong>
+                            <ul>
+                                {group.items.map((item, j) => (
+                                    <li key={j}>• {item}</li>
+                                ))}
+                            </ul>
+                        </li>
+                    ))}
+                </ul>
                 {showPopupChoice && (
                     <div className="popup-overlay">
                         <div className="popup-content">
                             <div className="popup-catagory">
                                 <span className='sub-head'>เลือกตัวเลือก</span>
                                 <OptionGroup
-                                    groups={[
-                                        { label: 'ตัวเลือกเนื้อสัตว์', items: ['เนื้อไก่', 'ทะเล'] },
-                                        { label: 'ตัวเลือกเพิ่มเติม', items: ['ไข่ขาว', 'ไข่เขียว'] }
-                                    ]}
+                                    groups={choiceGroups}
+                                    onChange={handleChoiceGroupChange}
                                 />
                                 <button className='btn-el' onClick={() => setShowPopupChoice(false)}>ตกลง</button>
                             </div>
@@ -80,36 +99,39 @@ function AddMenu({ onBack }) {
     )
 }
 
-function OptionGroup({ groups }) {
-    const [checkedGroups, setCheckedGroups] = useState(
-        groups.reduce((acc, group) => {
-            acc[group.label] = true;
-            return acc;
-        }, {})
-    );
+function OptionGroup({ groups, onChange }) {
+    const [selectedGroups, setSelectedGroups] = useState({});
 
     const toggleGroup = (label) => {
-        setCheckedGroups(prev => ({
+        setSelectedGroups(prev => ({
             ...prev,
             [label]: !prev[label]
         }));
     };
 
+    useEffect(() => {
+        const selected = groups
+            .filter(g => selectedGroups[g.label])
+            .map(g => ({ group: g.label, items: g.items }));
+
+        onChange(selected);
+    }, [selectedGroups, groups, onChange]);
+
     return (
         <>
             {groups.map((group, index) => (
                 <div key={index}>
-                    <label className='radio-row no-select'>
+                    <label className="radio-row no-select">
                         <input
                             type="checkbox"
-                            checked={checkedGroups[group.label]}
+                            checked={!!selectedGroups[group.label]}
                             onChange={() => toggleGroup(group.label)}
                         />
                         {group.label}
                     </label>
 
-                    {checkedGroups[group.label] && (
-                        <ul className='choice-ul'>
+                    {selectedGroups[group.label] && (
+                        <ul className="choice-ul">
                             {group.items.map((item, i) => (
                                 <li key={i}>• {item}</li>
                             ))}

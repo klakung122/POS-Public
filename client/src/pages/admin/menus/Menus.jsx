@@ -6,7 +6,8 @@ import DropdownMenu from '../../../components/dropdown/DropdownMenu';
 import AddMenu from './AddMenu';
 import ChoiceContent from './ChoiceContent';
 import CatagoryContent from './CatagoryContent';
-import { FaSearch, FaPlus, FaTable, FaCaretUp, FaCaretDown, FaAngleRight } from "react-icons/fa";
+import SearchSlide from '../../../components/searchslide/SearchSlide';
+import { FaPlus, FaTable, FaCaretUp, FaCaretDown, FaAngleRight } from "react-icons/fa";
 
 function Menus() {
     const [activeComponent, setActiveComponent] = useState(() => {
@@ -66,7 +67,7 @@ function MainPage() {
                 <div className="title-con">
                     <span className='sub-head'>เมนูอาหาร</span>
                     <div className="btn-con">
-                        <button className='btn-sh'><FaSearch /></button>
+                        <SearchSlide />
                         <button className='btn-ps' onClick={() => setIsAdding(true)}><FaPlus />เพิ่มเมนู</button>
                     </div>
                 </div>
