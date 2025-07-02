@@ -1,14 +1,17 @@
+const API_BASE = import.meta.env.VITE_API_BASE;
 import React, { useState, useCallback, useMemo, useEffect } from 'react'
 import { FaAngleLeft, FaAngleRight } from "react-icons/fa";
 
 function AddMenu({ onBack }) {
     const [showPopupCatagory, setShowPopupCatagory] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState('');
-    const categories = [
-        'เมนูประจำร้าน',
-        'เมนูประจำฤดูกาล',
-        'ขนมหวาน',
-    ];
+    const [categories, setCategories] = useState([]);
+
+    useEffect(() => {
+        fetch(`${API_BASE}/api/categories`)
+            .then(res => res.json())
+            .then(data => setCategories(data));
+    }, []);
 
     const [showPopupChoice, setShowPopupChoice] = useState(false);
     const [selectedChoiceGroups, setSelectedChoiceGroups] = useState([]);
@@ -39,16 +42,16 @@ function AddMenu({ onBack }) {
                         <div className="popup-content">
                             <div className="popup-catagory">
                                 <span className='sub-head'>เลือกหมวดหมู่</span>
-                                {categories.map((cat, index) => (
-                                    <label key={index} className="radio-row no-select">
-                                        <input className='radio-input'
+                                {categories.map((cat) => (
+                                    <label key={cat.id}>
+                                        <input
                                             type="radio"
                                             name="category"
-                                            value={cat}
-                                            checked={selectedCategory === cat}
-                                            onChange={() => setSelectedCategory(cat)}
+                                            value={cat.id}
+                                            checked={selectedCategory === cat.id}
+                                            onChange={() => setSelectedCategory(cat.id)}
                                         />
-                                        {cat}
+                                        {cat.name}
                                     </label>
                                 ))}
                                 <button className='btn-el' onClick={() => setShowPopupCatagory(false)}>ตกลง</button>

@@ -1,3 +1,4 @@
+const API_BASE = import.meta.env.VITE_API_BASE;
 import React, { useState, useEffect } from 'react'
 import { FaPlus, FaPen, FaTrash } from 'react-icons/fa'
 import { RxDragHandleDots2 } from "react-icons/rx";
@@ -10,7 +11,7 @@ function CatagoryContent() {
     const [categories, setCategories] = useState([]);
 
     const fetchCategories = async () => {
-        const res = await fetch('http://localhost:5000/api/categories');
+        const res = await fetch(`${API_BASE}/api/categories`);
         const data = await res.json();
         setCategories(data);
     };
@@ -22,7 +23,7 @@ function CatagoryContent() {
     const handleSaveOrder = async () => {
         const orderedIds = categories.map(cat => cat.id); // ✅ ใช้ลำดับใหม่ตรง ๆ
         try {
-            await fetch('http://localhost:5000/api/categories/sort', {
+            await fetch(`${API_BASE}/api/categories/sort`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
@@ -79,7 +80,7 @@ function CatagoryContent() {
 function Catagory({ categories, setCategories, onDelete, onEdit }) {
     const handleDelete = async (id) => {
         if (!window.confirm('ลบหมวดหมู่นี้?')) return;
-        await fetch(`http://localhost:5000/api/categories/${id}`, { method: 'DELETE' });
+        await fetch(`${API_BASE}/api/categories/${id}`, { method: 'DELETE' });
         onDelete();
     };
 

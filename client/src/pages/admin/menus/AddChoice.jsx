@@ -1,3 +1,4 @@
+const API_BASE = import.meta.env.VITE_API_BASE;
 import React, { useState, useEffect } from 'react'
 import { FaAngleLeft, FaMinus, FaPlus } from "react-icons/fa";
 import { IoClose } from "react-icons/io5";
@@ -84,8 +85,8 @@ function AddChoice({ onBack, editData = null }) {
 
         try {
             const url = editData
-                ? `http://localhost:5000/api/choices/${editData.id}`
-                : `http://localhost:5000/api/choices`;
+                ? `${API_BASE}/api/choices/${editData.id}`
+                : `${API_BASE}/api/choices`;
 
             const method = editData ? 'PUT' : 'POST';
 

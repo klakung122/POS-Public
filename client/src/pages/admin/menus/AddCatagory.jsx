@@ -1,3 +1,4 @@
+const API_BASE = import.meta.env.VITE_API_BASE;
 import React, { useState } from 'react'
 import { FaAngleLeft } from "react-icons/fa";
 
@@ -16,8 +17,8 @@ function AddCatagory({ onBack, editId = null, defaultName = '' }) {
 
         try {
             const url = editId
-                ? `http://localhost:5000/api/categories/${editId}`
-                : 'http://localhost:5000/api/categories';
+                ? `${API_BASE}/api/categories/${editId}`
+                : `${API_BASE}/api/categories`;
 
             const method = editId ? 'PUT' : 'POST';
 

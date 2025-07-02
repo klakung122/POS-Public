@@ -1,3 +1,4 @@
+const API_BASE = import.meta.env.VITE_API_BASE;
 import React, { useState, useEffect } from 'react'
 import AddChoice from './AddChoice';
 import SearchSlide from '../../../components/searchslide/SearchSlide';
@@ -56,7 +57,7 @@ function Choice({ choiceGroups, setChoiceGroups, onEditGroup, searchTerm }) {
     useEffect(() => {
         const fetchChoices = async () => {
             try {
-                const res = await fetch('http://localhost:5000/api/choices');
+                const res = await fetch(`${API_BASE}/api/choices`);
                 const data = await res.json();
                 setChoiceGroups(data);
             } catch (err) {
@@ -76,7 +77,7 @@ function Choice({ choiceGroups, setChoiceGroups, onEditGroup, searchTerm }) {
         const item = updatedGroups[groupIndex].choices[itemIndex];
 
         try {
-            const res = await fetch(`http://localhost:5000/api/choices/${item.id}/status`, {
+            const res = await fetch(`${API_BASE}/api/choices/${item.id}/status`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ available: !item.available }),
@@ -95,7 +96,7 @@ function Choice({ choiceGroups, setChoiceGroups, onEditGroup, searchTerm }) {
         if (!window.confirm('คุณแน่ใจหรือไม่ว่าต้องการลบกลุ่มนี้?')) return;
 
         try {
-            const res = await fetch(`http://localhost:5000/api/choices/${groupId}`, {
+            const res = await fetch(`${API_BASE}/api/choices/${groupId}`, {
                 method: 'DELETE',
             });
 
