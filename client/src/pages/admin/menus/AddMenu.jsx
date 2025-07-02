@@ -6,32 +6,93 @@ function AddMenu({ onBack }) {
     const [showPopupCatagory, setShowPopupCatagory] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState('');
     const [categories, setCategories] = useState([]);
+    const [showPopupChoice, setShowPopupChoice] = useState(false);
+    const [selectedChoiceGroups, setSelectedChoiceGroups] = useState([]);
+    const [choiceGroups, setChoiceGroups] = useState([]);
+    const [menuName, setMenuName] = useState('');
+    const [price, setPrice] = useState('');
+    const [description, setDescription] = useState('');
+    const [selectedFile, setSelectedFile] = useState(null);
 
     useEffect(() => {
         fetch(`${API_BASE}/api/categories`)
             .then(res => res.json())
             .then(data => setCategories(data));
-    }, []);
 
-    const [showPopupChoice, setShowPopupChoice] = useState(false);
-    const [selectedChoiceGroups, setSelectedChoiceGroups] = useState([]);
-    const choiceGroups = useMemo(() => [
-        { label: 'ตัวเลือกเนื้อสัตว์', items: ['เนื้อไก่', 'ทะเล'] },
-        { label: 'ตัวเลือกเพิ่มเติม', items: ['ไข่ขาว', 'ไข่เขียว'] }
-    ], []);
+        fetch(`${API_BASE}/api/choices`)
+            .then(res => res.json())
+            .then(data => {
+                const mapped = data.map(group => ({
+                    id: group.id,
+                    label: group.name,
+                    items: group.choices.map(choice => choice.label)
+                }));
+
+                setChoiceGroups(mapped);
+            })
+            .catch(err => console.error('❌ โหลดกลุ่มตัวเลือกล้มเหลว:', err));
+    }, []);
 
     const handleChoiceGroupChange = useCallback((selected) => {
         setSelectedChoiceGroups(selected);
     }, []);
 
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+
+        const formData = new FormData();
+
+        if (selectedFile) {
+            console.log('Selected file type:', selectedFile.type);
+            if (!selectedFile.type.startsWith('image/')) {
+                alert('กรุณาเลือกเฉพาะไฟล์รูปภาพเท่านั้น (JPEG, JPG, PNG)');
+                return;
+            }
+            formData.append('image', selectedFile);
+        }
+        formData.append('name', menuName);
+        formData.append('description', description);
+        formData.append('price', price);
+        formData.append('category_id', selectedCategory);
+        formData.append('choice_groups', JSON.stringify(selectedChoiceGroups));
+
+        try {
+            const res = await fetch(`${API_BASE}/api/menus`, {
+                method: 'POST',
+                body: formData,
+            });
+
+            const result = await res.json();
+            if (res.ok) {
+                alert('เพิ่มเมนูสำเร็จ!');
+                onBack();
+            } else {
+                const msg = result?.error || 'เกิดข้อผิดพลาด';
+                alert(msg);
+            }
+        } catch (err) {
+            console.error('❌ Server error:', err);
+            alert('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้');
+        }
+    };
+
     return (
         <div className='add'>
-            <span className='sub-head'><button type="button" onClick={onBack} ><FaAngleLeft /></button>เพิ่มหมวดหมู่</span>
-            <form action="">
+            <span className='sub-head'><button type="button" onClick={onBack} ><FaAngleLeft /></button>เพิ่มเมนูอาหาร</span>
+            <form onSubmit={handleSubmit}>
                 <label>ชื่อเมนู</label>
-                <input className='input' type="text" />
+                <input
+                    className='input'
+                    type="text"
+                    value={menuName}
+                    onChange={(e) => setMenuName(e.target.value)}
+                />
 
-                <label>หมวดหมู่ที่เลือก: <strong>{selectedCategory || 'ยังไม่ได้เลือก'}</strong></label>
+                <label>หมวดหมู่ที่เลือก: <strong>
+                    {
+                        categories.find(c => c.id === selectedCategory)?.name || 'ยังไม่ได้เลือก'
+                    }
+                </strong></label>
                 <button className='btn-input' type='button' onClick={() => setShowPopupCatagory(true)}>
                     <span>เลือกหมวดหมู่</span>
                     <FaAngleRight />
@@ -62,7 +123,12 @@ function AddMenu({ onBack }) {
                 }
 
                 <label>ราคา</label>
-                <input className='input' type="number" />
+                <input
+                    className='input'
+                    type="number"
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                />
                 <label>ตัวเลือก</label>
                 <button className='btn-input' type='button' onClick={() => setShowPopupChoice(true)} >เพิ่มตัวเลือก</button>
                 <label>กลุ่มตัวเลือกที่เลือก:</label>
@@ -94,8 +160,16 @@ function AddMenu({ onBack }) {
                 )
                 }
 
+                <label>รูปเมนูอาหาร</label>
+                <input type="file" className='btn-input' accept="image/*" onChange={(e) => setSelectedFile(e.target.files[0])} />
+
                 <label>คำอธิบาย(ถ้ามี)</label>
-                <input type="text" className='input' />
+                <input
+                    type="text"
+                    className='input'
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                />
                 <button className='btn-el' type="submit">บันทึก</button>
             </form >
         </div >
@@ -115,7 +189,11 @@ function OptionGroup({ groups, onChange }) {
     useEffect(() => {
         const selected = groups
             .filter(g => selectedGroups[g.label])
-            .map(g => ({ group: g.label, items: g.items }));
+            .map(g => ({
+                id: g.id,                   // 👈 เพิ่ม id ตรงนี้
+                group: g.label,
+                items: g.items
+            }))
 
         onChange(selected);
     }, [selectedGroups, groups, onChange]);
