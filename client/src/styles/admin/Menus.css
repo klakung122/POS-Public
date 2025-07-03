@@ -250,6 +250,14 @@ input:checked+.slider.ch:before {
 
 }
 
+.selected {
+    transition: 0.3s ease;
+}
+
+.selected-error {
+    color: #d35656;
+}
+
 .input-error {
     background-color: #ffe5e5;
 }

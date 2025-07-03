@@ -13,6 +13,8 @@ function AddMenu({ onBack }) {
     const [price, setPrice] = useState('');
     const [description, setDescription] = useState('');
     const [selectedFile, setSelectedFile] = useState(null);
+    const [errors, setErrors] = useState({});
+    const [errorFields, setErrorFields] = useState([]);
 
     useEffect(() => {
         fetch(`${API_BASE}/api/categories`)
@@ -39,6 +41,20 @@ function AddMenu({ onBack }) {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+
+        const errors = [];
+
+        if (!menuName.trim()) errors.push('menuName');
+        if (!price || isNaN(price)) errors.push('price');
+        if (!selectedCategory) errors.push('category');
+
+        if (errors.length > 0) {
+            setErrorFields(errors);
+            alert('กรุณากรอกข้อมูลให้ครบถ้วน');
+            return;
+        }
+
+        setErrorFields([])
 
         const formData = new FormData();
 
@@ -82,13 +98,13 @@ function AddMenu({ onBack }) {
             <form onSubmit={handleSubmit}>
                 <label>ชื่อเมนู</label>
                 <input
-                    className='input'
+                    className={`input ${errorFields.includes('menuName') ? 'input-error' : ''}`}
                     type="text"
                     value={menuName}
                     onChange={(e) => setMenuName(e.target.value)}
                 />
 
-                <label>หมวดหมู่ที่เลือก: <strong>
+                <label>หมวดหมู่ที่เลือก: <strong className={`selected ${errorFields.includes('category') ? 'selected-error' : ''}`}>
                     {
                         categories.find(c => c.id === selectedCategory)?.name || 'ยังไม่ได้เลือก'
                     }
@@ -124,7 +140,7 @@ function AddMenu({ onBack }) {
 
                 <label>ราคา</label>
                 <input
-                    className='input'
+                    className={`input ${errorFields.includes('price') ? 'input-error' : ''}`}
                     type="number"
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
@@ -190,7 +206,7 @@ function OptionGroup({ groups, onChange }) {
         const selected = groups
             .filter(g => selectedGroups[g.label])
             .map(g => ({
-                id: g.id,                   // 👈 เพิ่ม id ตรงนี้
+                id: g.id,
                 group: g.label,
                 items: g.items
             }))

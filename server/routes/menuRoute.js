@@ -1,6 +1,6 @@
 import express from 'express';
 import upload from '../config/multer.js';
-import { createMenu } from '../controllers/menuController.js';
+import { createMenu, getMenus, toggleMenuStatus } from '../controllers/menuController.js';
 import multer from 'multer';
 
 const router = express.Router();
@@ -21,5 +21,8 @@ router.post(
     },
     createMenu
 );
+
+router.get('/', getMenus);
+router.patch('/:id/toggle', toggleMenuStatus);
 
 export default router;

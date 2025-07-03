@@ -60,6 +60,12 @@ function Menus() {
 
 function MainPage() {
     const [isAdding, setIsAdding] = useState(false);
+    const [refreshKey, setRefreshKey] = useState(0); // สำหรับ trigger reload
+
+    const handleBackFromAdd = () => {
+        setIsAdding(false);
+        setRefreshKey(prev => prev + 1); // เปลี่ยน key เพื่อให้ DropdownMenu useEffect ทำงาน
+    };
 
     return (
         <>
@@ -72,13 +78,13 @@ function MainPage() {
                     </div>
                 </div>
 
-                <DropdownMenu />
+                <DropdownMenu refreshKey={refreshKey} />
             </div>
 
             {isAdding && (
                 <div className="popup-overlay">
                     <div className="popup-content">
-                        <AddMenu onBack={() => setIsAdding(false)} />
+                        <AddMenu onBack={handleBackFromAdd} />
                     </div>
                 </div>
             )}

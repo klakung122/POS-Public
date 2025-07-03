@@ -52,7 +52,7 @@ function ChoiceContent() {
 }
 
 function Choice({ choiceGroups, setChoiceGroups, onEditGroup, searchTerm }) {
-    const [openIndex, setOpenIndex] = useState(null);
+    const [openIndexes, setOpenIndexes] = useState([]);
 
     useEffect(() => {
         const fetchChoices = async () => {
@@ -69,7 +69,11 @@ function Choice({ choiceGroups, setChoiceGroups, onEditGroup, searchTerm }) {
     }, [setChoiceGroups]);
 
     const toggleDropdown = (index) => {
-        setOpenIndex(openIndex === index ? null : index);
+        if (openIndexes.includes(index)) {
+            setOpenIndexes(openIndexes.filter(i => i !== index));
+        } else {
+            setOpenIndexes([...openIndexes, index]);
+        }
     };
 
     const handleToggle = async (groupIndex, itemIndex) => {
@@ -136,7 +140,7 @@ function Choice({ choiceGroups, setChoiceGroups, onEditGroup, searchTerm }) {
                         <div className='menutitle ch'>
                             <div onClick={() => toggleDropdown(groupIndex)} className="menuti-con">
                                 <span className='arrow'>
-                                    {openIndex === groupIndex ? <FaCaretUp className='me-i' /> : <FaCaretDown className='me-i' />}
+                                    {openIndexes.includes(groupIndex) ? <FaCaretUp className='me-i' /> : <FaCaretDown className='me-i' />}
                                 </span>
                                 <span>{group.name}</span>
                             </div>
@@ -147,7 +151,7 @@ function Choice({ choiceGroups, setChoiceGroups, onEditGroup, searchTerm }) {
                             </div>
                         </div>
 
-                        {openIndex === groupIndex && (
+                        {openIndexes.includes(groupIndex) && (
                             <div className='menuitems'>
                                 <table className="menutable">
                                     <tbody>

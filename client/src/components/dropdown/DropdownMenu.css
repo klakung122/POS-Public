@@ -24,29 +24,69 @@
 
 .menutable {
     width: 100%;
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0 10px;
+}
+
+.menutable tr {
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
 }
 
 .menutable td {
-    padding: 10px;
+    background-color: #fff;
+    padding: 12px 16px;
     text-align: left;
+    vertical-align: middle;
 }
 
 .menutable td:first-child {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 15px;
+    font-weight: 500;
+    font-size: 15px;
+    border-radius: 10px 0 0 10px;
 }
 
+/* Image styling */
 .menutable td img {
     width: 80px;
     height: 80px;
-    margin-right: 10px;
-    border-radius: 50%;
+    object-fit: cover;
+    border-radius: 12px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
 }
 
-.menutable td:last-child {
+/* Price column */
+.menutable td:nth-child(2) {
+    width: 100px;
     text-align: center;
+    font-weight: bold;
+    color: #333;
+}
+
+/* Toggle switch column */
+.menutable td:nth-child(3) {
+    width: 80px;
+    text-align: center;
+}
+
+/* Arrow icon column */
+.menutable td:last-child {
+    width: 40px;
+    text-align: center;
+    border-radius: 0 10px 10px 0;
+}
+
+.menutable td .me-i {
+    font-size: 20px;
+    color: #007bff;
+    cursor: pointer;
+    transition: transform 0.2s ease-in-out;
+}
+
+.menutable td .me-i:hover {
+    transform: translateX(4px);
 }
 
 .switch {
@@ -94,13 +134,8 @@ input:checked+.slider:before {
     transform: translateX(26px);
 }
 
-.menutable td .me-i {
-    cursor: pointer;
-    font-size: 22px;
-    color: #007bff;
-    transition: transform 0.2s ease-in-out;
-}
-
-.menutable td .me-i:hover {
-    transform: translateX(4px);
+.menu-con {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
 }
