@@ -1,8 +1,8 @@
 const API_BASE = import.meta.env.VITE_API_BASE;
 import React, { useState, useCallback, useMemo, useEffect } from 'react'
-import { FaAngleLeft, FaAngleRight } from "react-icons/fa";
+import { FaAngleLeft, FaAngleRight, FaTrash } from "react-icons/fa";
 
-function AddMenu({ onBack }) {
+function AddMenu({ onBack, editData }) {
     const [showPopupCatagory, setShowPopupCatagory] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState('');
     const [categories, setCategories] = useState([]);
@@ -15,6 +15,40 @@ function AddMenu({ onBack }) {
     const [selectedFile, setSelectedFile] = useState(null);
     const [errors, setErrors] = useState({});
     const [errorFields, setErrorFields] = useState([]);
+    const isEditing = !!editData;
+    const [existingImage, setExistingImage] = useState(null);
+
+    useEffect(() => {
+        if (editData) {
+            setMenuName(editData.name);
+            setDescription(editData.description);
+            setPrice(editData.price);
+            setSelectedCategory(editData.category_id);
+            setSelectedFile(null); // กรณียังไม่อัปโหลดใหม่
+
+            // โหลด choice group ที่เคยเลือกไว้
+            const fetchLinkedChoices = async () => {
+                try {
+                    const res = await fetch(`${API_BASE}/api/menus/${editData.id}/choices`);
+                    const linked = await res.json();
+
+                    // ต้องให้กลุ่มที่ผูกไว้มีโครงสร้างเหมือนที่ <CreatableSelect> ใช้
+                    // เช่น [{ id: 2, label: "ความเผ็ด", items: ["น้อย", "กลาง"] }]
+                    const formatted = linked.map(group => ({
+                        id: group.id,
+                        label: group.label,
+                        items: group.choices.map(choice => choice.label)
+                    }));
+
+                    setSelectedChoiceGroups(formatted);
+                } catch (err) {
+                    console.error("❌ โหลด choice groups ที่ผูกไว้ล้มเหลว:", err);
+                }
+            };
+
+            fetchLinkedChoices();
+        }
+    }, [editData]);
 
     useEffect(() => {
         fetch(`${API_BASE}/api/categories`)
@@ -43,7 +77,6 @@ function AddMenu({ onBack }) {
         e.preventDefault();
 
         const errors = [];
-
         if (!menuName.trim()) errors.push('menuName');
         if (!price || isNaN(price)) errors.push('price');
         if (!selectedCategory) errors.push('category');
@@ -54,37 +87,45 @@ function AddMenu({ onBack }) {
             return;
         }
 
-        setErrorFields([])
-
         const formData = new FormData();
-
-        if (selectedFile) {
-            console.log('Selected file type:', selectedFile.type);
-            if (!selectedFile.type.startsWith('image/')) {
-                alert('กรุณาเลือกเฉพาะไฟล์รูปภาพเท่านั้น (JPEG, JPG, PNG)');
-                return;
-            }
-            formData.append('image', selectedFile);
-        }
         formData.append('name', menuName);
         formData.append('description', description);
         formData.append('price', price);
         formData.append('category_id', selectedCategory);
         formData.append('choice_groups', JSON.stringify(selectedChoiceGroups));
 
+        // ถ้ามีไฟล์ใหม่ → แนบ
+        if (selectedFile) {
+            if (!selectedFile.type.startsWith('image/')) {
+                alert('กรุณาเลือกเฉพาะไฟล์รูปภาพเท่านั้น');
+                return;
+            }
+            formData.append('image', selectedFile);
+        } else if (existingImage) {
+            // ไม่มีไฟล์ใหม่ → ส่งชื่อรูปเดิม
+            formData.append('existing_image', existingImage);
+        }
+
         try {
-            const res = await fetch(`${API_BASE}/api/menus`, {
-                method: 'POST',
-                body: formData,
-            });
+            let res;
+            if (isEditing) {
+                res = await fetch(`${API_BASE}/api/menus/${editData.id}`, {
+                    method: 'PUT',
+                    body: formData,
+                });
+            } else {
+                res = await fetch(`${API_BASE}/api/menus`, {
+                    method: 'POST',
+                    body: formData,
+                });
+            }
 
             const result = await res.json();
             if (res.ok) {
-                alert('เพิ่มเมนูสำเร็จ!');
-                onBack();
+                alert(isEditing ? 'แก้ไขเมนูสำเร็จ!' : 'เพิ่มเมนูสำเร็จ!');
+                onBack(); // ปิด popup
             } else {
-                const msg = result?.error || 'เกิดข้อผิดพลาด';
-                alert(msg);
+                alert(result.error || 'เกิดข้อผิดพลาด');
             }
         } catch (err) {
             console.error('❌ Server error:', err);
@@ -92,9 +133,48 @@ function AddMenu({ onBack }) {
         }
     };
 
+    const handleDelete = async () => {
+        if (!window.confirm('คุณแน่ใจหรือไม่ว่าต้องการลบเมนูนี้?')) return;
+
+        try {
+            const res = await fetch(`${API_BASE}/api/menus/${editData.id}`, {
+                method: 'DELETE',
+            });
+
+            if (res.ok) {
+                alert('ลบเมนูสำเร็จ');
+                onBack(); // กลับหน้าหลัก
+            } else {
+                const data = await res.json();
+                alert(data.error || 'เกิดข้อผิดพลาด');
+            }
+        } catch (err) {
+            console.error('❌ ลบเมนูล้มเหลว:', err);
+            alert('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+        }
+    };
+
     return (
         <div className='add'>
-            <span className='sub-head'><button type="button" onClick={onBack} ><FaAngleLeft /></button>เพิ่มเมนูอาหาร</span>
+            <div className="head-con">
+                <span className='sub-head'>
+                    <button type="button" onClick={onBack} >
+                        <FaAngleLeft />
+                    </button>{editData?.id ? 'แก้ไขเมนูอาหาร' : 'เพิ่มเมนูอาหาร'}
+                </span>
+
+                {editData?.id && (
+                    <button
+                        type="button"
+                        className="btn-de"
+                        onClick={handleDelete}
+                    >
+                        <FaTrash />
+                    </button>
+                )}
+            </div>
+
+
             <form onSubmit={handleSubmit}>
                 <label>ชื่อเมนู</label>
                 <input
@@ -148,14 +228,15 @@ function AddMenu({ onBack }) {
                 <label>ตัวเลือก</label>
                 <button className='btn-input' type='button' onClick={() => setShowPopupChoice(true)} >เพิ่มตัวเลือก</button>
                 <label>กลุ่มตัวเลือกที่เลือก:</label>
-                <ul>
+                <ul className='choice-con'>
                     {selectedChoiceGroups.map((group, i) => (
                         <li key={i}>
-                            <strong>{group.group}</strong>
+                            <strong>{group.label}</strong>
                             <ul>
-                                {group.items.map((item, j) => (
-                                    <li key={j}>• {item}</li>
-                                ))}
+                                {Array.isArray(group.items) &&
+                                    group.items.map((item, j) => (
+                                        <li key={j}>• {item}</li>
+                                    ))}
                             </ul>
                         </li>
                     ))}

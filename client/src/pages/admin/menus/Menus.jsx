@@ -60,11 +60,23 @@ function Menus() {
 
 function MainPage() {
     const [isAdding, setIsAdding] = useState(false);
-    const [refreshKey, setRefreshKey] = useState(0); // สำหรับ trigger reload
+    const [editingMenu, setEditingMenu] = useState(null);
+    const [refreshKey, setRefreshKey] = useState(0);
 
     const handleBackFromAdd = () => {
+        setEditingMenu(null);
+        setIsAdding(true);
+    };
+
+    const handleEdit = (menu) => {
+        setEditingMenu(menu);      // 👈 ส่งเมนูที่จะแก้
+        setIsAdding(true);         // 👈 เปิด popup
+    };
+
+    const handleBackFromForm = () => {
+        setEditingMenu(null);
         setIsAdding(false);
-        setRefreshKey(prev => prev + 1); // เปลี่ยน key เพื่อให้ DropdownMenu useEffect ทำงาน
+        setRefreshKey(prev => prev + 1); // รีโหลดเมนูใหม่
     };
 
     return (
@@ -74,17 +86,17 @@ function MainPage() {
                     <span className='sub-head'>เมนูอาหาร</span>
                     <div className="btn-con">
                         <SearchSlide />
-                        <button className='btn-ps' onClick={() => setIsAdding(true)}><FaPlus />เพิ่มเมนู</button>
+                        <button className='btn-ps' onClick={handleBackFromAdd}><FaPlus />เพิ่มเมนู</button>
                     </div>
                 </div>
 
-                <DropdownMenu refreshKey={refreshKey} />
+                <DropdownMenu refreshKey={refreshKey} onEdit={handleEdit} />
             </div>
 
             {isAdding && (
                 <div className="popup-overlay">
                     <div className="popup-content">
-                        <AddMenu onBack={handleBackFromAdd} />
+                        <AddMenu onBack={handleBackFromForm} editData={editingMenu} />
                     </div>
                 </div>
             )}

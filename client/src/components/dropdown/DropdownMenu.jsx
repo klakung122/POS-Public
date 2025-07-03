@@ -4,19 +4,24 @@ import React, { useState, useEffect } from 'react'
 import axios from 'axios';
 import { FaCaretUp, FaCaretDown, FaAngleRight } from "react-icons/fa";
 
-function DropdownMenu({ refreshKey }) {
+function DropdownMenu({ refreshKey, onEdit }) {
     const [openCategories, setOpenCategories] = useState({});
     const [menuData, setMenuData] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
         const fetchMenus = async () => {
             try {
+                setIsLoading(true);
                 const res = await axios.get(`${API_BASE}/api/menus`);
                 setMenuData(res.data);
             } catch (err) {
                 console.error('Error fetching menus:', err);
+            } finally {
+                setIsLoading(false);
             }
         };
+
         fetchMenus();
     }, [refreshKey]);
 
@@ -66,52 +71,67 @@ function DropdownMenu({ refreshKey }) {
 
     return (
         <div className='menu-con no-select'>
-            {sortedCategories.map(cat => (
-                <div className='menu' key={cat.category_id}>
-                    <div onClick={() => toggleCategory(cat.category_id)} className='menutitle'>
-                        <span className='arrow'>
-                            {openCategories[cat.category_id]
-                                ? <FaCaretUp className='me-i' />
-                                : <FaCaretDown className='me-i' />}
-                        </span>
-                        <span>{cat.category_name}</span>
-                    </div>
-
-                    {openCategories[cat.category_id] && (
-                        <div className='menuitems'>
-                            <table className="menutable">
-                                <tbody>
-                                    {cat.menus.map(item => (
-                                        <tr key={item.id}>
-                                            <td>
-                                                <img
-                                                    src={item.image_url ? `${API_BASE}/uploads/${item.image_url}` : `${API_BASE}/uploads/noimage.jpeg`}
-                                                    alt={item.name}
-                                                />
-                                                {item.name}
-                                            </td>
-                                            <td>{item.price}฿</td>
-                                            <td>
-                                                <label className="switch">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={item.is_active === 1}
-                                                        onChange={() => handleToggle(item.id)}
-                                                    />
-                                                    <span className="slider"></span>
-                                                </label>
-                                            </td>
-                                            <td>
-                                                <FaAngleRight className='me-i' />
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
+            {isLoading ? (
+                <div className="loading-message">กำลังโหลดเมนู...</div>
+            ) : sortedCategories.length === 0 ? (
+                <div className="no-data-message">
+                    <div className="line" />
+                    <span>ยังไม่มีข้อมูลเมนู</span>
                 </div>
-            ))}
+            ) : (
+                sortedCategories.map(cat => (
+                    <div className='menu' key={cat.category_id}>
+                        <div onClick={() => toggleCategory(cat.category_id)} className='menutitle'>
+                            <span className='arrow'>
+                                {openCategories[cat.category_id]
+                                    ? <FaCaretUp className='me-i' />
+                                    : <FaCaretDown className='me-i' />}
+                            </span>
+                            <span>{cat.category_name}</span>
+                        </div>
+
+                        {openCategories[cat.category_id] && (
+                            <div className='menuitems'>
+                                {cat.menus.length === 0 ? (
+                                    <div className="no-items">ไม่มีเมนูในหมวดนี้</div>
+                                ) : (
+                                    <table className="menutable">
+                                        <tbody>
+                                            {cat.menus.map(item => (
+                                                <tr key={item.id}>
+                                                    <td>
+                                                        <img
+                                                            src={item.image_url
+                                                                ? `${API_BASE}/uploads/${item.image_url}`
+                                                                : `${API_BASE}/uploads/noimage.jpeg`}
+                                                            alt={item.name}
+                                                        />
+                                                        {item.name}
+                                                    </td>
+                                                    <td>{item.price}฿</td>
+                                                    <td>
+                                                        <label className="switch">
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={item.is_active === 1}
+                                                                onChange={() => handleToggle(item.id)}
+                                                            />
+                                                            <span className="slider"></span>
+                                                        </label>
+                                                    </td>
+                                                    <td>
+                                                        <FaAngleRight className='me-i' onClick={() => onEdit(item)} />
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                ))
+            )}
         </div>
     )
 }

@@ -1,6 +1,6 @@
 import express from 'express';
 import upload from '../config/multer.js';
-import { createMenu, getMenus, toggleMenuStatus } from '../controllers/menuController.js';
+import { createMenu, getMenus, toggleMenuStatus, getMenuChoices, updateMenu, deleteMenu } from '../controllers/menuController.js';
 import multer from 'multer';
 
 const router = express.Router();
@@ -22,7 +22,24 @@ router.post(
     createMenu
 );
 
+router.put(
+    '/:id',
+    (req, res, next) => {
+        upload.single('image')(req, res, (err) => {
+            if (err instanceof multer.MulterError) {
+                return res.status(400).json({ error: 'กรุณาอัปโหลดเฉพาะไฟล์รูปภาพ (JPG, PNG) ขนาดไม่เกิน 5MB' });
+            } else if (err) {
+                return res.status(400).json({ error: err.message });
+            }
+            next(); // ✅ ไปต่อ
+        });
+    },
+    updateMenu
+);
+
 router.get('/', getMenus);
+router.get('/:id/choices', getMenuChoices);
 router.patch('/:id/toggle', toggleMenuStatus);
+router.delete('/:id', deleteMenu);
 
 export default router;

@@ -1,4 +1,11 @@
 import db from '../db.js';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { dirname } from 'path';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 export const createMenu = async (req, res) => {
     const { name, description, price, category_id, choice_groups } = req.body;
@@ -30,6 +37,47 @@ export const createMenu = async (req, res) => {
         res.status(201).json({ message: 'เพิ่มเมนูสำเร็จ', id: menuId });
     } catch (err) {
         console.error('❌ เพิ่มเมนูล้มเหลว:', err);
+        res.status(500).json({ error: 'Database error', detail: err.message });
+    }
+};
+
+export const getMenuChoices = async (req, res) => {
+    const menuId = req.params.id;
+
+    try {
+        const [rows] = await db.query(`
+            SELECT 
+                cg.id AS group_id,
+                cg.name AS group_name,
+                c.id AS choice_id,
+                c.label AS choice_label
+            FROM menu_choice_groups mcg
+            JOIN choice_groups cg ON mcg.choice_group_id = cg.id
+            JOIN choices c ON c.group_id = cg.id
+            WHERE mcg.menu_id = ?
+        `, [menuId]);
+
+        // จัดกลุ่มแบบ nested
+        const grouped = [];
+        for (const row of rows) {
+            let group = grouped.find(g => g.id === row.group_id);
+            if (!group) {
+                group = {
+                    id: row.group_id,
+                    label: row.group_name,
+                    choices: []
+                };
+                grouped.push(group);
+            }
+            group.choices.push({
+                id: row.choice_id,
+                label: row.choice_label
+            });
+        }
+
+        res.json(grouped);
+    } catch (err) {
+        console.error('❌ โหลด choice groups ของเมนูล้มเหลว:', err);
         res.status(500).json({ error: 'Database error', detail: err.message });
     }
 };
@@ -81,6 +129,80 @@ export const toggleMenuStatus = async (req, res) => {
         res.json({ message: 'อัปเดตสถานะเรียบร้อย', id, is_active });
     } catch (err) {
         console.error('❌ toggle is_active ล้มเหลว:', err);
+        res.status(500).json({ error: 'Database error', detail: err.message });
+    }
+};
+
+export const updateMenu = async (req, res) => {
+    const { id } = req.params;
+    const { name, description, price, category_id, choice_groups } = req.body;
+    const image = req.file?.filename;
+
+    if (!name || price == null || !category_id) {
+        return res.status(400).json({ error: 'กรุณากรอกข้อมูลให้ครบ' });
+    }
+
+    try {
+        // อัปเดตรูปภาพถ้ามี
+        if (image) {
+            await db.query(
+                'UPDATE menus SET name=?, description=?, price=?, category_id=?, image_url=? WHERE id=?',
+                [name, description || '', price, category_id, image, id]
+            );
+        } else {
+            await db.query(
+                'UPDATE menus SET name=?, description=?, price=?, category_id=? WHERE id=?',
+                [name, description || '', price, category_id, id]
+            );
+        }
+
+        // ลบ choice group เดิม แล้วเพิ่มใหม่
+        await db.query('DELETE FROM menu_choice_groups WHERE menu_id = ?', [id]);
+
+        const parsedGroups = JSON.parse(choice_groups || '[]');
+        for (const group of parsedGroups) {
+            if (group.id) {
+                await db.query(
+                    'INSERT INTO menu_choice_groups (menu_id, choice_group_id) VALUES (?, ?)',
+                    [id, group.id]
+                );
+            }
+        }
+
+        res.json({ message: 'อัปเดตเมนูสำเร็จ', id });
+    } catch (err) {
+        console.error('❌ อัปเดตเมนูล้มเหลว:', err);
+        res.status(500).json({ error: 'Database error', detail: err.message });
+    }
+};
+
+export const deleteMenu = async (req, res) => {
+    const { id } = req.params;
+
+    try {
+        const [[menu]] = await db.query('SELECT image_url FROM menus WHERE id = ?', [id]);
+
+        if (!menu) {
+            return res.status(404).json({ error: 'ไม่พบเมนูนี้' });
+        }
+
+        // ลบไฟล์ถ้ามีและไม่ใช่ noimage
+        if (menu.image_url && menu.image_url !== 'noimage.jpeg') {
+            const filePath = path.join(__dirname, '..', 'uploads', menu.image_url);
+            if (fs.existsSync(filePath)) {
+                fs.unlinkSync(filePath);
+            }
+        }
+
+        // ลบความสัมพันธ์ก่อน (ถ้ามี)
+        await db.query('DELETE FROM menu_choice_groups WHERE menu_id = ?', [id]);
+
+        // ลบเมนู
+        await db.query('DELETE FROM menus WHERE id = ?', [id]);
+
+        res.json({ message: 'ลบเมนูเรียบร้อย', id });
+    } catch (err) {
+        console.error('❌ ลบเมนูล้มเหลว:', err);
         res.status(500).json({ error: 'Database error', detail: err.message });
     }
 };
