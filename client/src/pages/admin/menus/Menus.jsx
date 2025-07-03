@@ -62,6 +62,7 @@ function MainPage() {
     const [isAdding, setIsAdding] = useState(false);
     const [editingMenu, setEditingMenu] = useState(null);
     const [refreshKey, setRefreshKey] = useState(0);
+    const [searchTerm, setSearchTerm] = useState('');
 
     const handleBackFromAdd = () => {
         setEditingMenu(null);
@@ -85,12 +86,12 @@ function MainPage() {
                 <div className="title-con">
                     <span className='sub-head'>เมนูอาหาร</span>
                     <div className="btn-con">
-                        <SearchSlide />
+                        <SearchSlide onSearchChange={(value) => setSearchTerm(value)} />
                         <button className='btn-ps' onClick={handleBackFromAdd}><FaPlus />เพิ่มเมนู</button>
                     </div>
                 </div>
 
-                <DropdownMenu refreshKey={refreshKey} onEdit={handleEdit} />
+                <DropdownMenu refreshKey={refreshKey} onEdit={handleEdit} searchTerm={searchTerm} />
             </div>
 
             {isAdding && (

@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react'
 import axios from 'axios';
 import { FaCaretUp, FaCaretDown, FaAngleRight } from "react-icons/fa";
 
-function DropdownMenu({ refreshKey, onEdit }) {
+function DropdownMenu({ refreshKey, onEdit, searchTerm }) {
     const [openCategories, setOpenCategories] = useState({});
     const [menuData, setMenuData] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -50,8 +50,15 @@ function DropdownMenu({ refreshKey, onEdit }) {
         }
     };
 
+    // กรองเมนูตามคำค้นหา (ถ้ามี)
+    const filteredMenus = searchTerm
+        ? menuData.filter(item =>
+            item.name.toLowerCase().includes(searchTerm.toLowerCase())
+        )
+        : menuData;
+
     // จัดกลุ่มเมนูตาม category_id พร้อมชื่อและ sort_order
-    const groupedByCategory = menuData.reduce((acc, item) => {
+    const groupedByCategory = filteredMenus.reduce((acc, item) => {
         const existingGroup = acc.find(g => g.category_id === item.category_id);
         if (existingGroup) {
             existingGroup.menus.push(item);
@@ -73,10 +80,10 @@ function DropdownMenu({ refreshKey, onEdit }) {
         <div className='menu-con no-select'>
             {isLoading ? (
                 <div className="loading-message">กำลังโหลดเมนู...</div>
-            ) : sortedCategories.length === 0 ? (
+            ) : groupedByCategory.length === 0 ? (
                 <div className="no-data-message">
                     <div className="line" />
-                    <span>ยังไม่มีข้อมูลเมนู</span>
+                    <span>{searchTerm ? 'ไม่พบเมนูที่ค้นหา' : 'ยังไม่มีข้อมูลเมนู'}</span>
                 </div>
             ) : (
                 sortedCategories.map(cat => (
