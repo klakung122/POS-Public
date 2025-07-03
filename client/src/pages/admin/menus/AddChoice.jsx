@@ -99,7 +99,6 @@ function AddChoice({ onBack, editData = null }) {
             if (res.ok) {
                 alert(editData ? 'แก้ไขกลุ่มตัวเลือกสำเร็จ' : 'เพิ่มกลุ่มตัวเลือกสำเร็จ');
                 onBack();
-                window.location.reload(); // หรือเรียกฟังก์ชัน refresh ถ้ามี
             } else {
                 alert('เกิดข้อผิดพลาด');
             }

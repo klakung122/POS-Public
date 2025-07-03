@@ -78,10 +78,42 @@ function CatagoryContent() {
 }
 
 function Catagory({ categories, setCategories, onDelete, onEdit }) {
+    const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchCategories = async () => {
+            try {
+                setIsLoading(true);
+                const res = await fetch(`${API_BASE}/api/categories`);
+                const data = await res.json();
+                setCategories(data);
+            } catch (err) {
+                console.error('❌ โหลดหมวดหมู่ล้มเหลว:', err);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        fetchCategories();
+    }, []);
+
     const handleDelete = async (id) => {
         if (!window.confirm('ลบหมวดหมู่นี้?')) return;
-        await fetch(`${API_BASE}/api/categories/${id}`, { method: 'DELETE' });
-        onDelete();
+
+        try {
+            const res = await fetch(`${API_BASE}/api/categories/${id}`, { method: 'DELETE' });
+
+            if (!res.ok) {
+                const data = await res.json();
+                alert(data.error || 'เกิดข้อผิดพลาด');
+                return;
+            }
+
+            onDelete();
+        } catch (err) {
+            console.error('❌ ลบหมวดหมู่ล้มเหลว:', err);
+            alert('เชื่อมต่อกับเซิร์ฟเวอร์ไม่สำเร็จ');
+        }
     };
 
     return (
@@ -89,8 +121,9 @@ function Catagory({ categories, setCategories, onDelete, onEdit }) {
             <div className="title no-select">
                 <span>แตะค้างที่ไอคอน <RxDragHandleDots2 className='i-cat' /> บนกล่องเพื่อสลับตำแหน่ง</span>
             </div>
-
-            {categories.length === 0 ? (
+            {isLoading ? (
+                <div className="loading-message">กำลังโหลดข้อมูล...</div>
+            ) : categories.length === 0 ? (
                 <div className="no-data-message">
                     <div className="line" />
                     <span>ยังไม่มีหมวดหมู่</span>

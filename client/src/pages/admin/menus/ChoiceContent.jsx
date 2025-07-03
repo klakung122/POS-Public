@@ -10,6 +10,13 @@ function ChoiceContent() {
     const [editChoiceGroup, setEditChoiceGroup] = useState(null);
     const [choiceGroups, setChoiceGroups] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
+    const [refreshKey, setRefreshKey] = useState(0);
+
+    const handleBack = () => {
+        setIsAdding(false);
+        setEditChoiceGroup(null);
+        setRefreshKey(prev => prev + 1); // ✅ ใช้ refresh ข้อมูล
+    };
 
     return (
         <>
@@ -33,17 +40,17 @@ function ChoiceContent() {
                         setIsAdding(true);
                     }}
                     searchTerm={searchTerm}
+                    refreshKey={refreshKey}
                 />
             </div>
 
             {isAdding && (
                 <div className="popup-overlay">
                     <div className="popup-content">
-                        <AddChoice onBack={() => {
-                            setIsAdding(false);
-                            setEditChoiceGroup(null);
-                        }}
-                            editData={editChoiceGroup} />
+                        <AddChoice
+                            onBack={handleBack}
+                            editData={editChoiceGroup}
+                        />
                     </div>
                 </div>
             )}
@@ -51,22 +58,26 @@ function ChoiceContent() {
     )
 }
 
-function Choice({ choiceGroups, setChoiceGroups, onEditGroup, searchTerm }) {
+function Choice({ choiceGroups, setChoiceGroups, onEditGroup, searchTerm, refreshKey }) {
     const [openIndexes, setOpenIndexes] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
         const fetchChoices = async () => {
             try {
+                setIsLoading(true); // 👈 เริ่มโหลด
                 const res = await fetch(`${API_BASE}/api/choices`);
                 const data = await res.json();
                 setChoiceGroups(data);
             } catch (err) {
                 console.error('❌ โหลดช้อยส์ล้มเหลว:', err);
+            } finally {
+                setIsLoading(false); // 👈 โหลดเสร็จไม่ว่า success หรือ fail
             }
         };
 
         fetchChoices();
-    }, [setChoiceGroups]);
+    }, [refreshKey]);
 
     const toggleDropdown = (index) => {
         if (openIndexes.includes(index)) {
@@ -124,7 +135,9 @@ function Choice({ choiceGroups, setChoiceGroups, onEditGroup, searchTerm }) {
 
     return (
         <>
-            {!hasData ? (
+            {isLoading ? (
+                <div className="loading-message">กำลังโหลดข้อมูล...</div>
+            ) : !hasData ? (
                 <div className="no-data-message">
                     <div className="line" />
                     <span>ยังไม่มีตัวเลือกหรือกลุ่มตัวเลือก</span>

@@ -32,12 +32,26 @@ export const getAllCategories = async (req, res) => {
 
 export const deleteCategory = async (req, res) => {
     const { id } = req.params;
+
     try {
-        await db.query('DELETE FROM menu_categories WHERE id = ?', [id]);
-        res.status(200).json({ message: 'Category deleted' });
+        // ตรวจสอบก่อนว่ามีเมนูใน category นี้มั้ย
+        const [menus] = await db.query('SELECT COUNT(*) AS count FROM menus WHERE category_id = ?', [id]);
+
+        if (menus[0].count > 0) {
+            return res.status(400).json({ error: 'ไม่สามารถลบหมวดหมู่ที่ยังมีเมนูอยู่ได้' });
+        }
+
+        // ถ้าไม่มีเมนู ค่อยลบ
+        const [result] = await db.query('DELETE FROM menu_categories WHERE id = ?', [id]);
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ error: 'ไม่พบหมวดหมู่' });
+        }
+
+        res.json({ message: 'ลบหมวดหมู่เรียบร้อย' });
     } catch (err) {
-        console.error('❌ DELETE category error:', err);
-        res.status(500).json({ error: 'Database error' });
+        console.error('❌ ลบหมวดหมู่ล้มเหลว:', err);
+        res.status(500).json({ error: 'Database error', detail: err.message });
     }
 };
 

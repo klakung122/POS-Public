@@ -79,7 +79,7 @@ function DropdownMenu({ refreshKey, onEdit, searchTerm }) {
     return (
         <div className='menu-con no-select'>
             {isLoading ? (
-                <div className="loading-message">กำลังโหลดเมนู...</div>
+                <div className="loading-message">กำลังโหลดข้อมูล...</div>
             ) : groupedByCategory.length === 0 ? (
                 <div className="no-data-message">
                     <div className="line" />

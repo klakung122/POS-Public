@@ -70,8 +70,18 @@ function AddMenu({ onBack, editData }) {
     }, []);
 
     const handleChoiceGroupChange = useCallback((selected) => {
-        setSelectedChoiceGroups(selected);
-    }, []);
+        // เติม label จาก choiceGroups
+        const mapped = selected.map(sel => {
+            const found = choiceGroups.find(c => c.id === sel.id);
+            return {
+                ...sel,
+                label: sel.label || found?.label || found?.name || '',
+                items: found?.items || []
+            };
+        });
+
+        setSelectedChoiceGroups(mapped);
+    }, [choiceGroups]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
