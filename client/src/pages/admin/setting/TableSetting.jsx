@@ -84,8 +84,7 @@ function TableSetting() {
                                 <tr>
                                     <td colSpan="3">
                                         <div className="no-data-message">
-                                            <div className="line" />
-                                            <span>ไม่พบข้อมูลที่ค้นหา</span>
+                                            <span>ยังไม่มีข้อมูล</span>
                                         </div>
                                     </td>
                                 </tr>
