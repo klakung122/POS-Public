@@ -3,11 +3,13 @@ import './DropdownMenu.css'
 import React, { useState, useEffect } from 'react'
 import axios from 'axios';
 import { FaCaretUp, FaCaretDown, FaAngleRight } from "react-icons/fa";
+import { useLocation } from 'react-router-dom';
 
 function DropdownMenu({ refreshKey, onEdit, searchTerm }) {
     const [openCategories, setOpenCategories] = useState({});
     const [menuData, setMenuData] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
+    const location = useLocation();
 
     useEffect(() => {
         const fetchMenus = async () => {
@@ -127,7 +129,9 @@ function DropdownMenu({ refreshKey, onEdit, searchTerm }) {
                                                         </label>
                                                     </td>
                                                     <td>
-                                                        <FaAngleRight className='me-i' onClick={() => onEdit(item)} />
+                                                        {location.pathname === '/admin/menus' && (
+                                                            <FaAngleRight className='me-i' onClick={() => onEdit(item)} />
+                                                        )}
                                                     </td>
                                                 </tr>
                                             ))}
