@@ -1,0 +1,40 @@
+/*Table Setting*/
+
+.area-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.area-table th {
+    color: #00000098;
+    font-size: 18px;
+}
+
+.area-table th,
+.area-table td {
+    padding: 10px;
+    font-weight: 550;
+    border-bottom: 1px solid #ddd;
+}
+
+.area-table th:first-child,
+.area-table td:first-child {
+    text-align: left;
+}
+
+.area-table td:first-child .btn-pen {
+    display: flex;
+    gap: 7px;
+    font-weight: 550;
+    align-items: center;
+}
+
+.area-table th:nth-child(2),
+.area-table td:nth-child(2) {
+    text-align: right;
+}
+
+.area-table th:last-child,
+.area-table td:last-child {
+    text-align: center;
+}
