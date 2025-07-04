@@ -5,6 +5,7 @@ import authRoutes from './routes/auth.js';
 import categoryRoutes from './routes/categoryRoutes.js';
 import choiceRoutes from './routes/choicesRoutes.js';
 import menuRoutes from './routes/menuRoute.js';
+import areaRoutes from './routes/areaRoutes.js';
 import path from 'path';
 import db from './db.js';
 
@@ -19,6 +20,8 @@ app.use(express.json());
 app.get('/', (req, res) => {
     res.send('✅ Backend is working!');
 });
+
+app.use('/api', areaRoutes);
 
 app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 

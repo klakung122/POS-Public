@@ -1,13 +1,57 @@
+const API_BASE = import.meta.env.VITE_API_BASE;
 import '../../../styles/admin/Setting.css'
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { FaTrash, FaPen, FaPlus } from 'react-icons/fa';
 import AddTable from './AddTable';
 
 function TableSetting() {
     const [isAdding, setIsAdding] = useState(false);
+    const [refreshKey, setRefreshKey] = useState(0);
+    const [isLoading, setIsLoading] = useState(true);
+    const [areas, setAreas] = useState([]);
+    const [editingArea, setEditingArea] = useState(null);
 
     const handleBack = () => {
         setIsAdding(false);
+        setEditingArea(null);
+        setRefreshKey(prev => prev + 1);
+    };
+
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+                const res = await fetch(`${API_BASE}/api/areas`);
+                const data = await res.json();
+                setAreas(data);
+            } catch (err) {
+                console.error(err);
+                alert('โหลดข้อมูลพื้นที่ไม่สำเร็จ');
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        fetchData();
+    }, [refreshKey]);
+
+    const handleDelete = async (id) => {
+        if (!confirm('ยืนยันลบพื้นที่นี้?')) return;
+
+        try {
+            const res = await fetch(`${API_BASE}/api/areas/${id}`, {
+                method: 'DELETE'
+            });
+
+            if (res.ok) {
+                setAreas(prev => prev.filter(a => a.id !== id));
+                alert('ลบสำเร็จ');
+            } else {
+                alert('ลบไม่สำเร็จ');
+            }
+        } catch (err) {
+            console.error(err);
+            alert('เกิดข้อผิดพลาด');
+        }
     };
 
     return (
@@ -24,37 +68,57 @@ function TableSetting() {
                     </div>
                 </div>
 
-                <table className="area-table">
-                    <thead>
-                        <tr>
-                            <th>ชื่อพื้นที่</th>
-                            <th>จำนวนโต๊ะ</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>
-                                <button type="button" className='btn-pen'>
-                                    <span>โต๊ะ</span>
-                                    <FaPen />
-                                </button>
-                            </td>
-                            <td>12</td>
-                            <td>
-                                <button type="button" className="btn-de">
-                                    <FaTrash />
-                                </button>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                {isLoading ? (
+                    <div className='loading-message'>กำลังโหลดข้อมูล...</div>
+                ) : (
+                    <table className="area-table">
+                        <thead>
+                            <tr>
+                                <th>ชื่อพื้นที่</th>
+                                <th>จำนวนโต๊ะ</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {areas.length === 0 ? (
+                                <tr>
+                                    <td colSpan="3">
+                                        <div className="no-data-message">
+                                            <div className="line" />
+                                            <span>ไม่พบข้อมูลที่ค้นหา</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ) : (
+                                areas.map(area => (
+                                    <tr key={area.id}>
+                                        <td>
+                                            <button type="button" className='btn-pen' onClick={() => setEditingArea(area)}>
+                                                <span>{area.name}</span>
+                                                <FaPen />
+                                            </button>
+                                        </td>
+                                        <td>{area.table_count}</td>
+                                        <td>
+                                            <button type="button" className="btn-de" onClick={() => handleDelete(area.id)}>
+                                                <FaTrash />
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
+                        </tbody>
+                    </table>
+                )}
             </div>
 
-            {isAdding && (
+            {(isAdding || editingArea) && (
                 <div className="popup-overlay">
                     <div className="popup-content">
-                        <AddTable onBack={handleBack} />
+                        <AddTable
+                            onBack={handleBack}
+                            area={editingArea}
+                        />
                     </div>
                 </div>
             )}
