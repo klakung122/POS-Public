@@ -157,3 +157,29 @@
     font-weight: 700;
     z-index: 2;
 }
+
+.table-message {
+    display: flex;
+    align-self: stretch;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+}
+
+.table-message span {
+    font-size: 18px;
+    font-weight: 550;
+}
+
+.status-table {
+    display: flex;
+    gap: 50px;
+}
+
+.status-table span {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 18px;
+    font-weight: 550;
+}

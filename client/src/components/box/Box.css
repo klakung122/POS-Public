@@ -1,5 +1,6 @@
 .box-con {
     display: flex;
+    flex-wrap: wrap;
     align-self: stretch;
     height: fit-content;
     gap: 20px;
@@ -10,7 +11,7 @@
     padding: 10px;
     align-items: center;
     gap: 10px;
-    min-width: 320px;
+    min-width: 307px;
     border-radius: 10px;
     background: #FFF;
     box-sizing: border-box;

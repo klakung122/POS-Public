@@ -1,75 +1,121 @@
+const API_BASE = import.meta.env.VITE_API_BASE;
 import React, { useState, useEffect } from 'react'
 import Tableic from '../../../components/svg/Tableic'
 import Keypad from '../../../components/keypad/Keypad';
 import Box from '../../../components/box/Box';
-import { FaUser } from "react-icons/fa";
+import { FaUser, FaRegClock } from "react-icons/fa";
 
 function TablesContent() {
-    const [activeComponent, setActiveComponent] = useState(() => {
-        return localStorage.getItem('tables_activeComponent') || 'table';
-    });
+    const [selectedAreaId, setSelectedAreaId] = useState(null);
+    const [areas, setAreas] = useState([]);
 
     useEffect(() => {
-        localStorage.setItem('tables_activeComponent', activeComponent || '');
-    }, [activeComponent]);
-
-    const handleBoxClick = (component) => {
-        setActiveComponent(component);
-    };
+        fetch(`${API_BASE}/api/areas`)
+            .then(res => res.json())
+            .then(data => {
+                setAreas(data);
+                if (data.length > 0 && !selectedAreaId) {
+                    setSelectedAreaId(data[0].id);
+                }
+            });
+    }, []);
 
     return (
         <>
-            <Box
-                className='box box-ms'
-                title="โต๊ะ"
-                onClick={() => handleBoxClick('table')}
-                isActive={activeComponent === 'table'}
-            />
+            <div className='box-con no-select'>
+                {areas.map(area => (
+                    <Box
+                        key={area.id}
+                        className='box box-ms'
+                        title={area.name}
+                        onClick={() => setSelectedAreaId(area.id)}
+                        isActive={selectedAreaId === area.id}
+                    />
+                ))}
+            </div>
 
-            {activeComponent === 'table' && <Tables />}
+            {selectedAreaId && <Tables areaId={selectedAreaId} />}
         </>
     )
 }
 
-function Tables() {
-    const [tableCount, setTableCount] = useState(20);
-
+function Tables({ areaId }) {
+    const [tables, setTables] = useState([]);
+    const [selectedTable, setSelectedTable] = useState(null);
     const [pin, setPin] = useState('');
+
+    useEffect(() => {
+        if (!areaId) return;
+
+        fetch(`${API_BASE}/api/tables?area_id=${areaId}`)
+            .then(res => res.json())
+            .then(data => {
+                setTables(data);
+                setSelectedTable(null);
+            });
+    }, [areaId]);
 
     const handleSubmit = (e) => {
         e.preventDefault();
     };
 
+    const handleTableClick = (table) => {
+        if (table.status === 0) {
+            setSelectedTable(table);
+            setPin('');
+        } else if (table.status === 1) {
+            setSelectedTable(table);
+            console.log(`โต๊ะ ${table.table_name} กำลังใช้งาน`);
+        }
+    };
+
+
     return (
-        <>
-            <div className='tablecontent'>
-                <div className="con">
-                    <span className='sub-head'>โต๊ะ</span>
-                    <div className="table-con no-select">
-                        {[...Array(tableCount)].map((_, index) => (
-                            <div className="tables" key={index}>
-                                <Tableic className='table-i' />
-                                <span>{index + 1}</span>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-
-                <div className="con">
-                    <span className='sub-head'>โต๊ะ • 1</span>
-                    <form onSubmit={handleSubmit}>
-                        <span className='count-people'>จำนวนลูกค้า <FaUser /></span>
-
-                        <Keypad value={pin} onChange={setPin} />
-
-                        <input type="hidden" name="pin" value={pin} />
-
-                        <button className='keypad-btn' type="submit">พิมพ์ QR Code</button>
-                    </form>
+        <div className='tablecontent'>
+            <div className="con">
+                <span className='sub-head'>โต๊ะ</span>
+                <div className="table-con no-select">
+                    {tables.map((table) => (
+                        <div
+                            className={`tables ${table.status === 1 ? 'busy' : ''}`}
+                            key={table.id}
+                            onClick={() => handleTableClick(table)}
+                        >
+                            <Tableic className='table-i' />
+                            <span>{table.table_name}</span>
+                        </div>
+                    ))}
                 </div>
             </div>
-        </>
-    )
+            <div className="con">
+                {!selectedTable ? (
+                    <div className="table-message">
+                        <span>คลิกที่รูปเพื่อเลือกเปิดบิล</span>
+                    </div>
+                ) : selectedTable.status === 0 ? (
+                    <>
+                        <span className='sub-head'>โต๊ะ • {selectedTable.table_name}</span>
+                        <form onSubmit={handleSubmit}>
+                            <span className='count-people'>จำนวนลูกค้า <FaUser /></span>
+                            <Keypad value={pin} onChange={setPin} />
+                            <input type="hidden" name="pin" value={pin} />
+                            <button className='keypad-btn' type="submit">พิมพ์ QR Code</button>
+                        </form>
+                    </>
+                ) : selectedTable.status === 1 ? (
+                    <>
+                        <span className='sub-head'>โต๊ะ • {selectedTable.table_name}</span>
+                        <div className="status-table">
+                            <span><FaRegClock />15:43</span>
+                            <span><FaUser />3 คน</span>
+                        </div>
+                        <div className='line' />
+
+                    </>
+                ) : null}
+            </div>
+        </div>
+    );
 }
 
 export default TablesContent

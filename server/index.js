@@ -6,6 +6,7 @@ import categoryRoutes from './routes/categoryRoutes.js';
 import choiceRoutes from './routes/choicesRoutes.js';
 import menuRoutes from './routes/menuRoute.js';
 import areaRoutes from './routes/areaRoutes.js';
+import tableRoutes from './routes/tableRoutes.js';
 import path from 'path';
 import db from './db.js';
 
@@ -20,6 +21,8 @@ app.use(express.json());
 app.get('/', (req, res) => {
     res.send('✅ Backend is working!');
 });
+
+app.use('/api', tableRoutes);
 
 app.use('/api', areaRoutes);
 
