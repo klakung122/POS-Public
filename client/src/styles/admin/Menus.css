@@ -267,7 +267,7 @@ input:checked+.slider.ch:before {
     background-color: #ffe5e5;
 }
 
-.add form button.btn-el {
+.btn-el {
     border: none;
     padding: 10px;
     border-radius: 10px;
@@ -278,7 +278,7 @@ input:checked+.slider.ch:before {
     cursor: pointer;
 }
 
-.add form button.btn-el:hover {
+.btn-el:hover {
     background-color: #3c81e0;
 }
 

@@ -4,6 +4,7 @@ import Tableic from '../../../components/svg/Tableic'
 import Keypad from '../../../components/keypad/Keypad';
 import Box from '../../../components/box/Box';
 import { FaUser, FaRegClock } from "react-icons/fa";
+import { CgArrowsExchangeAlt } from "react-icons/cg";
 
 function TablesContent() {
     const [selectedAreaId, setSelectedAreaId] = useState(null);
@@ -110,6 +111,11 @@ function Tables({ areaId }) {
                             <span><FaUser />3 คน</span>
                         </div>
                         <div className='line' />
+                        <div className="btn-con">
+                            <button className='btn-move'><CgArrowsExchangeAlt /><span>ย้ายโต๊ะ</span></button>
+                            <button className='btn-bill'>พิมพ์ใบแจ้งหนี้</button>
+                        </div>
+                        <button className='btn-el'>ชำระเงิน</button>
 
                     </>
                 ) : null}
