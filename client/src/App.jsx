@@ -8,6 +8,7 @@ import AnalyticPage from './pages/admin/AnalyticPage';
 import Setting from './pages/admin/setting/Setting';
 import Login from './pages/admin/Login';
 import PrivateRoute from './PrivateRoute';
+import Index_cus from './pages/customer/Index_cus';
 import './styles/App.css'
 
 function AppWrapper() {
@@ -27,6 +28,7 @@ function AppWrapper() {
       <Route path="/admin/history" element={<PrivateRoute><History /></PrivateRoute>} />
       <Route path="/admin/analytic" element={<PrivateRoute><AnalyticPage /></PrivateRoute>} />
       <Route path="/admin/setting" element={<PrivateRoute><Setting /></PrivateRoute>} />
+      <Route path='/customer' element={<Index_cus />}></Route>
     </Routes>
   );
 }
