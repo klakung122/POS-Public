@@ -174,3 +174,23 @@
     width: 100%;
     border-radius: 50px;
 }
+
+.note-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 1rem 0;
+}
+
+.note-box textarea {
+    min-height: 80px;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    resize: vertical;
+    font-size: 1rem;
+}
+
+.note-box textarea:focus {
+    outline: none;
+}

@@ -2,11 +2,31 @@ import React, { useEffect, useState, useRef } from 'react';
 import { IoClose } from "react-icons/io5";
 import '../../styles/customer/ChoicePopup.css';
 
-function ChoicePopup({ menu, choiceGroups, onClose, apiBase }) {
+function ChoicePopup({ menu, choiceGroups, onClose, onConfirm, apiBase }) {
     const popupRef = useRef(null);
     const [scrolledPastHeader, setScrolledPastHeader] = useState(false);
     const [selectedChoices, setSelectedChoices] = useState({});
     const [isVisible, setIsVisible] = useState(true);
+    const [note, setNote] = useState('');
+
+    const basePrice = parseFloat(menu.price) || 0;
+
+    const totalExtraPrice = Object.entries(selectedChoices).reduce((sum, [groupId, val]) => {
+        const group = choiceGroups.find(g => g.id.toString() === groupId);
+        if (!group) return sum;
+
+        if (group.is_multiple && Array.isArray(val)) {
+            return sum + val.reduce((acc, choiceId) => {
+                const c = group.choices.find(ch => ch.id.toString() === choiceId);
+                return acc + (c ? parseFloat(c.extra_price || 0) : 0);
+            }, 0);
+        } else {
+            const c = group.choices.find(ch => ch.id.toString() === val);
+            return sum + (c ? parseFloat(c.extra_price || 0) : 0);
+        }
+    }, 0);
+
+    const totalPrice = basePrice + totalExtraPrice;
 
     useEffect(() => {
         const handleScroll = () => {
@@ -22,6 +42,25 @@ function ChoicePopup({ menu, choiceGroups, onClose, apiBase }) {
         popup?.addEventListener('scroll', handleScroll);
         return () => popup?.removeEventListener('scroll', handleScroll);
     }, []);
+
+    const getSelectedChoiceObjects = () => {
+        const result = [];
+        choiceGroups.forEach(group => {
+            const groupId = group.id.toString();
+            const selected = selectedChoices[groupId];
+
+            if (group.is_multiple && Array.isArray(selected)) {
+                selected.forEach(choiceId => {
+                    const choice = group.choices.find(c => c.id.toString() === choiceId);
+                    if (choice) result.push(choice);
+                });
+            } else if (!group.is_multiple && selected) {
+                const choice = group.choices.find(c => c.id.toString() === selected);
+                if (choice) result.push(choice);
+            }
+        });
+        return result;
+    };
 
     return (
         <div
@@ -106,54 +145,24 @@ function ChoicePopup({ menu, choiceGroups, onClose, apiBase }) {
                             <div className="line-pop" />
                         </div>
                     ))}
+                <div className="note-box">
+                    <label>หมายเหตุถึงร้าน:</label>
+                    <textarea
+                        placeholder="เช่น ไม่เผ็ด, แยกน้ำ, ไม่ใส่ผัก"
+                        value={note}
+                        onChange={(e) => setNote(e.target.value)}
+                    />
+                </div>
+
             </div>
             <div className="btnel-con">
                 <button
                     className='btn-el'
                     onClick={() => {
-                        const basePrice = parseFloat(menu.price) || 0;
-
-                        // รวม extra price จาก choices ที่ถูกเลือก
-                        let extra = 0;
-                        choiceGroups.forEach(group => {
-                            const groupId = group.id.toString();
-                            const selected = selectedChoices[groupId];
-
-                            if (group.is_multiple && Array.isArray(selected)) {
-                                selected.forEach(choiceId => {
-                                    const choice = group.choices.find(c => c.id.toString() === choiceId);
-                                    if (choice) extra += parseFloat(choice.extra_price || 0);
-                                });
-                            } else if (!group.is_multiple && selected) {
-                                const choice = group.choices.find(c => c.id.toString() === selected);
-                                if (choice) extra += parseFloat(choice.extra_price || 0);
-                            }
-                        });
-
-                        const totalPrice = basePrice + extra;
-
-                        // เพิ่มเมนูเข้า cart (ส่ง menu หรือ menu.id แล้วแต่ฝั่ง parent)
-                        handleAddMenu(menu); // หรือ handleAddMenu(menu, totalPrice) ถ้ารับราคาเพิ่ม
-
-                        // ปิด popup
-                        onClose();
+                        onConfirm(getSelectedChoiceObjects(), note);
+                        setIsVisible(false);
                     }}
-                >
-                    เพิ่มไปยังตะกร้า - {parseFloat(menu.price) + Object.entries(selectedChoices).reduce((sum, [groupId, val]) => {
-                        const group = choiceGroups.find(g => g.id.toString() === groupId);
-                        if (!group) return sum;
-
-                        if (group.is_multiple && Array.isArray(val)) {
-                            return sum + val.reduce((acc, choiceId) => {
-                                const c = group.choices.find(ch => ch.id.toString() === choiceId);
-                                return acc + (c ? parseFloat(c.extra_price || 0) : 0);
-                            }, 0);
-                        } else {
-                            const c = group.choices.find(ch => ch.id.toString() === val);
-                            return sum + (c ? parseFloat(c.extra_price || 0) : 0);
-                        }
-                    }, 0)} บาท
-                </button>
+                >เพิ่มไปยังตะกร้า - {totalPrice}</button>
             </div>
         </div>
     )

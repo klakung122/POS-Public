@@ -197,9 +197,43 @@
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
     font-size: 32px;
     font-weight: bold;
-    z-index: 999;
-    animation: slideIn 0.3s ease;
+    z-index: 998;
+    opacity: 0;
+    transform: translateY(100px);
 }
+
+@keyframes slideIn {
+    from {
+        transform: translateY(100px);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideOff {
+    from {
+        transform: translateY(0);
+        opacity: 1;
+    }
+
+    to {
+        transform: translateY(100px);
+        opacity: 0;
+    }
+}
+
+.cart-popup.show {
+    animation: slideIn 0.3s ease forwards;
+}
+
+.cart-popup.hide {
+    animation: slideOff 0.3s ease forwards;
+}
+
 
 .cart-popup span {
     padding: 1px 9px;
@@ -211,16 +245,4 @@
     position: absolute;
     right: -5px;
     top: -10px;
-}
-
-@keyframes slideIn {
-    from {
-        transform: translateY(20px);
-        opacity: 0;
-    }
-
-    to {
-        transform: translateY(0);
-        opacity: 1;
-    }
 }

@@ -13,8 +13,7 @@ function Index_cus() {
   const [menus, setMenus] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const isSearch = searchTerm.trim() !== '';
-  const [quantities, setQuantities] = useState({});
-  const hasItemsInCart = Object.keys(quantities).length > 0;
+  const [cartItems, setCartItems] = useState([]);
   const navigate = useNavigate();
   const [menuWithChoice, setMenuWithChoice] = useState(null); // ใช้เก็บเมนูที่มีตัวเลือก
   const [showChoicePopup, setShowChoicePopup] = useState(false); // เปิด popup
@@ -22,6 +21,43 @@ function Index_cus() {
   const { order_token } = useParams();
   const [table, setTable] = useState(null);
   const [error, setError] = useState('');
+  const [cartItemsFromDB, setCartItemsFromDB] = useState([]);
+
+  const updateCart = async () => {
+    const res = await axios.get(`${API_BASE}/api/cart/${table.id}`);
+    setCartItemsFromDB(res.data);
+  };
+
+  const increaseQty = async (menu) => {
+    await handleAddMenu(menu); // เช็กก่อนว่ามี choices แล้วค่อยทำ
+  };
+
+  const handleAddMenu = async (menu) => {
+    const res = await axios.get(`${API_BASE}/api/choices/${menu.id}`);
+
+    if (res.data.length > 0) {
+      setMenuWithChoice(menu);
+      setChoiceGroups(res.data);
+      setShowChoicePopup(true);
+    } else {
+      await addToCart(menu, [], '');
+      await updateCart(); // ✅ เพิ่มตรงนี้ เพื่อโหลด cart ใหม่จาก backend
+    }
+  };
+
+
+  useEffect(() => {
+    if (!table) return;
+    const fetchCartItems = async () => {
+      try {
+        const res = await axios.get(`${API_BASE}/api/cart/${table.id}`);
+        setCartItemsFromDB(res.data);
+      } catch (err) {
+        console.error('โหลด cart ไม่สำเร็จ:', err);
+      }
+    };
+    fetchCartItems();
+  }, [table]);
 
   useEffect(() => {
     fetch(`${API_BASE}/api/table-by-token?token=${order_token}`)
@@ -47,46 +83,49 @@ function Index_cus() {
     fetchChoices();
   }, [menuWithChoice]);
 
-  const handleAddMenu = async (menu) => {
-    try {
-      const res = await axios.get(`${API_BASE}/api/choices/${menu.id}`);
-      const groups = res.data;
+  const addToCart = async (menu, selectedChoices, note = '') => {
+    const newItem = {
+      id: Date.now().toString(), // สำหรับ frontend แสดงผล
+      menu,
+      quantity: 1,
+      choices: selectedChoices,
+      note,
+    };
 
-      if (groups.length > 0) {
-        setMenuWithChoice(menu);
-        setShowChoicePopup(true);
-      } else {
-        increaseQty(menu.id); // ไม่มีตัวเลือก → เพิ่มเลย
-      }
+    // 👉 1. เพิ่มลง state ก่อน (เพื่อให้แสดงผลทันที)
+    setCartItems(prev => [...prev, newItem]);
+
+    // 👉 2. เชื่อม API เพื่อบันทึกจริง
+    try {
+      await axios.post(`${API_BASE}/api/cart/add`, {
+        table_id: table.id, // ⬅️ จาก useState ที่โหลดไว้จาก token
+        menu_id: menu.id,
+        quantity: 1,
+        note,
+        choices: selectedChoices.map(choice => choice.id), // ส่งเฉพาะ id
+      });
+      const resCount = await axios.get(`${API_BASE}/api/cart/count/${table.id}`);
     } catch (err) {
-      console.error('Error checking choice groups:', err);
+      console.error('❌ เพิ่มเข้า backend ไม่สำเร็จ:', err);
+      // ❗ Optional: ลบออกจาก state ถ้าอยากให้ตรงกับ backend จริง
     }
   };
+
 
   const handleNavigate = (path) => {
     navigate(path);
   };
 
-  const increaseQty = (menuId) => {
-    setQuantities(prev => ({
-      ...prev,
-      [menuId]: (prev[menuId] || 0) + 1
-    }));
-  };
-
-  const decreaseQty = (menuId) => {
-    setQuantities(prev => {
-      const current = prev[menuId] || 0;
-      if (current <= 1) {
-        const newState = { ...prev };
-        delete newState[menuId];
-        return newState;
-      }
-      return {
-        ...prev,
-        [menuId]: current - 1
-      };
-    });
+  const decreaseQty = async (menu) => {
+    try {
+      await axios.post(`${API_BASE}/api/cart/decrease`, {
+        table_id: table.id,
+        menu_id: menu.id,
+      });
+      await updateCart();
+    } catch (err) {
+      console.error('ลดจำนวนไม่สำเร็จ:', err);
+    }
   };
 
   const filteredMenus = isSearch
@@ -100,6 +139,12 @@ function Index_cus() {
   const noMenusAtAll = menus.length === 0;
   const noResults = isSearch && filteredMenus.length === 0;
   const noCategoryResults = !isSearch && filteredMenus.length === 0;
+  const getMenuQuantity = (menuId) => {
+    return cartItemsFromDB
+      .filter(item => item.menu_id === menuId)
+      .reduce((sum, item) => sum + item.quantity, 0);
+  };
+
 
   useEffect(() => {
     setSearchTerm('');
@@ -126,6 +171,18 @@ function Index_cus() {
     };
     fetchMenus();
   }, []);
+
+  const openChoicePopup = async (menu) => {
+    try {
+      const res = await axios.get(`${API_BASE}/api/choices/${menu.id}`);
+      const groups = res.data;
+      setMenuWithChoice(menu);
+      setChoiceGroups(groups);
+      setShowChoicePopup(true);
+    } catch (err) {
+      console.error('โหลดตัวเลือกไม่สำเร็จ', err);
+    }
+  };
 
   return (
     <div>
@@ -190,7 +247,7 @@ function Index_cus() {
               ) : (
                 filteredMenus.map(menu => (
                   <React.Fragment key={menu.id}>
-                    <div className="pop-menus">
+                    <div className="pop-menus" onClick={() => openChoicePopup(menu)}>
                       <img
                         src={menu.image_url
                           ? `${API_BASE}/uploads/${menu.image_url}`
@@ -206,14 +263,32 @@ function Index_cus() {
                         } บาท</span>
                       </div>
                       <div className="add-menu">
-                        {quantities[menu.id] ? (
+                        {getMenuQuantity(menu.id) > 0 ? (
                           <>
-                            <FaMinus className='minus' onClick={() => decreaseQty(menu.id)} />
-                            <span>{quantities[menu.id]}</span>
-                            <FaPlus className='plus' onClick={() => increaseQty(menu.id)} />
+                            <FaMinus
+                              className='minus'
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                decreaseQty(menu);
+                              }}
+                            />
+                            <span>{getMenuQuantity(menu.id)}</span>
+                            <FaPlus
+                              className='plus'
+                              onClick={(e) => {
+                                e.stopPropagation(); // 🛑 หยุดคลิกทะลุไปที่ pop-menus
+                                increaseQty(menu);
+                              }}
+                            />
                           </>
                         ) : (
-                          <FaPlus className='plus' onClick={() => handleAddMenu(menu)} />
+                          <FaPlus
+                            className='plus'
+                            onClick={(e) => {
+                              e.stopPropagation(); // 🛑 หยุดคลิกทะลุไปที่ pop-menus
+                              increaseQty(menu);
+                            }}
+                          />
                         )}
                       </div>
                     </div>
@@ -228,17 +303,21 @@ function Index_cus() {
                 menu={menuWithChoice}
                 choiceGroups={choiceGroups}
                 onClose={() => setShowChoicePopup(false)}
-                apiBase={API_BASE}
-                handleAddMenu={handleAddMenu}
+                onConfirm={async (selectedChoices, note) => {
+                  await addToCart(menuWithChoice, selectedChoices, note);
+                  await updateCart(); // ✅ อัปเดต cart
+                }}
+                apiBase={API_BASE} // ✅ ส่งเข้าไปตรงนี้
               />
             )}
 
-            {hasItemsInCart && (
-              <div className="cart-popup" onClick={() => handleNavigate('/customer/cart')}>
-                <FaShoppingCart />
-                <span>{Object.keys(quantities).length}</span>
-              </div>
-            )}
+            <div
+              className={`cart-popup ${cartItemsFromDB.length > 0 ? 'show' : 'hide'}`}
+              onClick={() => handleNavigate('/customer/cart')}
+            >
+              <FaShoppingCart />
+              <span>{cartItemsFromDB.length}</span>
+            </div>
           </main >
         </>
       )}
