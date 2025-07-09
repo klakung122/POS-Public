@@ -5,7 +5,7 @@ import ChoicePopup from './Choicepopup';
 import { IoSearch, IoNewspaper, IoClose } from "react-icons/io5";
 import { FaConciergeBell, FaPlus, FaMinus, FaShoppingCart } from "react-icons/fa";
 import axios from 'axios';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 
 function Index_cus() {
   const [categories, setCategories] = useState(['All']);
@@ -19,6 +19,19 @@ function Index_cus() {
   const [menuWithChoice, setMenuWithChoice] = useState(null); // ใช้เก็บเมนูที่มีตัวเลือก
   const [showChoicePopup, setShowChoicePopup] = useState(false); // เปิด popup
   const [choiceGroups, setChoiceGroups] = useState([]);
+  const { order_token } = useParams();
+  const [table, setTable] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    fetch(`${API_BASE}/api/table-by-token?token=${order_token}`)
+      .then(res => {
+        if (!res.ok) throw new Error('ไม่พบโต๊ะหรือโต๊ะถูกปิดไปแล้ว');
+        return res.json();
+      })
+      .then(data => setTable(data))
+      .catch(err => setError(err.message));
+  }, [order_token]);
 
   useEffect(() => {
     const fetchChoices = async () => {
@@ -115,112 +128,121 @@ function Index_cus() {
   }, []);
 
   return (
-    <>
-      <main>
-        <div className="header">
-          <div className="header-ul">
-            <span>โต๊ะ10</span>
-            <div className="btn-con">
-              <FaConciergeBell className='ul-i' />
-              <IoNewspaper className='ul-i' />
-            </div>
-          </div>
-          <span>Food</span>
-          <div className="search">
-            <IoSearch />
-            <input
-              type="text"
-              placeholder="ค้นหา..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-        </div>
+    <div>
+      {error ? (
+        <div className="no-data-message">⛔ {error}</div>
+      ) : !table ? (
+        <div className='loading-message'>กำลังโหลด...</div>
+      ) : (
 
-        <div className="nav">
-          {categories.map((cat) => (
-            <div
-              key={cat}
-              className={`nav-cat ${activeCategory === cat ? 'active-cat' : ''}`}
-              onClick={() => setActiveCategory(cat)}
-            >
-              <span>{cat}</span>
-              {activeCategory === cat && <div className="line-nav" />}
-            </div>
-          ))}
-        </div>
-
-        <div className="menu-con">
-          <span className='sub-head'>
-            {searchTerm ? `ค้นหา: "${searchTerm}"` : activeCategory}
-          </span>
-
-          {noMenusAtAll ? (
-            <div className="no-data-message">
-              <span>ไม่มีข้อมูลเมนูในระบบ</span>
-            </div>
-          ) : noResults ? (
-            <div className="no-data-message">
-              <span>ไม่พบเมนูที่ค้นหา</span>
-            </div>
-          ) : noCategoryResults ? (
-            <div className="no-data-message">
-              <span>ไม่มีเมนูในหมวดนี้</span>
-            </div>
-          ) : (
-            filteredMenus.map(menu => (
-              <React.Fragment key={menu.id}>
-                <div className="pop-menus">
-                  <img
-                    src={menu.image_url
-                      ? `${API_BASE}/uploads/${menu.image_url}`
-                      : `${API_BASE}/uploads/noimage.jpeg`}
-                    alt=""
-                  />
-                  <div className="menus-span">
-                    <span>{menu.name}</span>
-                    <span>{parseFloat(menu.price) > 0 &&
-                      `${parseFloat(menu.price) % 1 === 0
-                        ? parseInt(menu.price)
-                        : parseFloat(menu.price).toFixed(2)}`
-                    } บาท</span>
-                  </div>
-                  <div className="add-menu">
-                    {quantities[menu.id] ? (
-                      <>
-                        <FaMinus className='minus' onClick={() => decreaseQty(menu.id)} />
-                        <span>{quantities[menu.id]}</span>
-                        <FaPlus className='plus' onClick={() => increaseQty(menu.id)} />
-                      </>
-                    ) : (
-                      <FaPlus className='plus' onClick={() => handleAddMenu(menu)} />
-                    )}
-                  </div>
+        <>
+          <main>
+            <div className="header">
+              <div className="header-ul">
+                <span>โต๊ะ : {table.table_name}</span>
+                <div className="btn-con">
+                  <FaConciergeBell className='ul-i' />
+                  <IoNewspaper className='ul-i' />
                 </div>
-                <div className="line-pop" />
-              </React.Fragment>
-            ))
-          )}
-        </div>
+              </div>
+              <span>Food</span>
+              <div className="search">
+                <IoSearch />
+                <input
+                  type="text"
+                  placeholder="ค้นหา..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+            </div>
 
-        {showChoicePopup && menuWithChoice && (
-          <ChoicePopup
-            menu={menuWithChoice}
-            choiceGroups={choiceGroups}
-            onClose={() => setShowChoicePopup(false)}
-            apiBase={API_BASE}
-            handleAddMenu={handleAddMenu}
-          />
-        )}
+            <div className="nav">
+              {categories.map((cat) => (
+                <div
+                  key={cat}
+                  className={`nav-cat ${activeCategory === cat ? 'active-cat' : ''}`}
+                  onClick={() => setActiveCategory(cat)}
+                >
+                  <span>{cat}</span>
+                  {activeCategory === cat && <div className="line-nav" />}
+                </div>
+              ))}
+            </div>
 
-        {hasItemsInCart && (
-          <div className="cart-popup" onClick={() => handleNavigate('/customer/cart')}>
-            <FaShoppingCart />
-            <span>{Object.keys(quantities).length}</span>
-          </div>
-        )}
-      </main >
-    </>
+            <div className="menu-con">
+              <span className='sub-head'>
+                {searchTerm ? `ค้นหา: "${searchTerm}"` : activeCategory}
+              </span>
+
+              {noMenusAtAll ? (
+                <div className="no-data-message">
+                  <span>ไม่มีข้อมูลเมนูในระบบ</span>
+                </div>
+              ) : noResults ? (
+                <div className="no-data-message">
+                  <span>ไม่พบเมนูที่ค้นหา</span>
+                </div>
+              ) : noCategoryResults ? (
+                <div className="no-data-message">
+                  <span>ไม่มีเมนูในหมวดนี้</span>
+                </div>
+              ) : (
+                filteredMenus.map(menu => (
+                  <React.Fragment key={menu.id}>
+                    <div className="pop-menus">
+                      <img
+                        src={menu.image_url
+                          ? `${API_BASE}/uploads/${menu.image_url}`
+                          : `${API_BASE}/uploads/noimage.jpeg`}
+                        alt=""
+                      />
+                      <div className="menus-span">
+                        <span>{menu.name}</span>
+                        <span>{parseFloat(menu.price) > 0 &&
+                          `${parseFloat(menu.price) % 1 === 0
+                            ? parseInt(menu.price)
+                            : parseFloat(menu.price).toFixed(2)}`
+                        } บาท</span>
+                      </div>
+                      <div className="add-menu">
+                        {quantities[menu.id] ? (
+                          <>
+                            <FaMinus className='minus' onClick={() => decreaseQty(menu.id)} />
+                            <span>{quantities[menu.id]}</span>
+                            <FaPlus className='plus' onClick={() => increaseQty(menu.id)} />
+                          </>
+                        ) : (
+                          <FaPlus className='plus' onClick={() => handleAddMenu(menu)} />
+                        )}
+                      </div>
+                    </div>
+                    <div className="line-pop" />
+                  </React.Fragment>
+                ))
+              )}
+            </div>
+
+            {showChoicePopup && menuWithChoice && (
+              <ChoicePopup
+                menu={menuWithChoice}
+                choiceGroups={choiceGroups}
+                onClose={() => setShowChoicePopup(false)}
+                apiBase={API_BASE}
+                handleAddMenu={handleAddMenu}
+              />
+            )}
+
+            {hasItemsInCart && (
+              <div className="cart-popup" onClick={() => handleNavigate('/customer/cart')}>
+                <FaShoppingCart />
+                <span>{Object.keys(quantities).length}</span>
+              </div>
+            )}
+          </main >
+        </>
+      )}
+    </div>
   )
 }
 

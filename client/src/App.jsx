@@ -29,7 +29,7 @@ function AppWrapper() {
       <Route path="/admin/history" element={<PrivateRoute><History /></PrivateRoute>} />
       <Route path="/admin/analytic" element={<PrivateRoute><AnalyticPage /></PrivateRoute>} />
       <Route path="/admin/setting" element={<PrivateRoute><Setting /></PrivateRoute>} />
-      <Route path='/customer' element={<Index_cus />}></Route>
+      <Route path='/order/:order_token' element={<Index_cus />}></Route>
       <Route path='/customer/cart' element={<Cart_cus />}></Route>
     </Routes>
   );

@@ -17,11 +17,11 @@ function Keypad({ value, onChange }) {
                 <input type="text" value={value} readOnly className="display" />
                 <div className="keypad">
                     {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
-                        <button key={num} onClick={() => handleClick(num)}>{num}</button>
+                        <button type='button' key={num} onClick={() => handleClick(num)}>{num}</button>
                     ))}
                     <div></div>
-                    <button onClick={() => handleClick('0')}>0</button>
-                    <button onClick={handleDelete} className="delete"><FaDeleteLeft /></button>
+                    <button type='button' onClick={() => handleClick('0')}>0</button>
+                    <button type='button' onClick={handleDelete} className="delete"><FaDeleteLeft /></button>
                 </div>
             </div>
         </>

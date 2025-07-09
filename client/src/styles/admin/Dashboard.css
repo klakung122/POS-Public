@@ -149,6 +149,15 @@
 .table-i {
     position: absolute;
     z-index: 1;
+    color: #696969;
+}
+
+.busy-tablei {
+    color: #ff5959;
+}
+
+.active-tablei {
+    color: #3c7aff;
 }
 
 .tables span {
@@ -206,4 +215,9 @@
 .btn-bill:hover {
     background-color: #696969;
     color: #ffffff;
+}
+
+.qr-container {
+    display: flex;
+    justify-content: center;
 }

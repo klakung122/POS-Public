@@ -3,12 +3,14 @@ import React, { useState, useEffect } from 'react'
 import Tableic from '../../../components/svg/Tableic'
 import Keypad from '../../../components/keypad/Keypad';
 import Box from '../../../components/box/Box';
+import { QRCodeCanvas } from 'qrcode.react';
 import { FaUser, FaRegClock } from "react-icons/fa";
 import { CgArrowsExchangeAlt } from "react-icons/cg";
 
 function TablesContent() {
     const [selectedAreaId, setSelectedAreaId] = useState(null);
     const [areas, setAreas] = useState([]);
+    const selectedArea = areas.find(area => area.id === selectedAreaId);
 
     useEffect(() => {
         fetch(`${API_BASE}/api/areas`)
@@ -35,15 +37,17 @@ function TablesContent() {
                 ))}
             </div>
 
-            {selectedAreaId && <Tables areaId={selectedAreaId} />}
+            {selectedAreaId && <Tables areaId={selectedAreaId} areaName={selectedArea?.name} />}
         </>
     )
 }
 
-function Tables({ areaId }) {
+function Tables({ areaId, areaName }) {
     const [tables, setTables] = useState([]);
     const [selectedTable, setSelectedTable] = useState(null);
     const [pin, setPin] = useState('');
+    const [showQR, setShowQR] = useState(false);
+    const [qrUrl, setQrUrl] = useState('');
 
     useEffect(() => {
         if (!areaId) return;
@@ -56,8 +60,77 @@ function Tables({ areaId }) {
             });
     }, [areaId]);
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
+        const customerCount = parseInt(pin) || 0;
+
+        try {
+            const res = await fetch(`${API_BASE}/api/tables/open`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    table_id: selectedTable.id,
+                    customer_count: customerCount,
+                }),
+            });
+
+            const result = await res.json();
+
+            // ✅ ตั้งค่าหลังจาก result มาแล้ว
+            localStorage.setItem('qrUrl', result.order_url);
+            localStorage.setItem('showQR', 'true');
+            setQrUrl(result.order_url);
+            setShowQR(true);
+
+            // รีโหลดโต๊ะทั้งหมด
+            const updated = await fetch(`${API_BASE}/api/tables?area_id=${areaId}`).then(res => res.json());
+            setTables(updated);
+            const updatedSelected = updated.find(t => t.id === selectedTable.id);
+            if (updatedSelected) {
+                setSelectedTable(updatedSelected);
+            }
+
+        } catch (err) {
+            alert('เปิดโต๊ะล้มเหลว');
+        }
+    };
+
+    useEffect(() => {
+        const savedUrl = localStorage.getItem('qrUrl');
+        const savedShow = localStorage.getItem('showQR') === 'true';
+
+        if (savedUrl && savedShow) {
+            setQrUrl(savedUrl);
+            setShowQR(true);
+        }
+    }, []);
+
+    const handleCloseTable = async () => {
+        if (!selectedTable) return;
+
+        const confirmed = window.confirm(`ยืนยันการปิดโต๊ะ ${selectedTable.table_name} ?`);
+        if (!confirmed) return;
+
+        try {
+            await fetch(`${API_BASE}/api/tables/close`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ table_id: selectedTable.id }),
+            });
+
+            localStorage.removeItem('qrUrl');
+            localStorage.removeItem('showQR');
+
+            setShowQR(false);
+            setQrUrl('');
+            setSelectedTable(null);
+
+            const updated = await fetch(`${API_BASE}/api/tables?area_id=${areaId}`).then(res => res.json());
+            setTables(updated);
+
+        } catch (err) {
+            alert('เกิดข้อผิดพลาดในการปิดโต๊ะ');
+        }
     };
 
     const handleTableClick = (table) => {
@@ -74,15 +147,20 @@ function Tables({ areaId }) {
     return (
         <div className='tablecontent'>
             <div className="con">
-                <span className='sub-head'>โต๊ะ</span>
+                <span className='sub-head'>{areaName}</span>
                 <div className="table-con no-select">
                     {tables.map((table) => (
                         <div
-                            className={`tables ${table.status === 1 ? 'busy' : ''}`}
+                            className="tables"
                             key={table.id}
                             onClick={() => handleTableClick(table)}
                         >
-                            <Tableic className='table-i' />
+                            <Tableic
+                                className={`table-i 
+                                    ${table.status === 1 ? 'busy-tablei' : ''} 
+                                    ${selectedTable?.id === table.id ? 'active-tablei' : ''}
+                                `}
+                            />
                             <span>{table.table_name}</span>
                         </div>
                     ))}
@@ -108,17 +186,23 @@ function Tables({ areaId }) {
                         <span className='sub-head'>โต๊ะ • {selectedTable.table_name}</span>
                         <div className="status-table">
                             <span><FaRegClock />15:43</span>
-                            <span><FaUser />3 คน</span>
+                            <span><FaUser />{selectedTable.customer_count} คน</span>
                         </div>
                         <div className='line' />
                         <div className="btn-con">
                             <button className='btn-move'><CgArrowsExchangeAlt /><span>ย้ายโต๊ะ</span></button>
                             <button className='btn-bill'>พิมพ์ใบแจ้งหนี้</button>
                         </div>
-                        <button className='btn-el'>ชำระเงิน</button>
+                        <button className='btn-el' onClick={handleCloseTable}>ชำระเงิน</button>
 
+                        {showQR && (
+                            <div className="qr-container">
+                                <QRCodeCanvas value={qrUrl} size={256} />
+                            </div>
+                        )}
                     </>
                 ) : null}
+
             </div>
         </div>
     );
