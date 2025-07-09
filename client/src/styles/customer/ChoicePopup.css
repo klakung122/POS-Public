@@ -1,0 +1,176 @@
+.choice-slideup {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    top: 0;
+    background-color: #fff;
+    z-index: 999;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.slide-up {
+    animation: slideUp 0.3s ease-out forwards;
+}
+
+.slide-out {
+    animation: slideOut 0.25s ease-in forwards;
+}
+
+@keyframes slideUp {
+    from {
+        transform: translateY(100%);
+    }
+
+    to {
+        transform: translateY(0%);
+    }
+}
+
+@keyframes slideOut {
+    from {
+        transform: translateY(0%);
+    }
+
+    to {
+        transform: translateY(100%);
+    }
+}
+
+.popup-con {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+    margin-bottom: 90px;
+}
+
+.popup-header {
+    display: flex;
+    justify-content: space-between;
+}
+
+.popup-header .sub-head {
+    font-weight: 500;
+    font-size: 24px;
+}
+
+.price-de span:first-child {
+    font-size: 24px;
+}
+
+.price-de span:last-child {
+    font-size: 14px;
+    color: #6d6d6d;
+}
+
+.price-de {
+    display: flex;
+    flex-direction: column;
+    text-align: right;
+}
+
+.header-close {
+    text-align: center;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 20px;
+    z-index: 999;
+    background-color: transparent;
+    transition: background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.header-close.show-bg {
+    background-color: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.header-name {
+    font-size: 20px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.header-close.show-bg .header-name {
+    opacity: 1;
+}
+
+.close-btn {
+    font-size: 28px;
+    cursor: pointer;
+    padding: 5px;
+    background-color: #ffffff;
+    border-radius: 50px;
+    top: 16px;
+    left: 16px;
+    position: absolute;
+}
+
+.choice-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.choice-group .line-pop {
+    margin-top: 10px;
+}
+
+.choices-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.name-choice {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.name-choice span:first-child {
+    font-size: 22px;
+}
+
+.name-choice .is-req {
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 50px;
+    background-color: #dce7ff;
+}
+
+.extra-price {
+    display: flex;
+    flex: 1;
+    justify-content: space-between;
+}
+
+.choice {
+    padding: 0 5px;
+    font-size: 18px;
+}
+
+.menu-image {
+    height: 150px;
+    object-fit: cover;
+}
+
+.btnel-con {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 20px;
+    background-color: #fff;
+    box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.05);
+}
+
+.btnel-con .btn-el {
+    width: 100%;
+    border-radius: 50px;
+}

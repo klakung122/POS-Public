@@ -142,3 +142,38 @@ export const updateChoiceGroup = async (req, res) => {
         conn.release();
     }
 };
+
+// ดึง choice group + choices ของเมนูนี้
+export const getChoiceGroupsByMenuId = async (req, res) => {
+    const { menuId } = req.params;
+    try {
+        const [groups] = await db.query(`
+    SELECT cg.*, mg.menu_id
+    FROM menu_choice_groups mg
+    JOIN choice_groups cg ON mg.choice_group_id = cg.id
+    WHERE mg.menu_id = ?
+    `, [menuId]);
+
+        if (groups.length === 0) return res.json([]);
+
+        const groupIds = groups.map(g => g.id);
+        const [choices] = await db.query(`
+      SELECT * FROM choices
+      WHERE group_id IN (?)
+    `, [groupIds]);
+
+        const result = groups.map(group => ({
+            ...group,
+            choices: choices.filter(c => c.group_id === group.id).map(c => ({
+                ...c,
+                available: Boolean(c.available)
+            }))
+        }));
+
+        res.json(result);
+    } catch (err) {
+        console.error('❌ getChoiceGroupsByMenuId error:', err);
+        res.status(500).json({ error: 'Database error' });
+    }
+};
+
