@@ -10,6 +10,7 @@ import Login from './pages/admin/Login';
 import PrivateRoute from './PrivateRoute';
 import Index_cus from './pages/customer/Index_cus';
 import Cart_cus from './pages/customer/Cart_cus';
+import Indexlayout from './pages/customer/Indexlayout';
 import './styles/App.css'
 
 function AppWrapper() {
@@ -29,8 +30,11 @@ function AppWrapper() {
       <Route path="/admin/history" element={<PrivateRoute><History /></PrivateRoute>} />
       <Route path="/admin/analytic" element={<PrivateRoute><AnalyticPage /></PrivateRoute>} />
       <Route path="/admin/setting" element={<PrivateRoute><Setting /></PrivateRoute>} />
-      <Route path='/order/:order_token' element={<Index_cus />}></Route>
-      <Route path='/customer/cart' element={<Cart_cus />}></Route>
+      <Route path="/order/:order_token" element={<Indexlayout />}>
+        <Route index element={<Index_cus />} />
+        <Route path="cart" element={<Cart_cus />} />
+      </Route>
+
     </Routes>
   );
 }

@@ -56,9 +56,40 @@ export const getCartCountByTableId = async (req, res) => {
 
 export const getCartByTableId = async (req, res) => {
     const { table_id } = req.params;
+
     try {
-        const [rows] = await db.query(`SELECT * FROM cart_items WHERE table_id = ?`, [table_id]);
-        res.json(rows);
+        const [items] = await db.query(`
+      SELECT ci.id AS cart_item_id, ci.menu_id, ci.quantity, ci.note, m.name AS menu_name
+      FROM cart_items ci
+      JOIN menus m ON ci.menu_id = m.id
+      WHERE ci.table_id = ?
+    `, [table_id]);
+
+        // ดึง choices ของแต่ละรายการ
+        const cartItemIds = items.map(item => item.cart_item_id);
+        let choiceMap = {};
+
+        if (cartItemIds.length > 0) {
+            const [choices] = await db.query(`
+        SELECT cic.cart_item_id, c.id AS choice_id
+        FROM cart_item_choices cic
+        JOIN choices c ON cic.choice_id = c.id
+        WHERE cic.cart_item_id IN (?)
+      `, [cartItemIds]);
+
+            choiceMap = cartItemIds.reduce((acc, id) => {
+                acc[id] = choices.filter(c => c.cart_item_id === id).map(c => ({ id: c.choice_id }));
+                return acc;
+            }, {});
+        }
+
+        const withChoices = items.map(item => ({
+            ...item,
+            choices: choiceMap[item.cart_item_id] || []
+        }));
+
+        res.json(withChoices);
+
     } catch (err) {
         console.error('โหลด cart ล้มเหลว:', err);
         res.status(500).json({ error: 'โหลด cart ไม่ได้' });

@@ -23,6 +23,19 @@ function Index_cus() {
   const [error, setError] = useState('');
   const [cartItemsFromDB, setCartItemsFromDB] = useState([]);
 
+  const getUniqueCartCount = () => {
+    const uniqueSet = new Set();
+
+    cartItemsFromDB.forEach(item => {
+      const menuId = item.menu_id;
+      const choiceIds = (item.choices || []).map(c => c.id).sort((a, b) => a - b); // เรียง choices เพื่อกันลำดับสลับ
+      const key = `${menuId}_${choiceIds.join(',')}`;
+      uniqueSet.add(key);
+    });
+
+    return uniqueSet.size;
+  };
+
   const updateCart = async () => {
     const res = await axios.get(`${API_BASE}/api/cart/${table.id}`);
     setCartItemsFromDB(res.data);
@@ -313,10 +326,10 @@ function Index_cus() {
 
             <div
               className={`cart-popup ${cartItemsFromDB.length > 0 ? 'show' : 'hide'}`}
-              onClick={() => handleNavigate('/customer/cart')}
+              onClick={() => handleNavigate('cart')}
             >
               <FaShoppingCart />
-              <span>{cartItemsFromDB.length}</span>
+              <span>{getUniqueCartCount()}</span>
             </div>
           </main >
         </>
