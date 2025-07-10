@@ -6,11 +6,42 @@ import { IoNewspaper } from "react-icons/io5";
 import { FaConciergeBell, FaPlus, FaMinus, FaAngleLeft } from "react-icons/fa";
 import { useParams, useNavigate } from 'react-router-dom';
 
+function groupCartItems(cartItems) {
+    // key: menu_id + sorted choice id, value: item
+    const map = {};
+    for (const item of cartItems) {
+        // สร้าง key: menu_id-1,2,3 (เรียง choice id)
+        const choiceIds = item.choices?.map(c => c.id).sort((a, b) => a - b).join(',');
+        const key = `${item.menu_id}-${choiceIds || ''}`;
+
+        if (!map[key]) {
+            map[key] = { ...item };
+        } else {
+            // ถ้ามีอยู่แล้ว sum quantity และอัปเดต total_price
+            map[key].quantity += item.quantity;
+            map[key].total_price = (
+                Number(map[key].total_price) + Number(item.total_price)
+            ).toFixed(2);
+        }
+    }
+    // คืน array
+    return Object.values(map);
+}
+
 function Cart_cus() {
     const { order_token } = useParams();
     const navigate = useNavigate();
     const [table, setTable] = useState(null);
     const [error, setError] = useState('');
+    const [cartItems, setCartItems] = useState([]);
+    const groupedCartItems = groupCartItems(cartItems);
+
+    useEffect(() => {
+        if (!table) return;
+        axios.get(`${API_BASE}/api/cart/${table.id}`)
+            .then(res => setCartItems(res.data))
+            .catch(err => setError('โหลดตะกร้าไม่สำเร็จ'));
+    }, [table]);
 
     const handleNavigate = (path) => {
         navigate(path);
@@ -25,6 +56,33 @@ function Cart_cus() {
             .then(data => setTable(data))
             .catch(err => setError(err.message));
     }, [order_token]);
+
+    const decreaseQty = async (item) => {
+        try {
+            await axios.post(`${API_BASE}/api/cart/decrease`, {
+                cart_item_id: item.cart_item_id,
+            });
+            await updateCart();
+        } catch (err) {
+            console.error('ลดจำนวนไม่สำเร็จ:', err);
+        }
+    };
+
+    const updateCart = async () => {
+        const res = await axios.get(`${API_BASE}/api/cart/${table.id}`);
+        setCartItems(res.data); // หรือ setCartItemsFromDB ถ้าใช้ชื่ออื่น
+    };
+
+    const increaseQty = async (item) => {
+        await axios.post(`${API_BASE}/api/cart/add`, {
+            table_id: table.id,
+            menu_id: item.menu_id,
+            quantity: 1,
+            note: item.note || '',
+            choices: (item.choices || []).map(c => c.id),
+        });
+        await updateCart();
+    };
 
     return (
         <div>
@@ -45,28 +103,56 @@ function Cart_cus() {
                                 <IoNewspaper className='ul-i' />
                             </div>
                         </div>
-                        <span>Food</span>
+                        <span>Cart</span>
                     </div>
                     <div className="menu-con">
-                        <span className='sub-head'>
-                            Cart
-                        </span>
-                        <div className="pop-menus">
-                            <img
-                                src={`${API_BASE}/uploads/noimage.jpeg`}
-                                alt=""
-                            />
-                            <div className="menus-span">
-                                <span>Name</span>
-                                <span>60 บาท</span>
-                            </div>
-                            <div className="add-menu">
-                                <FaMinus className='minus' />
-                                <span>1</span>
-                                <FaPlus className='plus' />
-                            </div>
+                        {groupedCartItems.length === 0 ? (
+                            <div className="no-data-message">ยังไม่มีสินค้าในตะกร้า</div>
+                        ) : (
+                            groupedCartItems.map(item => (
+                                <div key={item.cart_item_id + '-' + (item.choices?.map(c => c.id).join(',') || '')}>
+                                    <div className="pop-menus">
+                                        <img
+                                            src={item.image_url
+                                                ? `${API_BASE}/uploads/${item.image_url}`
+                                                : `${API_BASE}/uploads/noimage.jpeg`}
+                                            alt={item.menu_name}
+                                        />
+                                        <div className="menus-span">
+                                            <span className='menu-name'>{item.menu_name}</span>
+                                            <span>{item.total_price} บาท</span>
+                                            {item.choices && item.choices.length > 0 && (
+                                                <div className='choice-list'>
+                                                    {item.choices.map(choice => (
+                                                        <span key={choice.id}>
+                                                            , {choice.label || `#${choice.id}`}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            )}
+                                            {item.note && item.note.trim() !== '' && (
+                                                <div className="cart-note">
+                                                    <span>หมายเหตุ: {item.note}</span>
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="add-menu">
+                                            <FaMinus className='minus' onClick={() => decreaseQty(item)} />
+                                            <span>{item.quantity}</span>
+                                            <FaPlus className='plus' onClick={() => increaseQty(item)} />
+                                        </div>
+                                    </div>
+                                    <div className="line-pop" />
+                                </div>
+                            ))
+                        )}
+                        <div className="btnel-con">
+                            <button
+                                className='btn-el'
+                            >
+                                สั่งอาหาร
+                            </button>
                         </div>
-                        <div className="line-pop" />
                     </div>
                 </main>
             )

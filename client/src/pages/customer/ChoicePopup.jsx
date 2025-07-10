@@ -8,6 +8,21 @@ function ChoicePopup({ menu, choiceGroups, onClose, onConfirm, apiBase }) {
     const [selectedChoices, setSelectedChoices] = useState({});
     const [isVisible, setIsVisible] = useState(true);
     const [note, setNote] = useState('');
+    const [error, setError] = useState(null);
+
+    const isAllRequiredChosen = () => {
+        for (const group of choiceGroups) {
+            if (group.is_required === 1) {
+                const val = selectedChoices[group.id.toString()];
+                if (group.is_multiple) {
+                    if (!val || val.length === 0) return false;
+                } else {
+                    if (!val) return false;
+                }
+            }
+        }
+        return true;
+    };
 
     const basePrice = parseFloat(menu.price) || 0;
 
@@ -62,6 +77,16 @@ function ChoicePopup({ menu, choiceGroups, onClose, onConfirm, apiBase }) {
         return result;
     };
 
+    const handleAddToCart = () => {
+        if (!isAllRequiredChosen()) {
+            setError("กรุณาเลือกตัวเลือกที่จำเป็นให้ครบทุกกลุ่ม");
+            return;
+        }
+        setError(null);
+        onConfirm(getSelectedChoiceObjects(), note);
+        setIsVisible(false);
+    };
+
     return (
         <div
             className={`choice-slideup ${isVisible ? 'slide-up' : 'slide-out'}`}
@@ -97,54 +122,69 @@ function ChoicePopup({ menu, choiceGroups, onClose, onConfirm, apiBase }) {
                 </div>
                 {[...choiceGroups]
                     .sort((a, b) => (b.is_required ? 1 : 0) - (a.is_required ? 1 : 0))
-                    .map(group => (
-                        <div key={group.id} className="choice-group">
-                            <div className='name-choice'>
-                                <span>{group.name}</span>
-                                {group.is_required === 1 && <span className='is-req'>จำเป็นต้องระบุ</span>}
-                            </div>
-                            <div className="choices-list">
-                                {group.choices.map(choice => (
-                                    <div key={choice.id} className="choice">
-                                        <label className='radio-row no-select'>
-                                            <input
-                                                className='radio-input'
-                                                type={group.is_multiple ? 'checkbox' : 'radio'}
-                                                name={`group-${group.id}`}
-                                                value={choice.id}
-                                                onChange={(e) => {
-                                                    const { checked, value } = e.target;
-                                                    setSelectedChoices((prev) => {
-                                                        const groupId = group.id.toString();
-                                                        if (group.is_multiple) {
-                                                            const existing = prev[groupId] || [];
-                                                            const updated = checked
-                                                                ? [...existing, value]
-                                                                : existing.filter((v) => v !== value);
-                                                            return { ...prev, [groupId]: updated };
-                                                        } else {
-                                                            return { ...prev, [groupId]: value };
+                    .map(group => {
+                        // คำนวณ requiredError ก่อน return (ตรงนี้คือจุดที่ต้องเพิ่ม!)
+                        const requiredError =
+                            error && group.is_required === 1 &&
+                            (
+                                group.is_multiple
+                                    ? !(selectedChoices[group.id.toString()] && selectedChoices[group.id.toString()].length > 0)
+                                    : !selectedChoices[group.id.toString()]
+                            );
+                        return (
+                            <div key={group.id} className="choice-group">
+                                <div className='name-choice'>
+                                    <span>{group.name}</span>
+                                    {group.is_required === 1 && <span className='is-req'>จำเป็นต้องระบุ</span>}
+                                </div>
+                                <div className="choices-list">
+                                    {group.choices.map(choice => (
+                                        <div key={choice.id} className="choice">
+                                            <label className='radio-row no-select'>
+                                                <input
+                                                    className='radio-input'
+                                                    type={group.is_multiple ? 'checkbox' : 'radio'}
+                                                    name={`group-${group.id}`}
+                                                    value={choice.id}
+                                                    onChange={(e) => {
+                                                        const { checked, value } = e.target;
+                                                        setSelectedChoices((prev) => {
+                                                            const groupId = group.id.toString();
+                                                            if (group.is_multiple) {
+                                                                const existing = prev[groupId] || [];
+                                                                const updated = checked
+                                                                    ? [...existing, value]
+                                                                    : existing.filter((v) => v !== value);
+                                                                return { ...prev, [groupId]: updated };
+                                                            } else {
+                                                                return { ...prev, [groupId]: value };
+                                                            }
+                                                        });
+                                                    }}
+                                                />
+                                                <div className="extra-price">
+                                                    <span>{choice.label}</span>
+                                                    <span>
+                                                        {parseFloat(choice.extra_price) > 0 &&
+                                                            `+${parseFloat(choice.extra_price) % 1 === 0
+                                                                ? parseInt(choice.extra_price)
+                                                                : parseFloat(choice.extra_price).toFixed(2)}`
                                                         }
-                                                    });
-                                                }}
-                                            />
-                                            <div className="extra-price">
-                                                <span>{choice.label}</span>
-                                                <span>
-                                                    {parseFloat(choice.extra_price) > 0 &&
-                                                        `+${parseFloat(choice.extra_price) % 1 === 0
-                                                            ? parseInt(choice.extra_price)
-                                                            : parseFloat(choice.extra_price).toFixed(2)}`
-                                                    }
-                                                </span>
-                                            </div>
-                                        </label>
+                                                    </span>
+                                                </div>
+                                            </label>
+                                        </div>
+                                    ))}
+                                </div>
+                                {requiredError && (
+                                    <div style={{ color: "red", fontSize: "14px", margin: "4px 0 0 0" }}>
+                                        * กรุณาเลือกตัวเลือกที่จำเป็น
                                     </div>
-                                ))}
+                                )}
+                                <div className="line-pop" />
                             </div>
-                            <div className="line-pop" />
-                        </div>
-                    ))}
+                        );
+                    })}
                 <div className="note-box">
                     <label>หมายเหตุถึงร้าน:</label>
                     <textarea
@@ -153,16 +193,14 @@ function ChoicePopup({ menu, choiceGroups, onClose, onConfirm, apiBase }) {
                         onChange={(e) => setNote(e.target.value)}
                     />
                 </div>
-
             </div>
             <div className="btnel-con">
                 <button
                     className='btn-el'
-                    onClick={() => {
-                        onConfirm(getSelectedChoiceObjects(), note);
-                        setIsVisible(false);
-                    }}
-                >เพิ่มไปยังตะกร้า - {totalPrice}</button>
+                    onClick={handleAddToCart}
+                >
+                    เพิ่มไปยังตะกร้า - {totalPrice}
+                </button>
             </div>
         </div>
     )

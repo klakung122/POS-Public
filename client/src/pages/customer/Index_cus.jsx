@@ -130,12 +130,17 @@ function Index_cus() {
   };
 
   const decreaseQty = async (menu) => {
+    // หา cart item ที่ตรงกับเมนู (และ choices ถ้ามี)
+    const item = cartItemsFromDB.find(ci => ci.menu_id === menu.id);
+    if (!item) return;
+
     try {
       await axios.post(`${API_BASE}/api/cart/decrease`, {
-        table_id: table.id,
-        menu_id: menu.id,
+        cart_item_id: item.cart_item_id,
       });
-      await updateCart();
+      // โหลด cart ใหม่หลังลด (เพื่อ sync)
+      const res = await axios.get(`${API_BASE}/api/cart/${table.id}`);
+      setCartItemsFromDB(res.data);
     } catch (err) {
       console.error('ลดจำนวนไม่สำเร็จ:', err);
     }
@@ -259,7 +264,7 @@ function Index_cus() {
                 </div>
               ) : (
                 filteredMenus.map(menu => (
-                  <React.Fragment key={menu.id}>
+                  <div key={menu.id}>
                     <div className="pop-menus" onClick={() => openChoicePopup(menu)}>
                       <img
                         src={menu.image_url
@@ -268,7 +273,7 @@ function Index_cus() {
                         alt=""
                       />
                       <div className="menus-span">
-                        <span>{menu.name}</span>
+                        <span className='menu-name'>{menu.name}</span>
                         <span>{parseFloat(menu.price) > 0 &&
                           `${parseFloat(menu.price) % 1 === 0
                             ? parseInt(menu.price)
@@ -306,7 +311,7 @@ function Index_cus() {
                       </div>
                     </div>
                     <div className="line-pop" />
-                  </React.Fragment>
+                  </div>
                 ))
               )}
             </div>

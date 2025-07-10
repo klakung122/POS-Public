@@ -11,25 +11,83 @@ export const addToCart = async (req, res) => {
     try {
         await conn.beginTransaction();
 
-        // 👉 1. insert into cart_items
-        const [result] = await conn.query(
-            `INSERT INTO cart_items (table_id, menu_id, quantity, note) VALUES (?, ?, ?, ?)`,
-            [table_id, menu_id, quantity, note || null]
+        // 1. ดึงราคาจากเมนู
+        const [menuRows] = await conn.query(
+            `SELECT price FROM menus WHERE id = ?`, [menu_id]
         );
+        if (menuRows.length === 0) throw new Error('ไม่พบเมนู');
+        const basePrice = Number(menuRows[0].price);
 
-        const cart_item_id = result.insertId;
-
-        // 👉 2. insert choices ถ้ามี
+        // 2. ดึง extra_price ของ choices ทั้งหมด (ถ้ามี)
+        let extraPrice = 0;
+        let sortedChoices = [];
         if (choices && Array.isArray(choices) && choices.length > 0) {
-            const values = choices.map(choice_id => [cart_item_id, choice_id]);
-            await conn.query(
-                `INSERT INTO cart_item_choices (cart_item_id, choice_id) VALUES ?`,
-                [values]
+            // sort choices (เพื่อเปรียบเทียบแบบตรงกัน)
+            sortedChoices = choices.map(Number).sort((a, b) => a - b);
+            const [choiceRows] = await conn.query(
+                `SELECT id, extra_price FROM choices WHERE id IN (?)`, [sortedChoices]
             );
+            extraPrice = choiceRows.reduce((sum, row) => sum + Number(row.extra_price || 0), 0);
         }
 
-        await conn.commit();
-        res.json({ success: true, cart_item_id });
+        const totalPrice = (basePrice + extraPrice) * Number(quantity);
+
+        // 3. CHECK: มี cart item แบบเดียวกันในโต๊ะนี้มั้ย (menu_id + note + choices เหมือนกัน)
+        let foundItem = null;
+        const [items] = await conn.query(
+            `SELECT ci.id, ci.quantity
+             FROM cart_items ci
+             WHERE ci.table_id = ? AND ci.menu_id = ? AND (ci.note = ? OR (ci.note IS NULL AND ? IS NULL))`,
+            [table_id, menu_id, note || null, note || null]
+        );
+
+        if (items.length > 0) {
+            for (const item of items) {
+                // ดึง choices id ของ cart item นี้
+                const [rows] = await conn.query(
+                    `SELECT choice_id FROM cart_item_choices WHERE cart_item_id = ? ORDER BY choice_id`, [item.id]
+                );
+                const dbChoices = rows.map(row => row.choice_id);
+                if (
+                    dbChoices.length === sortedChoices.length &&
+                    dbChoices.every((v, i) => v === sortedChoices[i])
+                ) {
+                    foundItem = item;
+                    break;
+                }
+            }
+        }
+
+        if (foundItem) {
+            // 4. ถ้ามีอยู่แล้ว → update quantity, update total_price
+            const newQty = foundItem.quantity + Number(quantity);
+            const newTotalPrice = (basePrice + extraPrice) * newQty;
+            await conn.query(
+                `UPDATE cart_items SET quantity = ?, total_price = ? WHERE id = ?`,
+                [newQty, newTotalPrice, foundItem.id]
+            );
+            await conn.commit();
+            return res.json({ success: true, cart_item_id: foundItem.id, total_price: newTotalPrice });
+        } else {
+            // 5. ถ้าไม่มี → insert ใหม่
+            const [result] = await conn.query(
+                `INSERT INTO cart_items (table_id, menu_id, quantity, note, total_price) VALUES (?, ?, ?, ?, ?)`,
+                [table_id, menu_id, quantity, note || null, totalPrice]
+            );
+            const cart_item_id = result.insertId;
+
+            // insert choices ถ้ามี
+            if (sortedChoices.length > 0) {
+                const values = sortedChoices.map(choice_id => [cart_item_id, choice_id]);
+                await conn.query(
+                    `INSERT INTO cart_item_choices (cart_item_id, choice_id) VALUES ?`,
+                    [values]
+                );
+            }
+
+            await conn.commit();
+            return res.json({ success: true, cart_item_id, total_price: totalPrice });
+        }
     } catch (err) {
         await conn.rollback();
         console.error('❌ เพิ่มรายการลงตะกร้าล้มเหลว:', err);
@@ -59,11 +117,18 @@ export const getCartByTableId = async (req, res) => {
 
     try {
         const [items] = await db.query(`
-      SELECT ci.id AS cart_item_id, ci.menu_id, ci.quantity, ci.note, m.name AS menu_name
-      FROM cart_items ci
-      JOIN menus m ON ci.menu_id = m.id
-      WHERE ci.table_id = ?
-    `, [table_id]);
+            SELECT 
+                ci.id AS cart_item_id, 
+                ci.menu_id, 
+                ci.quantity, 
+                ci.note, 
+                ci.total_price,         -- เพิ่ม
+                m.name AS menu_name, 
+                m.image_url             -- เพิ่ม
+            FROM cart_items ci
+            JOIN menus m ON ci.menu_id = m.id
+            WHERE ci.table_id = ?
+        `, [table_id]);
 
         // ดึง choices ของแต่ละรายการ
         const cartItemIds = items.map(item => item.cart_item_id);
@@ -71,14 +136,16 @@ export const getCartByTableId = async (req, res) => {
 
         if (cartItemIds.length > 0) {
             const [choices] = await db.query(`
-        SELECT cic.cart_item_id, c.id AS choice_id
-        FROM cart_item_choices cic
-        JOIN choices c ON cic.choice_id = c.id
-        WHERE cic.cart_item_id IN (?)
-      `, [cartItemIds]);
+    SELECT cic.cart_item_id, c.id AS choice_id, c.label
+    FROM cart_item_choices cic
+    JOIN choices c ON cic.choice_id = c.id
+    WHERE cic.cart_item_id IN (?)
+`, [cartItemIds]);
 
             choiceMap = cartItemIds.reduce((acc, id) => {
-                acc[id] = choices.filter(c => c.cart_item_id === id).map(c => ({ id: c.choice_id }));
+                acc[id] = choices
+                    .filter(c => c.cart_item_id === id)
+                    .map(c => ({ id: c.choice_id, label: c.label })); // เพิ่ม label
                 return acc;
             }, {});
         }
@@ -97,12 +164,13 @@ export const getCartByTableId = async (req, res) => {
 };
 
 export const decreaseCartItem = async (req, res) => {
-    const { table_id, menu_id } = req.body;
+    const { cart_item_id } = req.body;
+
+    if (!cart_item_id) return res.status(400).json({ error: 'ต้องระบุ cart_item_id' });
 
     try {
         const [items] = await db.query(
-            `SELECT * FROM cart_items WHERE table_id = ? AND menu_id = ? ORDER BY id LIMIT 1`,
-            [table_id, menu_id]
+            `SELECT * FROM cart_items WHERE id = ? LIMIT 1`, [cart_item_id]
         );
 
         if (items.length === 0) return res.status(404).json({ error: 'ไม่พบรายการนี้' });
