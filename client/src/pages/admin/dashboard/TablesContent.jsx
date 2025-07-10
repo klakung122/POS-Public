@@ -76,9 +76,9 @@ function Tables({ areaId, areaName }) {
 
             const result = await res.json();
 
-            // ✅ ตั้งค่าหลังจาก result มาแล้ว
-            localStorage.setItem('qrUrl', result.order_url);
-            localStorage.setItem('showQR', 'true');
+            // เวลาเซ็ต
+            localStorage.setItem(`qrUrl_table_${selectedTable.id}`, result.order_url);
+            localStorage.setItem(`showQR_table_${selectedTable.id}`, 'true');
             setQrUrl(result.order_url);
             setShowQR(true);
 
@@ -96,14 +96,22 @@ function Tables({ areaId, areaName }) {
     };
 
     useEffect(() => {
-        const savedUrl = localStorage.getItem('qrUrl');
-        const savedShow = localStorage.getItem('showQR') === 'true';
+        if (!selectedTable) {
+            setQrUrl('');
+            setShowQR(false);
+            return;
+        }
+        const savedUrl = localStorage.getItem(`qrUrl_table_${selectedTable.id}`);
+        const savedShow = localStorage.getItem(`showQR_table_${selectedTable.id}`) === 'true';
 
         if (savedUrl && savedShow) {
             setQrUrl(savedUrl);
             setShowQR(true);
+        } else {
+            setQrUrl('');
+            setShowQR(false);
         }
-    }, []);
+    }, [selectedTable]);
 
     const handleCloseTable = async () => {
         if (!selectedTable) return;
@@ -118,8 +126,8 @@ function Tables({ areaId, areaName }) {
                 body: JSON.stringify({ table_id: selectedTable.id }),
             });
 
-            localStorage.removeItem('qrUrl');
-            localStorage.removeItem('showQR');
+            localStorage.removeItem(`qrUrl_table_${selectedTable.id}`);
+            localStorage.removeItem(`showQR_table_${selectedTable.id}`);
 
             setShowQR(false);
             setQrUrl('');

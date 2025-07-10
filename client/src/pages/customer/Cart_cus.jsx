@@ -35,6 +35,7 @@ function Cart_cus() {
     const [error, setError] = useState('');
     const [cartItems, setCartItems] = useState([]);
     const groupedCartItems = groupCartItems(cartItems);
+    const cartTotal = groupedCartItems.reduce((sum, item) => sum + Number(item.total_price), 0);
 
     useEffect(() => {
         if (!table) return;
@@ -82,6 +83,20 @@ function Cart_cus() {
             choices: (item.choices || []).map(c => c.id),
         });
         await updateCart();
+    };
+
+    const handleOrder = async () => {
+        try {
+            const res = await axios.post(`${API_BASE}/api/order/create`, {
+                table_id: table.id,
+            });
+            // ถ้าสำเร็จ แนะนำให้ refresh cart หรือ redirect ไปหน้าประวัติ/รออาหาร
+            setCartItems([]);
+            alert('สั่งอาหารเรียบร้อย!');
+        } catch (err) {
+            alert('สั่งอาหารไม่สำเร็จ');
+            console.error('order error:', err);
+        }
     };
 
     return (
@@ -146,13 +161,19 @@ function Cart_cus() {
                                 </div>
                             ))
                         )}
-                        <div className="btnel-con">
-                            <button
-                                className='btn-el'
-                            >
-                                สั่งอาหาร
-                            </button>
+                        <div className="cart-total">
+                            <span>รวมทั้งสิ้น : </span>
+                            <span>{cartTotal.toLocaleString()} บาท</span>
                         </div>
+                    </div>
+                    <div className="btnel-con">
+                        <button
+                            className='btn-el'
+                            onClick={handleOrder}
+                            disabled={groupedCartItems.length === 0}
+                        >
+                            สั่งอาหาร
+                        </button>
                     </div>
                 </main>
             )

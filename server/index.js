@@ -8,6 +8,7 @@ import menuRoutes from './routes/menuRoute.js';
 import areaRoutes from './routes/areaRoutes.js';
 import tableRoutes from './routes/tableRoutes.js';
 import cartRoutes from './routes/cartRoutes.js';
+import ordersRoutes from './routes/ordersRoutes.js';
 import path from 'path';
 import db from './db.js';
 
@@ -22,6 +23,8 @@ app.use(express.json());
 app.get('/', (req, res) => {
     res.send('✅ Backend is working!');
 });
+
+app.use('/api/order', ordersRoutes)
 
 app.use('/api/cart', cartRoutes);
 

@@ -16,27 +16,50 @@ export const openTable = async (req, res) => {
     const { table_id, customer_count } = req.body;
     const token = uuidv4();
 
-    try {
-        await db.query(
-            'UPDATE tables SET status = 1, customer_count = ?, opened_at = NOW(), order_token = ? WHERE id = ?',
-            [customer_count, token, table_id]
-        );
+    // หารอบใหม่
+    const [rows] = await db.query(
+        'SELECT MAX(round_number) as max_round FROM orders WHERE table_id=?',
+        [table_id]
+    );
+    const round_number = (rows[0].max_round || 0) + 1;
 
-        res.json({
-            message: 'เปิดโต๊ะสำเร็จ',
-            order_url: `http://localhost:5173/order/${token}`
-        });
-    } catch (err) {
-        res.status(500).json({ error: 'ไม่สามารถเปิดโต๊ะได้' });
-    }
+    // set status = 1 และ current_round
+    await db.query(
+        'UPDATE tables SET status = 1, customer_count = ?, opened_at = NOW(), order_token = ?, current_round = ? WHERE id = ?',
+        [customer_count, token, round_number, table_id]
+    );
+
+    res.json({
+        message: 'เปิดโต๊ะสำเร็จ',
+        order_url: `http://localhost:5173/order/${token}`
+    });
 };
 
 export const closeTable = async (req, res) => {
     const { table_id } = req.body;
 
     try {
+        // 1. ดึง current_round ก่อน
+        const [rows] = await db.query('SELECT current_round FROM tables WHERE id=?', [table_id]);
+        const currentRound = rows[0]?.current_round;
+
+        // 2. ถ้ามี current_round, cancel orders รอบนั้นที่ยัง pending
+        if (currentRound) {
+            await db.query(
+                'UPDATE orders SET status="cancelled" WHERE table_id=? AND round_number=? AND status="pending"',
+                [table_id, currentRound]
+            );
+        }
+
+        // 3. เคลียร์ค่าในตารางโต๊ะ
         await db.query(
-            'UPDATE tables SET status = 0, customer_count = 0, opened_at = NULL, order_token = NULL WHERE id = ?',
+            `UPDATE tables 
+             SET status = 0, 
+                 current_round = NULL, 
+                 customer_count = 0, 
+                 opened_at = NULL, 
+                 order_token = NULL 
+             WHERE id = ?`,
             [table_id]
         );
         res.json({ message: 'ปิดโต๊ะเรียบร้อยแล้ว' });

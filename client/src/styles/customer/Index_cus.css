@@ -248,3 +248,11 @@
     right: -5px;
     top: -10px;
 }
+
+.cart-total {
+    margin-top: 10px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 24px;
+    padding: 10px;
+}
