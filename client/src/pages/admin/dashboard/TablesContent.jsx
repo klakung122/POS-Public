@@ -193,7 +193,9 @@ function Tables({ areaId, areaName }) {
                     <>
                         <span className='sub-head'>โต๊ะ • {selectedTable.table_name}</span>
                         <div className="status-table">
-                            <span><FaRegClock />15:43</span>
+                            <span><FaRegClock />{selectedTable.opened_at
+                                ? new Date(selectedTable.opened_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false })
+                                : '--:--'}</span>
                             <span><FaUser />{selectedTable.customer_count} คน</span>
                         </div>
                         <div className='line' />
