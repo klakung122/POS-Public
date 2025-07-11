@@ -4,6 +4,7 @@ import Sidebar from '../../../components/sidebar/Sidebar'
 import Box from '../../../components/box/Box'
 import DoingContent from './DoingContent'
 import DoneContent from './DoneContent'
+import CancelContent from './CancelContent'
 import Table from '../../../components/table/Table'
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { AiOutlineFullscreen } from "react-icons/ai";
@@ -48,11 +49,18 @@ function Orders() {
                         onClick={() => handleBoxClick('done')}
                         isActive={activeComponent === 'done'}
                     />
+                    <Box
+                        className='box box-ms'
+                        title="ยกเลิก"
+                        onClick={() => handleBoxClick('cancel')}
+                        isActive={activeComponent === 'cancel'}
+                    />
                 </div>
 
                 {activeComponent === 'all' && <MainPage />}
                 {activeComponent === 'doing' && <DoingContent />}
                 {activeComponent === 'done' && <DoneContent />}
+                {activeComponent === 'cancel' && <CancelContent />}
             </main>
         </>
     )
@@ -66,6 +74,10 @@ function MainPage() {
                 <button className='btn-check'><FaEye /></button>
             </div>],
         ['abc125', '3', '14:07', 'ข้าย,ไก่ทอด', '30 THB', <div className='status no-select fi'>สำเร็จ</div>,
+            <div className='btn-con'>
+                <button className='btn-check'><FaEye /></button>
+            </div>],
+        ['abc125', '3', '14:07', 'ข้าย,ไก่ทอด', '30 THB', <div className='status no-select can'>ยกเลิก</div>,
             <div className='btn-con'>
                 <button className='btn-check'><FaEye /></button>
             </div>]

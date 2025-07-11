@@ -27,6 +27,8 @@
 
 .status {
     display: inline-block;
+    width: fit-content;
+    text-align: center;
     background-color: #FF9F00;
     color: white;
     font-weight: 600;
@@ -219,5 +221,12 @@
 
 .qr-container {
     display: flex;
+    flex-direction: column;
     justify-content: center;
+    align-items: center;
+    gap: 20px;
+}
+
+.qr-container .btn-el {
+    font-size: 18px;
 }

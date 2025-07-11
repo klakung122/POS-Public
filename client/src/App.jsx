@@ -11,6 +11,7 @@ import PrivateRoute from './PrivateRoute';
 import Index_cus from './pages/customer/Index_cus';
 import Cart_cus from './pages/customer/Cart_cus';
 import Indexlayout from './pages/customer/Indexlayout';
+import Order_cus from './pages/customer/Order_cus';
 import './styles/App.css'
 
 function AppWrapper() {
@@ -33,6 +34,7 @@ function AppWrapper() {
       <Route path="/order/:order_token" element={<Indexlayout />}>
         <Route index element={<Index_cus />} />
         <Route path="cart" element={<Cart_cus />} />
+        <Route path='history' element={<Order_cus />} />
       </Route>
 
     </Routes>

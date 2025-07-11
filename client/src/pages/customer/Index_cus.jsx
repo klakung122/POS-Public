@@ -217,7 +217,7 @@ function Index_cus() {
                 <span>โต๊ะ : {table.table_name}</span>
                 <div className="btn-con">
                   <FaConciergeBell className='ul-i' />
-                  <IoNewspaper className='ul-i' />
+                  <IoNewspaper className='ul-i' onClick={() => handleNavigate('history')} />
                 </div>
               </div>
               <span>Food</span>

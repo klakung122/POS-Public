@@ -100,7 +100,7 @@ function Cart_cus() {
     };
 
     return (
-        <div>
+        <>
             {error ? (
                 <div className="no-data-message">⛔ {error}</div>
             ) : !table ? (
@@ -115,7 +115,7 @@ function Cart_cus() {
                             </span>
                             <div className="btn-con">
                                 <FaConciergeBell className='ul-i' />
-                                <IoNewspaper className='ul-i' />
+                                <IoNewspaper className='ul-i' onClick={() => handleNavigate(`/order/${order_token}/history`)} />
                             </div>
                         </div>
                         <span>Cart</span>
@@ -178,7 +178,7 @@ function Cart_cus() {
                 </main>
             )
             }
-        </div >
+        </ >
     )
 }
 

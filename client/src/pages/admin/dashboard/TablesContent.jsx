@@ -208,6 +208,13 @@ function Tables({ areaId, areaName }) {
                         {showQR && (
                             <div className="qr-container">
                                 <QRCodeCanvas value={qrUrl} size={256} />
+                                <button className='btn-el' onClick={() => {
+                                    if (qrUrl) {
+                                        window.open(qrUrl, '_blank');
+                                    } else {
+                                        alert('ยังไม่มีลิงก์สำหรับสั่งอาหาร');
+                                    }
+                                }}>เปิดลิงค์สั่งอาหาร</button>
                             </div>
                         )}
                     </>
