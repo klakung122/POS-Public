@@ -1,5 +1,7 @@
+const API_BASE = import.meta.env.VITE_API_BASE;
 import '../../../styles/admin/Orders.css'
 import React, { useState, useEffect } from 'react'
+import axios from 'axios';
 import Sidebar from '../../../components/sidebar/Sidebar'
 import Box from '../../../components/box/Box'
 import DoingContent from './DoingContent'

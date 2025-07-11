@@ -79,7 +79,7 @@ function DropdownMenu({ refreshKey, onEdit, searchTerm }) {
     const sortedCategories = [...groupedByCategory].sort((a, b) => a.sort_order - b.sort_order);
 
     return (
-        <div className='menu-con no-select'>
+        <div className='menudropdown-con no-select'>
             {isLoading ? (
                 <div className="loading-message">กำลังโหลดข้อมูล...</div>
             ) : groupedByCategory.length === 0 ? (

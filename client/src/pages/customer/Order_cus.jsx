@@ -59,7 +59,7 @@ function Order_cus() {
     return (
         <>
             {error ? (
-                <div className="no-data-message">⛔ {error}</div>
+                <div className="no-data-message"><span>⛔ {error}</span></div>
             ) : !table ? (
                 <div className='loading-message'>กำลังโหลด...</div>
             ) : (
@@ -80,7 +80,7 @@ function Order_cus() {
 
                     <div className="menu-con">
                         {groupedItems.length === 0 ? (
-                            <div className="no-data-message">ยังไม่มีรายการอาหารในออเดอร์</div>
+                            <div className="no-data-message"><span>ยังไม่มีรายการอาหารในออเดอร์</span></div>
                         ) : (
                             groupedItems.map(item => (
                                 <div key={`${item.menu_id}-${item.status}-${item.choices?.map(c => c.id).join(',')}-${item.note || ''}`}>

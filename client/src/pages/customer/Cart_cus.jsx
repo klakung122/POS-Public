@@ -102,7 +102,7 @@ function Cart_cus() {
     return (
         <>
             {error ? (
-                <div className="no-data-message">⛔ {error}</div>
+                <div className="no-data-message"><span>⛔ {error}</span></div>
             ) : !table ? (
                 <div className='loading-message'>กำลังโหลด...</div>
             ) : (
@@ -122,7 +122,7 @@ function Cart_cus() {
                     </div>
                     <div className="menu-con">
                         {groupedCartItems.length === 0 ? (
-                            <div className="no-data-message">ยังไม่มีสินค้าในตะกร้า</div>
+                            <div className="no-data-message"><span>ยังไม่มีสินค้าในตะกร้า</span></div>
                         ) : (
                             groupedCartItems.map(item => (
                                 <div key={item.cart_item_id + '-' + (item.choices?.map(c => c.id).join(',') || '')}>

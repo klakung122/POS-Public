@@ -205,7 +205,7 @@ function Index_cus() {
   return (
     <div>
       {error ? (
-        <div className="no-data-message">⛔ {error}</div>
+        <div className="no-data-message"><span>⛔ {error}</span></div>
       ) : !table ? (
         <div className='loading-message'>กำลังโหลด...</div>
       ) : (

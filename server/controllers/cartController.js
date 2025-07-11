@@ -1,4 +1,10 @@
 import db from '../db.js';
+import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc.js';
+import timezone from 'dayjs/plugin/timezone.js';
+
+dayjs.extend(utc);
+dayjs.extend(timezone);
 
 export const addToCart = async (req, res) => {
     const { table_id, menu_id, quantity, note, choices } = req.body;
@@ -69,10 +75,11 @@ export const addToCart = async (req, res) => {
             await conn.commit();
             return res.json({ success: true, cart_item_id: foundItem.id, total_price: newTotalPrice });
         } else {
+            const created_at = dayjs().tz('Asia/Bangkok').format('YYYY-MM-DD HH:mm:ss');
             // 5. ถ้าไม่มี → insert ใหม่
             const [result] = await conn.query(
-                `INSERT INTO cart_items (table_id, menu_id, quantity, note, total_price) VALUES (?, ?, ?, ?, ?)`,
-                [table_id, menu_id, quantity, note || null, totalPrice]
+                `INSERT INTO cart_items (table_id, menu_id, quantity, note, total_price, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+                [table_id, menu_id, quantity, note || null, totalPrice, created_at]
             );
             const cart_item_id = result.insertId;
 
