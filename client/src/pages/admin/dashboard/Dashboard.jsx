@@ -83,27 +83,21 @@ function MainPage() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        setLoading(true);
         const fetchOrders = () => {
             axios.get(`${API_BASE}/api/order/pending`)
-                .then(res => setOrders(Array.isArray(res.data) ? res.data : []))
-                .catch(() => setOrders([]));
+                .then(res => {
+                    setOrders(Array.isArray(res.data) ? res.data : []);
+                    setLoading(false);
+                })
+                .catch(() => {
+                    setOrders([]);
+                    setLoading(false);
+                });
         };
-        fetchOrders(); // โหลดทันที
-        const interval = setInterval(fetchOrders, 3000); // ทุก 3 วิ
+        fetchOrders();
+        const interval = setInterval(fetchOrders, 3000);
         return () => clearInterval(interval);
-    }, []);
-
-    useEffect(() => {
-        setLoading(true);
-        axios.get(`${API_BASE}/api/order/pending`)
-            .then(res => {
-                setOrders(Array.isArray(res.data) ? res.data : []);
-                setLoading(false);
-            })
-            .catch(err => {
-                setOrders([]);
-                setLoading(false);
-            });
     }, []);
 
     const tableHeaders = ['เลขออเดอร์', 'โต๊ะ', 'เวลา', 'รายการอาหาร', 'ยอด', 'สถานะ', 'จัดการ'];
@@ -138,13 +132,28 @@ function MainPage() {
         }
     }
 
+    const handleCancelOrder = async (order_id) => {
+        // ถามก่อนค่อยยิง axios!
+        if (!window.confirm('คุณต้องการยกเลิกออเดอร์นี้ใช่หรือไม่?')) {
+            return; // ไม่ยกเลิก
+        }
+        try {
+            await axios.post(`${API_BASE}/api/order/cancel`, {
+                order_id
+            });
+            setPopupOrder(null);
+            // (option: refresh list)
+        } catch (err) {
+            alert('ยกเลิกออเดอร์ไม่สำเร็จ');
+        }
+    };
+
     return (
         <>
             <div className='con'>
                 <div className="title-con">
                     <span className='sub-head'>ออเดอร์</span>
                     <div className="btn-con">
-                        <button className='btn-edit'><BsThreeDotsVertical /></button>
                         <button className='btn-full'><AiOutlineFullscreen /></button>
                     </div>
                 </div>
@@ -164,6 +173,7 @@ function MainPage() {
             <PopupOrder
                 order={popupOrder}
                 onClose={() => setPopupOrder(null)}
+                onCancel={handleCancelOrder}
                 onComplete={handleCompleteOrder}
             />
 

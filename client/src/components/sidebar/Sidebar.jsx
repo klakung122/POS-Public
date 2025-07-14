@@ -11,10 +11,10 @@ import { HiOutlineLogout } from "react-icons/hi";
 function Sidebar() {
     const navItems = [
         { icon: <BiSolidDashboard className="nav-icon" />, label: 'Dashboard', to: '/admin' },
-        { icon: <BiSolidFoodMenu className="nav-icon" />, label: 'Menus', to: '/admin/menus' },
         { icon: <IoFolderOpen className="nav-icon" />, label: 'Orders', to: '/admin/orders' },
         { icon: <FaClock className="nav-icon" />, label: 'History', to: '/admin/history' },
         { icon: <MdAnalytics className="nav-icon" />, label: 'Analytic', to: '/admin/analytic' },
+        { icon: <BiSolidFoodMenu className="nav-icon" />, label: 'Menus', to: '/admin/menus' },
         { icon: <IoSettingsSharp className="nav-icon" />, label: 'Setting', to: '/admin/setting' },
     ];
 

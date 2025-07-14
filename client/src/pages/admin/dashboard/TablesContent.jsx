@@ -25,7 +25,7 @@ function TablesContent() {
 
     return (
         <>
-            <div className='box-con no-select'>
+            <div className='box-con box-overflow no-select'>
                 {areas.map(area => (
                     <Box
                         key={area.id}

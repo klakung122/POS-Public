@@ -24,7 +24,7 @@ function Setting() {
             <main className='container'>
                 <span className='head'>Setting</span>
 
-                <div className='box-con no-select'>
+                <div className='box-con box-overflow no-select'>
                     <Box
                         className='box box-ms'
                         title="จัดการโต๊ะ"

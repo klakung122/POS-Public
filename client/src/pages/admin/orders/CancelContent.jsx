@@ -1,17 +1,76 @@
+const API_BASE = import.meta.env.VITE_API_BASE;
 import React, { useState, useEffect } from 'react'
 import Table from '../../../components/table/Table';
+import OrderDateSlide from './OrderDateSlide';
+import PopupOrder from './PopupOrder';
+import axios from 'axios';
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { AiOutlineFullscreen } from "react-icons/ai";
 import { FaEye } from "react-icons/fa";
 
 function CancelContent() {
-    const tableHeaders = ['เลขออเดอร์', 'โต๊ะที่', 'เวลา', 'รายการอาหาร', 'ยอด', 'สถานะ', 'จัดการ'];
-    const tableData = [
-        ['abc125', '3', '14:07', 'ข้าย,ไก่ทอด', '30 THB', <div className='status no-select can'>ยกเลิก</div>,
-            <div className='btn-con'>
-                <button className='btn-check'><FaEye /></button>
-            </div>],
-    ];
+    const [orders, setOrders] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [orderDate, setOrderDate] = useState('');
+
+    function getOrderDateStr(order) {
+        return order.order_number?.substring(3, 9);
+    }
+
+    const todayStr = (() => {
+        const d = new Date();
+        const day = String(d.getDate()).padStart(2, '0');
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const year = String(d.getFullYear()).slice(-2);
+        return `${day}${month}${year}`;
+    })();
+
+    const filteredOrders = orders.filter(order => {
+        if (orderDate.length === 6) return getOrderDateStr(order) === orderDate;
+        return getOrderDateStr(order) === todayStr;
+    });
+
+    useEffect(() => {
+        setLoading(true);
+        const fetchOrders = () => {
+            axios.get(`${API_BASE}/api/order/cancelled`)
+                .then(res => {
+                    setOrders(Array.isArray(res.data) ? res.data : []);
+                    setLoading(false);
+                })
+                .catch(() => {
+                    setOrders([]);
+                    setLoading(false);
+                });
+        };
+        fetchOrders();
+        const interval = setInterval(fetchOrders, 3000);
+        return () => clearInterval(interval);
+    }, []);
+
+    const sortedOrders = [...filteredOrders].sort((a, b) => {
+        return new Date(b.created_at) - new Date(a.created_at);
+    });
+
+    const tableHeaders = ['เลขออเดอร์', 'โต๊ะ', 'เวลา', 'รายการอาหาร', 'ยอด', 'สถานะ', 'จัดการ'];
+    const tableData = sortedOrders.map(order => [
+        order.order_number,
+        order.table_name,
+        new Date(order.created_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }),
+        order.items.map(i => i.menu_name).join(','),
+        order.total_price + ' THB',
+        <div className='status can no-select'>ยกเลิก</div>,
+        <div className='btn-con'>
+            <button
+                className='btn-check'
+                onClick={() => setPopupOrder(order)}
+            >
+                <FaEye />
+            </button>
+        </div>
+    ]);
+
+    const [popupOrder, setPopupOrder] = useState(null);
 
     return (
         <>
@@ -19,12 +78,26 @@ function CancelContent() {
                 <div className="title-con">
                     <span className='sub-head'>ออเดอร์</span>
                     <div className="btn-con">
-                        <button className='btn-edit'><BsThreeDotsVertical /></button>
-                        <button className='btn-full'><AiOutlineFullscreen /></button>
+                        <OrderDateSlide onDateChange={setOrderDate} />
                     </div>
                 </div>
-                <Table headers={tableHeaders} data={tableData} />
+                {loading ? (
+                    <div className="loading-message">
+                        <span>กำลังโหลดข้อมูล...</span>
+                    </div>
+                ) : tableData.length === 0 ? (
+                    <div className="no-data-message">
+                        <span>ไม่มีข้อมูลออเดอร์{orderDate ? " ในวันนี้" : ""}</span>
+                    </div>
+                ) : (
+                    <Table headers={tableHeaders} data={tableData} />
+                )}
             </div>
+
+            <PopupOrder
+                order={popupOrder}
+                onClose={() => setPopupOrder(null)}
+            />
         </>
     )
 }

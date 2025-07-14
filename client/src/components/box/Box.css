@@ -1,9 +1,13 @@
 .box-con {
     display: flex;
-    flex-wrap: wrap;
     align-self: stretch;
     height: fit-content;
     gap: 20px;
+}
+
+.box-overflow {
+    overflow-x: auto;
+    padding: 10px 0;
 }
 
 .box {

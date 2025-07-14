@@ -1,23 +1,33 @@
 import React, { useState, useEffect } from 'react';
-import { FaAngleLeft, FaEye } from "react-icons/fa";
+import { FaAngleLeft, FaEye, FaTrash } from "react-icons/fa";
 
-function PopupOrder({ order, onClose, onComplete }) {
+function PopupOrder({ order, onClose, onComplete, onCancel }) {
     if (!order) return null;
 
     return (
         <div className="popup-overlay" onClick={onClose}>
             <div className="popup-content" onClick={e => e.stopPropagation()}>
                 <div className="add">
-                    <span className='sub-head'>
-                        <button type='button' onClick={onClose}>
-                            <FaAngleLeft />
-                        </button>
-                        {order.order_number}
-                    </span>
+                    <div className="head-con">
+                        <span className='sub-head'>
+                            <button type='button' onClick={onClose}>
+                                <FaAngleLeft />
+                            </button>
+                            {order.order_number}
+                        </span>
+                        <div className="btn-con">
+                            {order.status === 'pending' && (
+                                <button type="button" className='btn-de' onClick={() => onCancel(order.id)}>
+                                    <FaTrash />
+                                </button>
+                            )}
+                        </div>
+                    </div>
                     <div className="order-con">
                         <div className="order-detail">
-                            <span>โต๊ะ: {order.table_name}</span>
-                            <span>เวลา: {new Date(order.created_at).toLocaleTimeString('th-TH')}</span>
+                            <span>โต๊ะ: <strong>{order.table_name}</strong></span>
+                            <span>พื้นที่: <strong>{order.area_name}</strong></span>
+                            <span>เวลา: <strong>{new Date(order.created_at).toLocaleTimeString('th-TH')}</strong></span>
                         </div>
                         <table className="order-items-table">
                             <thead>
@@ -43,9 +53,11 @@ function PopupOrder({ order, onClose, onComplete }) {
                                 })}
                             </tbody>
                         </table>
-                        <button type="button" className='btn-el' onClick={() => onComplete(order.id)}>
-                            สำเร็จ
-                        </button>
+                        {order.status === 'pending' && (
+                            <button type="button" className='btn-el popor' onClick={() => onComplete(order.id)}>
+                                สำเร็จ
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>

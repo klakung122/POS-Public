@@ -29,7 +29,7 @@ function Menus() {
             <main className='container'>
                 <span className='head'>Menus</span>
 
-                <div className='box-con no-select'>
+                <div className='box-con box-overflow no-select'>
                     <Box
                         className='box-ms'
                         title="เมนูอาหาร"
