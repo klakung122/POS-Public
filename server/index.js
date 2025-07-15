@@ -28,12 +28,6 @@ app.get('/', (req, res) => {
 app.use('/api', authRoutes);
 
 app.use('/api/bills', billsRoutes);
-app.get('/bills/:bill_id/print', async (req, res) => {
-    const { bill_id } = req.params;
-    // ดึงข้อมูลบิล bill_id จากฐานข้อมูล
-    // render เป็น html หรือ pdf หรือส่ง json กลับ
-    res.send(`<h1>Bill ID: ${bill_id}</h1><p>...ใบแจ้งหนี้...</p>`);
-});
 
 app.use('/api/order', ordersRoutes)
 

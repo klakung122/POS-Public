@@ -487,13 +487,86 @@ export const getAllCancelledOrders = async (req, res) => {
 
 export const completeOrder = async (req, res) => {
     const { order_id } = req.body;
+    const conn = await db.getConnection();
+
     try {
-        await db.query(
-            "UPDATE orders SET status = 'completed' WHERE id = ?",
-            [order_id]
+        // 1. เปลี่ยนสถานะ order
+        await conn.query("UPDATE orders SET status = 'completed' WHERE id = ?", [order_id]);
+
+        // 2. ดึง order, order_items, choices
+        const [[order]] = await conn.query("SELECT * FROM orders WHERE id = ?", [order_id]);
+        if (!order) return res.status(404).json({ error: "ไม่พบ order นี้" });
+
+        // 3. หา bill ที่ pending ของโต๊ะนี้
+        const [[bill]] = await conn.query(
+            "SELECT * FROM bill_headers WHERE table_id = ? AND status = 'pending'",
+            [order.table_id]
         );
+        if (!bill) return res.status(404).json({ error: "ไม่พบบิลของโต๊ะนี้" });
+
+        const billId = bill.id;
+
+        // 4. ดึงรายการใน order นี้
+        const [orderItems] = await conn.query("SELECT * FROM order_items WHERE order_id = ?", [order_id]);
+
+        for (const item of orderItems) {
+            // 5. choices ของ order_item นี้
+            const [itemChoices] = await conn.query(
+                "SELECT choice_id, choice_label FROM order_item_choices WHERE order_item_id = ?",
+                [item.id]
+            );
+
+            // 6. ดึง bill_items ที่ menu_id, note เดียวกันในบิลนี้
+            const [billItems] = await conn.query(
+                "SELECT * FROM bill_items WHERE bill_id = ? AND menu_id = ? AND note <=> ?",
+                [billId, item.menu_id, item.note || null]
+            );
+            let found = false;
+
+            for (const bItem of billItems) {
+                // 7. เช็ค choices ว่าตรงกันไหม
+                const [bChoices] = await conn.query(
+                    "SELECT choice_id FROM bill_item_choices WHERE bill_item_id = ?",
+                    [bItem.id]
+                );
+                // ทำ array สำหรับเทียบ
+                const itemChoiceIds = itemChoices.map(c => String(c.choice_id)).sort();
+                const billChoiceIds = bChoices.map(c => String(c.choice_id)).sort();
+
+                // ถ้า choices เหมือนกันเป๊ะ
+                if (JSON.stringify(itemChoiceIds) === JSON.stringify(billChoiceIds)) {
+                    // update quantity/total_price
+                    await conn.query(
+                        "UPDATE bill_items SET quantity = quantity + ?, total_price = total_price + ? WHERE id = ?",
+                        [item.quantity, item.total_price, bItem.id]
+                    );
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found) {
+                // 8. insert bill_item ใหม่
+                const [billItemResult] = await conn.query(
+                    "INSERT INTO bill_items (bill_id, menu_id, menu_name, quantity, total_price, note) VALUES (?, ?, ?, ?, ?, ?)",
+                    [billId, item.menu_id, item.menu_name, item.quantity, item.total_price, item.note]
+                );
+                const billItemId = billItemResult.insertId;
+                // insert choices ด้วย
+                for (const choice of itemChoices) {
+                    await conn.query(
+                        "INSERT INTO bill_item_choices (bill_item_id, choice_id, choice_label) VALUES (?, ?, ?)",
+                        [billItemId, choice.choice_id, choice.choice_label]
+                    );
+                }
+            }
+        }
+
+        conn.release();
         res.json({ success: true });
     } catch (err) {
+        console.error(err);
+        conn.release();
         res.status(500).json({ error: "เปลี่ยนสถานะไม่สำเร็จ" });
     }
 };

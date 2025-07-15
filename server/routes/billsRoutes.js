@@ -1,8 +1,9 @@
 import express from 'express';
-import { generateBill } from '../controllers/billsController.js';
+import { getBillById, getPendingBillIdByTableId } from '../controllers/billsController.js';
 
 const router = express.Router();
 
-router.post('/generate', generateBill);
+router.get('/pending/:table_id', getPendingBillIdByTableId);
+router.get('/:bill_id', getBillById);
 
 export default router;

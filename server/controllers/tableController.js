@@ -19,28 +19,73 @@ export const getTablesByArea = async (req, res) => {
 };
 
 export const openTable = async (req, res) => {
-    const { table_id, customer_count } = req.body;
-    const token = uuidv4();
+    try {
+        // รับค่าจาก req.body
+        const { table_id, customer_count, user_id, username, user_name } = req.body;
+        const token = uuidv4();
 
-    // หารอบใหม่
-    const [rows] = await db.query(
-        'SELECT MAX(round_number) as max_round FROM orders WHERE table_id=?',
-        [table_id]
-    );
-    const round_number = (rows[0].max_round || 0) + 1;
+        // หารอบใหม่
+        const [rows] = await db.query(
+            'SELECT MAX(round_number) as max_round FROM orders WHERE table_id=?',
+            [table_id]
+        );
+        const round_number = (rows[0].max_round || 0) + 1;
 
-    // แปลงเป็นเวลาไทย
-    const openedAt = dayjs().tz('Asia/Bangkok').format('YYYY-MM-DD HH:mm:ss');
+        // เวลาไทย
+        const openedAt = dayjs().tz('Asia/Bangkok').format('YYYY-MM-DD HH:mm:ss');
 
-    await db.query(
-        'UPDATE tables SET status = 1, customer_count = ?, opened_at = ?, order_token = ?, current_round = ? WHERE id = ?',
-        [customer_count, openedAt, token, round_number, table_id]
-    );
+        // ดึงข้อมูลโต๊ะและโซน
+        const [tableRows] = await db.query(
+            `SELECT t.*, a.name as area_name FROM tables t
+            LEFT JOIN areas a ON t.area_id = a.id
+            WHERE t.id = ?`,
+            [table_id]
+        );
+        const table = tableRows[0];
 
-    res.json({
-        message: 'เปิดโต๊ะสำเร็จ',
-        order_url: `http://localhost:5173/order/${token}`
-    });
+        // อัปเดตสถานะโต๊ะ
+        await db.query(
+            'UPDATE tables SET status = 1, customer_count = ?, opened_at = ?, order_token = ?, current_round = ? WHERE id = ?',
+            [customer_count, openedAt, token, round_number, table_id]
+        );
+
+        // เช็คว่ามีบิล pending สำหรับโต๊ะนี้อยู่แล้วมั้ย
+        const [pendingBills] = await db.query(
+            "SELECT id FROM bill_headers WHERE table_id = ? AND status = 'pending'",
+            [table_id]
+        );
+
+        let bill_id;
+        if (pendingBills.length > 0) {
+            bill_id = pendingBills[0].id; // ใช้อันเก่า
+        } else {
+            // สร้างบิลใหม่ **โดยบันทึก user ด้วย**
+            const [billHeaderResult] = await db.query(
+                `INSERT INTO bill_headers
+        (table_id, table_name, area_name, user_id, username, user_name, total_price, status, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, 0.00, 'pending', ?)`,
+                [
+                    table_id,
+                    table.table_name,
+                    table.area_name,
+                    user_id,
+                    username,
+                    user_name,
+                    openedAt
+                ]
+            );
+            bill_id = billHeaderResult.insertId;
+        }
+
+        res.json({
+            message: 'เปิดโต๊ะสำเร็จ',
+            order_url: `http://localhost:5173/order/${token}`,
+            bill_id,
+        });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: 'เกิดข้อผิดพลาดในการเปิดโต๊ะ' });
+    }
 };
 
 export const closeTable = async (req, res) => {
@@ -59,23 +104,34 @@ export const closeTable = async (req, res) => {
             );
         }
 
-        // 3. เคลียร์ค่าในตารางโต๊ะ
+        const closeAt = dayjs().tz('Asia/Bangkok').format('YYYY-MM-DD HH:mm:ss');
+
+        // 3. อัปเดต bill_headers (status, close_at)
+        await db.query(
+            `UPDATE bill_headers
+                SET status = 'completed',
+                    close_at = ?
+             WHERE table_id = ? AND status = 'pending'`,
+            [closeAt, table_id]
+        );
+
+        // 4. เคลียร์ค่าในตารางโต๊ะ
         await db.query(
             `UPDATE tables 
-             SET status = 0, 
-                 current_round = NULL, 
-                 customer_count = 0, 
-                 opened_at = NULL, 
-                 order_token = NULL 
-             WHERE id = ?`,
+                SET status = 0, 
+                    current_round = NULL, 
+                    customer_count = 0, 
+                    opened_at = NULL, 
+                    order_token = NULL 
+                WHERE id = ?`,
             [table_id]
         );
+
         res.json({ message: 'ปิดโต๊ะเรียบร้อยแล้ว' });
     } catch (err) {
         res.status(500).json({ error: 'ไม่สามารถปิดโต๊ะได้' });
     }
 };
-
 
 export const getTableByToken = async (req, res) => {
     const { token } = req.query;

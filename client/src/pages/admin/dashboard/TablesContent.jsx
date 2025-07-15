@@ -65,12 +65,16 @@ function Tables({ areaId, areaName }) {
         const customerCount = parseInt(pin) || 0;
 
         try {
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
             const res = await fetch(`${API_BASE}/api/tables/open`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     table_id: selectedTable.id,
                     customer_count: customerCount,
+                    user_id: user.id,
+                    username: user.username,
+                    user_name: user.name
                 }),
             });
 
@@ -119,6 +123,9 @@ function Tables({ areaId, areaName }) {
         const confirmed = window.confirm(`ยืนยันการปิดโต๊ะ ${selectedTable.table_name} ?`);
         if (!confirmed) return;
 
+        // <<<< ดึง user จาก localStorage
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+
         try {
             await fetch(`${API_BASE}/api/tables/close`, {
                 method: 'POST',
@@ -151,28 +158,18 @@ function Tables({ areaId, areaName }) {
         }
     };
 
-    const handleGenerateBill = async () => {
+    const handlePrintBill = async () => {
         if (!selectedTable) return;
         try {
-            const user = JSON.parse(localStorage.getItem('user') || '{}');
-            const res = await fetch(`${API_BASE}/api/bills/generate`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    table_id: selectedTable.id,
-                    user_id: user.id,
-                    username: user.username,
-                    user_name: user.name
-                }),
-            });
+            const res = await fetch(`${API_BASE}/api/bills/pending/${selectedTable.id}`);
             const data = await res.json();
-            if (data.success) {
-                window.open(`${API_BASE}/bills/${data.bill_id}/print`, '_blank');
+            if (data.bill_id) {
+                window.open(`/print-bill/${data.bill_id}`, '_blank');
             } else {
-                alert(data.message || 'สร้างใบแจ้งหนี้ไม่สำเร็จ');
+                alert('ไม่พบบิลที่ยังไม่ปิดของโต๊ะนี้');
             }
         } catch (err) {
-            alert('เกิดข้อผิดพลาดในการสร้างใบแจ้งหนี้');
+            alert('เกิดข้อผิดพลาด');
         }
     };
 
@@ -225,7 +222,7 @@ function Tables({ areaId, areaName }) {
                         <div className='line' />
                         <div className="btn-con">
                             <button className='btn-move'><CgArrowsExchangeAlt /><span>ย้ายโต๊ะ</span></button>
-                            <button className='btn-bill' onClick={handleGenerateBill}>พิมพ์ใบแจ้งหนี้</button>
+                            <button className='btn-bill' onClick={handlePrintBill}>พิมพ์ใบแจ้งหนี้</button>
                         </div>
                         <div className="btn-con">
                             <button className='btn-bill' onClick={() => {

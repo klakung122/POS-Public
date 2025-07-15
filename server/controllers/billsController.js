@@ -1,72 +1,48 @@
 import db from '../db.js'; // สมมติ export default pool/connection
 
-export async function generateBill(req, res) {
-    const { table_id, user_id, username, user_name } = req.body;
-    const conn = await db.getConnection();
-
+export async function getBillById(req, res) {
+    const { bill_id } = req.params;
     try {
-        const [orders] = await conn.query(
-            "SELECT * FROM orders WHERE table_id = ? AND status = 'completed' AND billed = 0",
+        const [headerRows] = await db.query(
+            'SELECT * FROM bill_headers WHERE id = ?', [bill_id]
+        );
+        if (!headerRows.length)
+            return res.status(404).json({ message: 'ไม่พบใบแจ้งหนี้นี้' });
+
+        const header = headerRows[0];
+        const [items] = await db.query(
+            'SELECT * FROM bill_items WHERE bill_id = ?', [bill_id]
+        );
+        // ดึง choices ของแต่ละรายการ
+        const itemsWithChoices = await Promise.all(
+            items.map(async item => {
+                const [choices] = await db.query(
+                    'SELECT * FROM bill_item_choices WHERE bill_item_id = ?', [item.id]
+                );
+                return { ...item, choices };
+            })
+        );
+
+        res.json({
+            ...header,
+            items: itemsWithChoices,
+        });
+    } catch (err) {
+        res.status(500).json({ message: 'server error' });
+    }
+}
+
+export async function getPendingBillIdByTableId(req, res) {
+    const { table_id } = req.params;
+    try {
+        const [rows] = await db.query(
+            "SELECT id FROM bill_headers WHERE table_id = ? AND status = 'pending' ORDER BY id DESC LIMIT 1",
             [table_id]
         );
-        if (orders.length === 0)
-            return res.json({ success: false, message: 'ไม่มี order ที่ออกบิลได้' });
-
-        const [tableRows] = await conn.query(`
-    SELECT t.*, a.name as area_name
-    FROM tables t
-    LEFT JOIN areas a ON t.area_id = a.id
-    WHERE t.id = ?
-`, [table_id]);
-        const table = tableRows[0];
-
-        const [billResult] = await conn.query(`
-  INSERT INTO bill_headers
-    (user_id, username, user_name, table_id, table_name, area_name, total_price, status, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', NOW())
-`, [
-            user_id || null,
-            username || 'system',
-            user_name || 'System',
-            table_id,
-            table?.table_name || '',
-            table?.area_name || '',
-            orders.reduce((sum, o) => sum + Number(o.total_price), 0)
-        ]);
-        const billId = billResult.insertId;
-
-        for (const order of orders) {
-            const [items] = await conn.query(
-                'SELECT * FROM order_items WHERE order_id = ?',
-                [order.id]
-            );
-            for (const item of items) {
-                const [billItemResult] = await conn.query(
-                    'INSERT INTO bill_items (bill_id, menu_id, menu_name, quantity, total_price, note) VALUES (?, ?, ?, ?, ?, ?)',
-                    [billId, item.menu_id, item.menu_name, item.quantity, item.total_price, item.note]
-                );
-                const billItemId = billItemResult.insertId;
-
-                const [choices] = await conn.query(
-                    'SELECT * FROM order_item_choices WHERE order_item_id = ?',
-                    [item.id]
-                );
-                for (const choice of choices) {
-                    await conn.query(
-                        'INSERT INTO bill_item_choices (bill_item_id, choice_id, choice_label) VALUES (?, ?, ?)',
-                        [billItemId, choice.choice_id, choice.choice_label]
-                    );
-                }
-            }
-            await conn.query('UPDATE orders SET billed = 1 WHERE id = ?', [order.id]);
-        }
-
-        res.json({ success: true, bill_id: billId });
-
+        if (!rows.length)
+            return res.status(404).json({ message: 'ไม่พบบิลของโต๊ะนี้' });
+        res.json({ bill_id: rows[0].id });
     } catch (err) {
-        console.error(err);
-        res.json({ success: false, message: 'server error' });
-    } finally {
-        conn.release();
+        res.status(500).json({ message: 'server error' });
     }
 }
