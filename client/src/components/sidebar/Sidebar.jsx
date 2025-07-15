@@ -18,6 +18,7 @@ function Sidebar() {
         { icon: <IoSettingsSharp className="nav-icon" />, label: 'Setting', to: '/admin/setting' },
     ];
 
+    const id = localStorage.getItem("user") || "-";
     const name = localStorage.getItem("name") || "-";
     const username = localStorage.getItem("username") || "-";
     const role = localStorage.getItem("role") || "-";

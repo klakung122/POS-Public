@@ -8,10 +8,10 @@ router.post('/login', async (req, res) => {
         const { username, password } = req.body;
 
         const sql = `
-      SELECT users.username, users.name, roles.name AS role
-      FROM users
-      LEFT JOIN roles ON users.role_id = roles.id
-      WHERE users.username = ? AND users.password = ?
+      SELECT users.id, users.username, users.name, roles.name AS role
+FROM users
+LEFT JOIN roles ON users.role_id = roles.id
+WHERE users.username = ? AND users.password = ?
     `;
 
         const [results] = await db.query(sql, [username, password]);

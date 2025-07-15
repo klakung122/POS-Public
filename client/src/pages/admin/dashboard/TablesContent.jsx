@@ -151,6 +151,30 @@ function Tables({ areaId, areaName }) {
         }
     };
 
+    const handleGenerateBill = async () => {
+        if (!selectedTable) return;
+        try {
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            const res = await fetch(`${API_BASE}/api/bills/generate`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    table_id: selectedTable.id,
+                    user_id: user.id,
+                    username: user.username,
+                    user_name: user.name
+                }),
+            });
+            const data = await res.json();
+            if (data.success) {
+                window.open(`${API_BASE}/bills/${data.bill_id}/print`, '_blank');
+            } else {
+                alert(data.message || 'สร้างใบแจ้งหนี้ไม่สำเร็จ');
+            }
+        } catch (err) {
+            alert('เกิดข้อผิดพลาดในการสร้างใบแจ้งหนี้');
+        }
+    };
 
     return (
         <div className='tablecontent'>
@@ -201,20 +225,22 @@ function Tables({ areaId, areaName }) {
                         <div className='line' />
                         <div className="btn-con">
                             <button className='btn-move'><CgArrowsExchangeAlt /><span>ย้ายโต๊ะ</span></button>
-                            <button className='btn-bill'>พิมพ์ใบแจ้งหนี้</button>
+                            <button className='btn-bill' onClick={handleGenerateBill}>พิมพ์ใบแจ้งหนี้</button>
+                        </div>
+                        <div className="btn-con">
+                            <button className='btn-bill' onClick={() => {
+                                if (qrUrl) {
+                                    window.open(qrUrl, '_blank');
+                                } else {
+                                    alert('ยังไม่มีลิงก์สำหรับสั่งอาหาร');
+                                }
+                            }}>เปิดลิงค์สั่งอาหาร</button>
                         </div>
                         <button className='btn-el' onClick={handleCloseTable}>ชำระเงิน</button>
 
                         {showQR && (
                             <div className="qr-container">
                                 <QRCodeCanvas value={qrUrl} size={256} />
-                                <button className='btn-el' onClick={() => {
-                                    if (qrUrl) {
-                                        window.open(qrUrl, '_blank');
-                                    } else {
-                                        alert('ยังไม่มีลิงก์สำหรับสั่งอาหาร');
-                                    }
-                                }}>เปิดลิงค์สั่งอาหาร</button>
                             </div>
                         )}
                     </>

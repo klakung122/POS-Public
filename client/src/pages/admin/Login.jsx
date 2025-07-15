@@ -30,6 +30,7 @@ function Login() {
             console.log("✅ User:", res.data.user);
 
             localStorage.setItem("loggedIn", "true");
+            localStorage.setItem('user', JSON.stringify(res.data.user));
             localStorage.setItem("username", res.data.user.username);
             localStorage.setItem("name", res.data.user.name);
             localStorage.setItem("role", res.data.user.role);
