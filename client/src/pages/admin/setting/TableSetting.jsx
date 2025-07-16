@@ -67,6 +67,9 @@ function TableSetting() {
                         </button>
                     </div>
                 </div>
+                <div className="title no-select">
+                    <span>กรณีมีมากกว่า1โซนแนะนำให้กรอกรหัสโต๊ะ</span>
+                </div>
 
                 {isLoading ? (
                     <div className='loading-message'>กำลังโหลดข้อมูล...</div>

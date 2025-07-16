@@ -46,3 +46,42 @@ export async function getPendingBillIdByTableId(req, res) {
         res.status(500).json({ message: 'server error' });
     }
 }
+
+// controllers/billsController.js
+export const getBills = async (req, res) => {
+    try {
+        const { status, date } = req.query; // รับ status, date จาก query param
+        let sql = `
+            SELECT 
+                b.id,
+                b.bill_name,
+                b.table_name,
+                b.area_name,
+                b.total_price,
+                b.status,
+                b.created_at,
+                b.close_at,
+                DATE_FORMAT(b.close_at, '%H:%i') AS close_time
+            FROM bill_headers b
+            WHERE 1=1
+        `;
+        const params = [];
+        if (status) {
+            sql += ' AND b.status = ?';
+            params.push(status);
+        }
+        // เพิ่ม filter วันที่ถ้าต้องการ
+        if (date && date.length === 6) {
+            // date: "160725" (ddmmyy) → filter จาก bill_name เช่น "BLL16072503"
+            sql += ' AND SUBSTRING(b.bill_name, 4, 6) = ?';
+            params.push(date);
+        }
+        sql += ' ORDER BY b.id DESC';
+
+        const [rows] = await db.query(sql, params);
+        res.json(rows);
+    } catch (err) {
+        console.error('❌ GET bills error:', err);
+        res.status(500).json({ error: 'Database error' });
+    }
+};

@@ -25,7 +25,7 @@ function BillPrint() {
             </div>
 
             <h2>ใบเสร็จรับเงิน</h2>
-            <div>เลขที่บิล: <b>{bill.id}</b></div>
+            <div>เลขที่บิล: <b>{bill.bill_name}</b></div>
             <div>โต๊ะ: {bill.table_name}</div>
             <div>พื้นที่: {bill.area_name}</div>
             <div>พนักงาน: {bill.user_name}</div>

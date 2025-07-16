@@ -20,11 +20,9 @@ export const getTablesByArea = async (req, res) => {
 
 export const openTable = async (req, res) => {
     try {
-        // รับค่าจาก req.body
         const { table_id, customer_count, user_id, username, user_name } = req.body;
         const token = uuidv4();
 
-        // หารอบใหม่
         const [rows] = await db.query(
             'SELECT MAX(round_number) as max_round FROM orders WHERE table_id=?',
             [table_id]
@@ -32,7 +30,9 @@ export const openTable = async (req, res) => {
         const round_number = (rows[0].max_round || 0) + 1;
 
         // เวลาไทย
-        const openedAt = dayjs().tz('Asia/Bangkok').format('YYYY-MM-DD HH:mm:ss');
+        const openedAt = dayjs().tz('Asia/Bangkok');
+        const openedAtStr = openedAt.format('YYYY-MM-DD HH:mm:ss');
+        const todayStr = openedAt.format('YYYY-MM-DD');
 
         // ดึงข้อมูลโต๊ะและโซน
         const [tableRows] = await db.query(
@@ -43,13 +43,26 @@ export const openTable = async (req, res) => {
         );
         const table = tableRows[0];
 
+        // ดึงจำนวนบิลของวันนี้
+        const [billTodayRows] = await db.query(
+            `SELECT COUNT(*) as bill_count
+            FROM bill_headers
+            WHERE DATE(created_at) = ?`,
+            [todayStr]
+        );
+        const billCountToday = billTodayRows[0].bill_count + 1;
+
         // อัปเดตสถานะโต๊ะ
         await db.query(
             'UPDATE tables SET status = 1, customer_count = ?, opened_at = ?, order_token = ?, current_round = ? WHERE id = ?',
-            [customer_count, openedAt, token, round_number, table_id]
+            [customer_count, openedAtStr, token, round_number, table_id]
         );
 
-        // เช็คว่ามีบิล pending สำหรับโต๊ะนี้อยู่แล้วมั้ย
+        // format bill_name (ตามที่ถาม ถ้าเอา BLL16/07/24 01)
+        const billName = `BLL${openedAt.format('DDMMYY')}${billCountToday.toString().padStart(2, '0')}`;
+        // ถ้าอยากได้ BLL16072401 ก็ใช้ .format('DDMMYY') ได้เหมือนเดิม
+
+        // เช็คบิลค้าง
         const [pendingBills] = await db.query(
             "SELECT id FROM bill_headers WHERE table_id = ? AND status = 'pending'",
             [table_id]
@@ -57,21 +70,22 @@ export const openTable = async (req, res) => {
 
         let bill_id;
         if (pendingBills.length > 0) {
-            bill_id = pendingBills[0].id; // ใช้อันเก่า
+            bill_id = pendingBills[0].id;
         } else {
-            // สร้างบิลใหม่ **โดยบันทึก user ด้วย**
+            // ต้องใส่ user_name ด้วย!
             const [billHeaderResult] = await db.query(
                 `INSERT INTO bill_headers
-        (table_id, table_name, area_name, user_id, username, user_name, total_price, status, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, 0.00, 'pending', ?)`,
+                (bill_name, table_id, table_name, area_name, user_id, username, user_name, total_price, status, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 0.00, 'pending', ?)`,
                 [
+                    billName,
                     table_id,
                     table.table_name,
                     table.area_name,
                     user_id,
                     username,
                     user_name,
-                    openedAt
+                    openedAtStr
                 ]
             );
             bill_id = billHeaderResult.insertId;
@@ -81,12 +95,14 @@ export const openTable = async (req, res) => {
             message: 'เปิดโต๊ะสำเร็จ',
             order_url: `http://localhost:5173/order/${token}`,
             bill_id,
+            bill_name: billName
         });
     } catch (err) {
         console.error(err);
         res.status(500).json({ message: 'เกิดข้อผิดพลาดในการเปิดโต๊ะ' });
     }
 };
+
 
 export const closeTable = async (req, res) => {
     const { table_id } = req.body;

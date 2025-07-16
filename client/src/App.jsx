@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import Dashboard from './pages/admin/dashboard/Dashboard';
 import Menus from './pages/admin/menus/Menus';
 import Orders from './pages/admin/orders/Orders';
-import History from './pages/admin/History';
+import History from './pages/admin/history/History';
 import AnalyticPage from './pages/admin/AnalyticPage';
 import Setting from './pages/admin/setting/Setting';
 import Login from './pages/admin/Login';
