@@ -8,7 +8,7 @@ import DoingContent from './DoingContent';
 import DoneContent from './DoneContent';
 import CancelContent from './CancelContent';
 import Table from '../../../components/table/Table';
-import OrderDateSlide from './OrderDateSlide';
+import DateSlide from '../../../components/functionslide/DateSlide';
 import PopupOrder from './PopupOrder';
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { AiOutlineFullscreen } from "react-icons/ai";
@@ -191,7 +191,7 @@ function MainPage() {
                 <div className="title-con">
                     <span className='sub-head'>ออเดอร์</span>
                     <div className="btn-con">
-                        <OrderDateSlide onDateChange={setOrderDate} />
+                        <DateSlide onDateChange={setOrderDate} />
                     </div>
                 </div>
                 {loading ? (

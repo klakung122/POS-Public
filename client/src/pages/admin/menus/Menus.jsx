@@ -6,7 +6,7 @@ import DropdownMenu from '../../../components/dropdown/DropdownMenu';
 import AddMenu from './AddMenu';
 import ChoiceContent from './ChoiceContent';
 import CatagoryContent from './CatagoryContent';
-import SearchSlide from '../../../components/searchslide/SearchSlide';
+import SearchSlide from '../../../components/functionslide/SearchSlide';
 import { FaPlus, FaTable, FaCaretUp, FaCaretDown, FaAngleRight } from "react-icons/fa";
 
 function Menus() {

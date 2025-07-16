@@ -1,7 +1,7 @@
 const API_BASE = import.meta.env.VITE_API_BASE;
 import React, { useState, useEffect } from 'react'
 import Table from '../../../components/table/Table';
-import OrderDateSlide from './OrderDateSlide';
+import DateSlide from '../../../components/functionslide/DateSlide';
 import PopupOrder from './PopupOrder';
 import axios from 'axios';
 import { BsThreeDotsVertical } from "react-icons/bs";
@@ -78,7 +78,7 @@ function CancelContent() {
                 <div className="title-con">
                     <span className='sub-head'>ออเดอร์</span>
                     <div className="btn-con">
-                        <OrderDateSlide onDateChange={setOrderDate} />
+                        <DateSlide onDateChange={setOrderDate} />
                     </div>
                 </div>
                 {loading ? (

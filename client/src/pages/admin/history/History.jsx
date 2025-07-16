@@ -7,7 +7,7 @@ import Table from '../../../components/table/Table';
 import Box from '../../../components/box/Box';
 import HistoryDone from './HistoryDone';
 import HistoryPending from './HistoryPending';
-import HistoryDateSlide from './HistoryDateSlide';
+import DateSlide from '../../../components/functionslide/DateSlide';
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { AiOutlineFullscreen } from "react-icons/ai";
 import { FaEye } from "react-icons/fa";
@@ -119,7 +119,7 @@ function MainPage() {
             <div className="title-con">
                 <span className='sub-head'>ใบเสร็จ</span>
                 <div className="btn-con">
-                    <HistoryDateSlide onDateChange={setOrderDate} />
+                    <DateSlide onDateChange={setOrderDate} />
                 </div>
             </div>
 

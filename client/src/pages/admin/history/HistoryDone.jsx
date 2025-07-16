@@ -3,7 +3,7 @@ import '../../../styles/admin/History.css';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import Table from '../../../components/table/Table';
-import HistoryDateSlide from './HistoryDateSlide';
+import DateSlide from '../../../components/functionslide/DateSlide';
 import { FaEye } from "react-icons/fa";
 
 function HistoryDone() {
@@ -54,7 +54,7 @@ function HistoryDone() {
             <div className="title-con">
                 <span className='sub-head'>ใบเสร็จ</span>
                 <div className="btn-con">
-                    <HistoryDateSlide onDateChange={setOrderDate} />
+                    <DateSlide onDateChange={setOrderDate} />
                 </div>
             </div>
 

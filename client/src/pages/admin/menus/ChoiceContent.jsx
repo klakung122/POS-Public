@@ -1,7 +1,7 @@
 const API_BASE = import.meta.env.VITE_API_BASE;
 import React, { useState, useEffect } from 'react'
 import AddChoice from './AddChoice';
-import SearchSlide from '../../../components/searchslide/SearchSlide';
+import SearchSlide from '../../../components/functionslide/SearchSlide';
 import { FaPlus, FaPen, FaTrash } from 'react-icons/fa'
 import { FaCaretUp, FaCaretDown, FaAngleRight } from "react-icons/fa";
 

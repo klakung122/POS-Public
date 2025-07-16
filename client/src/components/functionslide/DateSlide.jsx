@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { BsThreeDotsVertical } from 'react-icons/bs';
 
-function OrderDateSlide({ onDateChange }) {
+function DateSlide({ onDateChange }) {
     const [showInput, setShowInput] = useState(false);
     const [inputValue, setInputValue] = useState('');
 
@@ -33,4 +33,4 @@ function OrderDateSlide({ onDateChange }) {
     )
 }
 
-export default OrderDateSlide;
+export default DateSlide
