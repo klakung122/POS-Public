@@ -7,7 +7,8 @@ function SearchSlide({ onSearchChange }) {
     const [inputValue, setInputValue] = useState('');
 
     const handleChange = (e) => {
-        const value = e.target.value;
+        // รับแค่ตัวเลข
+        const value = e.target.value.replace(/\D/g, '');
         setInputValue(value);
         onSearchChange(value);
     };

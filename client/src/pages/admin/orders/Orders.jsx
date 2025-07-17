@@ -9,6 +9,7 @@ import DoneContent from './DoneContent';
 import CancelContent from './CancelContent';
 import Table from '../../../components/table/Table';
 import DateSlide from '../../../components/functionslide/DateSlide';
+import SearchSlide from '../../../components/functionslide/SearchSlide';
 import PopupOrder from './PopupOrder';
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { AiOutlineFullscreen } from "react-icons/ai";
@@ -74,6 +75,7 @@ function MainPage() {
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [orderDate, setOrderDate] = useState('');
+    const [orderSearch, setOrderSearch] = useState('');
 
     function getOrderDateStr(order) {
         return order.order_number?.substring(3, 9);
@@ -88,27 +90,38 @@ function MainPage() {
     })();
 
     const filteredOrders = orders.filter(order => {
-        if (orderDate.length === 6) return getOrderDateStr(order) === orderDate;
-        return getOrderDateStr(order) === todayStr;
+        // filter วันที่ก่อน
+        if (orderDate.length === 6) {
+            if (getOrderDateStr(order) !== orderDate) return false;
+        } else if (getOrderDateStr(order) !== todayStr) {
+            return false;
+        }
+        // filter เฉพาะเลขออเดอร์ (เลขเท่านั้น)
+        if (orderSearch.length > 0) {
+            // ถ้าไม่เจอเลขนี้ใน order_number ให้ return false
+            return order.order_number.includes(orderSearch);
+        }
+        return true;
     });
 
-    useEffect(() => {
+    const fetchOrders = React.useCallback(() => {
         setLoading(true);
-        const fetchOrders = () => {
-            axios.get(`${API_BASE}/api/order/all`)
-                .then(res => {
-                    setOrders(Array.isArray(res.data) ? res.data : []);
-                    setLoading(false);
-                })
-                .catch(() => {
-                    setOrders([]);
-                    setLoading(false);
-                });
-        };
+        axios.get(`${API_BASE}/api/order/all`)
+            .then(res => {
+                setOrders(Array.isArray(res.data) ? res.data : []);
+                setLoading(false);
+            })
+            .catch(() => {
+                setOrders([]);
+                setLoading(false);
+            });
+    }, []);
+
+    useEffect(() => {
         fetchOrders();
         const interval = setInterval(fetchOrders, 3000);
         return () => clearInterval(interval);
-    }, []);
+    }, [fetchOrders]);
 
     const sortedOrders = [...filteredOrders].sort((a, b) => {
         if (a.status === 'pending' && b.status === 'pending') {
@@ -158,27 +171,20 @@ function MainPage() {
 
     const handleCompleteOrder = async (order_id) => {
         try {
-            await axios.post(`${API_BASE}/api/order/complete`, {
-                order_id
-            });
-            setPopupOrder(null); // ปิด popup
-            // (ถ้าใช้ refreshKey, trigger refresh list ด้วย)
+            await axios.post(`${API_BASE}/api/order/complete`, { order_id });
+            setPopupOrder(null);
+            fetchOrders();      // <<<< reload ทันที
         } catch (err) {
             alert('เปลี่ยนสถานะไม่สำเร็จ');
         }
     }
 
     const handleCancelOrder = async (order_id) => {
-        // ถามก่อนค่อยยิง axios!
-        if (!window.confirm('คุณต้องการยกเลิกออเดอร์นี้ใช่หรือไม่?')) {
-            return; // ไม่ยกเลิก
-        }
+        if (!window.confirm('คุณต้องการยกเลิกออเดอร์นี้ใช่หรือไม่?')) return;
         try {
-            await axios.post(`${API_BASE}/api/order/cancel`, {
-                order_id
-            });
+            await axios.post(`${API_BASE}/api/order/cancel`, { order_id });
             setPopupOrder(null);
-            // (option: refresh list)
+            fetchOrders();      // <<<< reload ทันที
         } catch (err) {
             alert('ยกเลิกออเดอร์ไม่สำเร็จ');
         }
@@ -191,6 +197,7 @@ function MainPage() {
                 <div className="title-con">
                     <span className='sub-head'>ออเดอร์</span>
                     <div className="btn-con">
+                        <SearchSlide onSearchChange={setOrderSearch} />
                         <DateSlide onDateChange={setOrderDate} />
                     </div>
                 </div>
@@ -200,7 +207,12 @@ function MainPage() {
                     </div>
                 ) : tableData.length === 0 ? (
                     <div className="no-data-message">
-                        <span>ไม่มีข้อมูลออเดอร์{orderDate ? " ในวันนี้" : ""}</span>
+                        <span>
+                            {orderSearch.length > 0
+                                ? "ไม่พบข้อมูลตามที่ค้นหา"
+                                : `ไม่มีข้อมูลออเดอร์${orderDate ? " ในวันนี้" : ""}`
+                            }
+                        </span>
                     </div>
                 ) : (
                     <Table headers={tableHeaders} data={tableData} />

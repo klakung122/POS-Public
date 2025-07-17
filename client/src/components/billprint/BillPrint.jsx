@@ -65,7 +65,14 @@ function BillPrint() {
 
             <hr style={{ border: 'none', borderTop: '1px dashed #bbb', margin: '6px 0' }} />
 
-            <div style={{ fontSize: 12 }}>วันที่: {bill.created_at && new Date(bill.created_at).toLocaleString("th-TH")}</div>
+            <div style={{ fontSize: 12 }}>วันที่: {bill.close_at && new Date(bill.close_at).toLocaleString("th-TH", {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            })}
+            </div>
 
             <div className="receipt-thanks">ขอบคุณที่ใช้บริการค่ะ</div>
 
