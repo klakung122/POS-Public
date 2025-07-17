@@ -2,6 +2,7 @@ const API_BASE = import.meta.env.VITE_API_BASE;
 import '../../../styles/admin/Orders.css';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { socket } from '../../../socket.js';
 import Sidebar from '../../../components/sidebar/Sidebar';
 import Box from '../../../components/box/Box';
 import DoingContent from './DoingContent';
@@ -119,8 +120,12 @@ function MainPage() {
 
     useEffect(() => {
         fetchOrders();
-        const interval = setInterval(fetchOrders, 3000);
-        return () => clearInterval(interval);
+
+        socket.on('orders:update', fetchOrders);
+
+        return () => {
+            socket.off('orders:update', fetchOrders);
+        };
     }, [fetchOrders]);
 
     const sortedOrders = [...filteredOrders].sort((a, b) => {

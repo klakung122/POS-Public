@@ -1,6 +1,7 @@
 const API_BASE = import.meta.env.VITE_API_BASE;
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { socket } from '../../../socket.js';
 import Table from '../../../components/table/Table';
 import PopupOrder from './PopupOrder';
 import SearchSlide from '../../../components/functionslide/SearchSlide';
@@ -28,8 +29,12 @@ function DoingContent() {
 
     useEffect(() => {
         fetchOrders();
-        const interval = setInterval(fetchOrders, 3000);
-        return () => clearInterval(interval);
+
+        socket.on('orders:update', fetchOrders);
+
+        return () => {
+            socket.off('orders:update', fetchOrders);
+        };
     }, [fetchOrders]);
 
     const filteredOrders = orders.filter(order => {

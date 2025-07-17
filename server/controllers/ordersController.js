@@ -117,6 +117,8 @@ export const createOrderFromCart = async (req, res) => {
         await conn.query(`DELETE FROM cart_items WHERE table_id = ?`, [table_id]);
 
         await conn.commit();
+        const io = req.app.get('io');
+        io.emit('orders:update');
         res.json({ success: true, order_id, order_number });
     } catch (err) {
         await conn.rollback();

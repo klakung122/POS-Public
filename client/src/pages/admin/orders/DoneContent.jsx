@@ -5,6 +5,7 @@ import DateSlide from '../../../components/functionslide/DateSlide';
 import SearchSlide from '../../../components/functionslide/SearchSlide';
 import PopupOrder from './PopupOrder';
 import axios from 'axios';
+import { socket } from '../../../socket.js';
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { AiOutlineFullscreen } from "react-icons/ai";
 import { FaEye } from "react-icons/fa";
@@ -42,23 +43,28 @@ function DoneContent() {
         return true;
     });
 
-    useEffect(() => {
+    const fetchOrders = React.useCallback(() => {
         setLoading(true);
-        const fetchOrders = () => {
-            axios.get(`${API_BASE}/api/order/completed`)
-                .then(res => {
-                    setOrders(Array.isArray(res.data) ? res.data : []);
-                    setLoading(false);
-                })
-                .catch(() => {
-                    setOrders([]);
-                    setLoading(false);
-                });
-        };
-        fetchOrders();
-        const interval = setInterval(fetchOrders, 3000);
-        return () => clearInterval(interval);
+        axios.get(`${API_BASE}/api/order/completed`)
+            .then(res => {
+                setOrders(Array.isArray(res.data) ? res.data : []);
+                setLoading(false);
+            })
+            .catch(() => {
+                setOrders([]);
+                setLoading(false);
+            });
     }, []);
+
+    useEffect(() => {
+        fetchOrders();
+
+        socket.on('orders:update', fetchOrders);
+
+        return () => {
+            socket.off('orders:update', fetchOrders);
+        };
+    }, [fetchOrders]);
 
     const sortedOrders = [...filteredOrders].sort((a, b) => {
         return new Date(b.created_at) - new Date(a.created_at);

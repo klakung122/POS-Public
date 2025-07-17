@@ -11,15 +11,21 @@ import cartRoutes from './routes/cartRoutes.js';
 import ordersRoutes from './routes/ordersRoutes.js';
 import billsRoutes from './routes/billsRoutes.js';
 import path from 'path';
+import { Server } from 'socket.io';
+import http from 'http';
 import db from './db.js';
 
 dotenv.config();
 
 const app = express();
+const server = http.createServer(app);
 const PORT = process.env.PORT || 5000;
+const io = new Server(server, { cors: { origin: "*" } });
 
 app.use(cors());
 app.use(express.json());
+
+app.set('io', io);
 
 app.get('/', (req, res) => {
     res.send('✅ Backend is working!');
@@ -45,6 +51,6 @@ app.use('/api/choices', choiceRoutes);
 
 app.use('/api/categories', categoryRoutes);
 
-app.listen(PORT, () => {
+server.listen(PORT, () => {
     console.log(`🚀 Server running at http://localhost:${PORT}`);
 });
