@@ -67,7 +67,7 @@ function Sidebar() {
                     {navItems.map((item, index) => {
                         const isActive = location.pathname === item.to;
                         return (
-                            <li key={index} className="nav-item">
+                            <li key={index} className="no-select nav-item">
                                 {isActive && <div className="active-indicator" />}
                                 <div
                                     className={`nav-link ${isActive ? 'active' : ''}`}
@@ -84,7 +84,7 @@ function Sidebar() {
 
                 <ul className='ul-sidebar'>
                     <li>
-                        <div className="nav-link logout" onClick={handleLogout}>
+                        <div className="no-select nav-link logout" onClick={handleLogout}>
                             <HiOutlineLogout className="nav-icon" />
                             <span>Logout</span>
                         </div>

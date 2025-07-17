@@ -6,9 +6,11 @@ function DateSlide({ onDateChange }) {
     const [inputValue, setInputValue] = useState('');
 
     const handleChange = (e) => {
-        const value = e.target.value;
+        let value = e.target.value.replace(/\D/g, ''); // filter เฉพาะตัวเลข
+        if (value.length > 6) value = value.slice(0, 6);
         setInputValue(value);
-        onDateChange(value);
+        if (value.length === 6) onDateChange(value); // ส่งเมื่อครบ 6 หลัก
+        else if (value.length === 0) onDateChange(''); // ถ้าลบหมด
     };
 
     return (

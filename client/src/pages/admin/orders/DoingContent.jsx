@@ -12,11 +12,30 @@ import { FaEye } from "react-icons/fa";
 function DoingContent() {
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [orderDate, setOrderDate] = useState('');
     const [orderSearch, setOrderSearch] = useState('');
+    const [orderStatus, setOrderStatus] = useState('pending');
+
+    const todayStr = (() => {
+        const d = new Date();
+        const day = String(d.getDate()).padStart(2, '0');
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const year = String(d.getFullYear()).slice(-2);
+        return `${day}${month}${year}`;
+    })();
 
     const fetchOrders = React.useCallback(() => {
         setLoading(true);
-        axios.get(`${API_BASE}/api/order/pending`)
+        // ส่ง query param ไปตามที่ user กำลังเลือก
+        const params = [];
+        // เลือกวันอะไร ถ้าไม่เลือก ให้ default เป็นวันนี้
+        const dateQuery = orderDate.length === 6 ? orderDate : todayStr;
+        if (dateQuery) params.push(`date=${dateQuery}`);
+        if (orderSearch.length > 0) params.push(`search=${orderSearch}`);
+        if (orderStatus) params.push(`status=${orderStatus}`);
+        const url = `${API_BASE}/api/order?${params.join('&')}`;
+
+        axios.get(url)
             .then(res => {
                 setOrders(Array.isArray(res.data) ? res.data : []);
                 setLoading(false);
@@ -25,7 +44,7 @@ function DoingContent() {
                 setOrders([]);
                 setLoading(false);
             });
-    }, []);
+    }, [orderDate, orderSearch, todayStr]);
 
     useEffect(() => {
         fetchOrders();
@@ -37,16 +56,12 @@ function DoingContent() {
         };
     }, [fetchOrders]);
 
-    const filteredOrders = orders.filter(order => {
-        if (orderSearch.length > 0) {
-            // ถ้าไม่เจอเลขนี้ใน order_number ให้ return false
-            return order.order_number.includes(orderSearch);
-        }
-        return true;
+    const sortedOrders = [...orders].sort((a, b) => {
+        return new Date(b.created_at) - new Date(a.created_at);
     });
 
     const tableHeaders = ['เลขออเดอร์', 'โต๊ะ', 'เวลา', 'รายการอาหาร', 'ยอด', 'สถานะ', 'จัดการ'];
-    const tableData = filteredOrders.map(order => [
+    const tableData = sortedOrders.map(order => [
         order.order_number,
         order.table_name,
         new Date(order.created_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }),

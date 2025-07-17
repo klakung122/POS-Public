@@ -7,10 +7,14 @@ function SearchSlide({ onSearchChange }) {
     const [inputValue, setInputValue] = useState('');
 
     const handleChange = (e) => {
-        // รับแค่ตัวเลข
-        const value = e.target.value.replace(/\D/g, '');
+        let value = e.target.value.replace(/\D/g, '');
         setInputValue(value);
-        onSearchChange(value);
+        // ถ้ามีเลขหลัง 0 เช่น 1607250xxxx ส่งไป parent ได้เลย
+        if (value.length > 7) {
+            onSearchChange(value);
+        } else if (value.length === 0) {
+            onSearchChange('');
+        }
     };
 
     return (

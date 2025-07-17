@@ -78,10 +78,7 @@ function MainPage() {
     const [orderDate, setOrderDate] = useState('');
     const [orderSearch, setOrderSearch] = useState('');
 
-    function getOrderDateStr(order) {
-        return order.order_number?.substring(3, 9);
-    }
-
+    // สร้าง todayStr
     const todayStr = (() => {
         const d = new Date();
         const day = String(d.getDate()).padStart(2, '0');
@@ -90,24 +87,18 @@ function MainPage() {
         return `${day}${month}${year}`;
     })();
 
-    const filteredOrders = orders.filter(order => {
-        // filter วันที่ก่อน
-        if (orderDate.length === 6) {
-            if (getOrderDateStr(order) !== orderDate) return false;
-        } else if (getOrderDateStr(order) !== todayStr) {
-            return false;
-        }
-        // filter เฉพาะเลขออเดอร์ (เลขเท่านั้น)
-        if (orderSearch.length > 0) {
-            // ถ้าไม่เจอเลขนี้ใน order_number ให้ return false
-            return order.order_number.includes(orderSearch);
-        }
-        return true;
-    });
-
+    // ดึงข้อมูลที่ backend กรองมาให้แล้ว
     const fetchOrders = React.useCallback(() => {
         setLoading(true);
-        axios.get(`${API_BASE}/api/order/all`)
+        // ส่ง query param ไปตามที่ user กำลังเลือก
+        const params = [];
+        // เลือกวันอะไร ถ้าไม่เลือก ให้ default เป็นวันนี้
+        const dateQuery = orderDate.length === 6 ? orderDate : todayStr;
+        if (dateQuery) params.push(`date=${dateQuery}`);
+        if (orderSearch.length > 0) params.push(`search=${orderSearch}`);
+        const url = `${API_BASE}/api/order?${params.join('&')}`;
+
+        axios.get(url)
             .then(res => {
                 setOrders(Array.isArray(res.data) ? res.data : []);
                 setLoading(false);
@@ -116,7 +107,7 @@ function MainPage() {
                 setOrders([]);
                 setLoading(false);
             });
-    }, []);
+    }, [orderDate, orderSearch, todayStr]);
 
     useEffect(() => {
         fetchOrders();
@@ -128,7 +119,8 @@ function MainPage() {
         };
     }, [fetchOrders]);
 
-    const sortedOrders = [...filteredOrders].sort((a, b) => {
+    // (ลบ filter ของเดิมออก, ไม่ต้อง filter client อีกแล้ว)
+    const sortedOrders = [...orders].sort((a, b) => {
         if (a.status === 'pending' && b.status === 'pending') {
             return new Date(a.created_at) - new Date(b.created_at);
         }
@@ -178,7 +170,7 @@ function MainPage() {
         try {
             await axios.post(`${API_BASE}/api/order/complete`, { order_id });
             setPopupOrder(null);
-            fetchOrders();      // <<<< reload ทันที
+            fetchOrders();
         } catch (err) {
             alert('เปลี่ยนสถานะไม่สำเร็จ');
         }
@@ -189,13 +181,14 @@ function MainPage() {
         try {
             await axios.post(`${API_BASE}/api/order/cancel`, { order_id });
             setPopupOrder(null);
-            fetchOrders();      // <<<< reload ทันที
+            fetchOrders();
         } catch (err) {
             alert('ยกเลิกออเดอร์ไม่สำเร็จ');
         }
     };
 
     const [popupOrder, setPopupOrder] = useState(null);
+
     return (
         <>
             <div className='con'>
@@ -215,7 +208,7 @@ function MainPage() {
                         <span>
                             {orderSearch.length > 0
                                 ? "ไม่พบข้อมูลตามที่ค้นหา"
-                                : `ไม่มีข้อมูลออเดอร์${orderDate ? " ในวันนี้" : ""}`
+                                : `ไม่มีข้อมูลออเดอร์${orderDate ? "ในวันนี้" : ""}`
                             }
                         </span>
                     </div>
@@ -231,6 +224,6 @@ function MainPage() {
                 onComplete={handleCompleteOrder}
             />
         </>
-    )
+    );
 }
 export default Orders

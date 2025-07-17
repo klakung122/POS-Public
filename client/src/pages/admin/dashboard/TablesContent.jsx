@@ -64,6 +64,11 @@ function Tables({ areaId, areaName }) {
         e.preventDefault();
         const customerCount = parseInt(pin) || 0;
 
+        if (!customerCount || customerCount < 1) {
+            alert('กรุณากรอกจำนวนลูกค้าที่โต๊ะ');
+            return;
+        }
+
         try {
             const user = JSON.parse(localStorage.getItem('user') || '{}');
             const res = await fetch(`${API_BASE}/api/tables/open`, {

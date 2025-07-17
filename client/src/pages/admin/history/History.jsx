@@ -4,10 +4,12 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import Sidebar from '../../../components/sidebar/Sidebar';
 import Table from '../../../components/table/Table';
+import TableSort from '../../../components/table/TableSort';
 import Box from '../../../components/box/Box';
 import HistoryDone from './HistoryDone';
 import HistoryPending from './HistoryPending';
 import DateSlide from '../../../components/functionslide/DateSlide';
+import SearchSlide from '../../../components/functionslide/SearchSlide';
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { AiOutlineFullscreen } from "react-icons/ai";
 import { FaEye } from "react-icons/fa";
@@ -62,43 +64,88 @@ function History() {
 }
 
 function MainPage() {
-    const tableHeaders = ['เลขใบเสร็จ', 'โต๊ะที่', 'เวลาเช็คบิล', 'ยอด', 'สถานะ', 'จัดการ'];
     const [bills, setBills] = useState([]);
     const [loading, setLoading] = useState(true);
     const [orderDate, setOrderDate] = useState('');
+    const [orderSearch, setOrderSearch] = useState('');
+    const [sortBy, setSortBy] = useState(() => localStorage.getItem('sortBy') || 'bill_name');
+    const [sortDir, setSortDir] = useState(() => localStorage.getItem('sortDir') || 'asc');
+
+    const getTodayStr = () => {
+        const d = new Date();
+        const day = String(d.getDate()).padStart(2, '0');
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const year = String(d.getFullYear()).slice(-2);
+        return `${day}${month}${year}`;
+    };
+
+    useEffect(() => {
+        if (orderSearch.length <= 7) return;
+        setLoading(true);
+        axios.get(`${API_BASE}/api/bills?search=${orderSearch}`)
+            .then(res => setBills(Array.isArray(res.data) ? res.data : []))
+            .catch(() => setBills([]))
+            .finally(() => setLoading(false));
+    }, [orderSearch]);
 
     useEffect(() => {
         setLoading(true);
-        let url = `${API_BASE}/api/bills`;
-        if (orderDate.length === 6) {
-            url += `&date=${orderDate}`;
-        }
+        // ถ้าไม่มี orderDate ให้ default เป็นวันนี้ (หรือจะไม่โหลดเลยก็ได้)
+        const date = orderDate.length === 6 ? orderDate : getTodayStr();
+        let url = `${API_BASE}/api/bills?date=${date}`;
+
         axios.get(url)
             .then(res => setBills(Array.isArray(res.data) ? res.data : []))
             .catch(() => setBills([]))
             .finally(() => setLoading(false));
     }, [orderDate]);
 
-    const sortedBills = [...bills].sort((a, b) => {
-        // หาเลขหลัง 6 ตัวแรกหลัง prefix
-        const aNum = parseInt(a.bill_name.slice(9), 10) || 0;
-        const bNum = parseInt(b.bill_name.slice(9), 10) || 0;
-        return bNum - aNum;
-    });
-
-
     const handleViewBill = (billId) => {
         window.open(`/print-bill/${billId}`, '_blank');
     };
 
+    const columns = [
+        { key: 'bill_name', label: 'เลขใบเสร็จ', sortable: true },
+        { key: 'table_name', label: 'โต๊ะที่', sortable: false },
+        { key: 'close_time', label: 'เวลาเช็คบิล', sortable: true },
+        { key: 'total_price', label: 'ยอด', sortable: true },
+        { key: 'status', label: 'สถานะ', sortable: false },
+        { key: 'action', label: 'จัดการ', sortable: false },
+    ];
+
+    const handleSort = (colKey) => {
+        let newSortBy = sortBy;
+        let newSortDir = sortDir;
+        if (sortBy === colKey) {
+            newSortDir = sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+            newSortBy = colKey;
+            newSortDir = 'asc';
+        }
+        setSortBy(newSortBy);
+        setSortDir(newSortDir);
+        localStorage.setItem('sortBy', newSortBy);
+        localStorage.setItem('sortDir', newSortDir);
+    };
+
+    const sortedBills = [...bills].sort((a, b) => {
+        if (!sortBy) return 0;
+        if (sortBy === 'total_price') {
+            return sortDir === 'asc'
+                ? a.total_price - b.total_price
+                : b.total_price - a.total_price;
+        }
+        if (sortBy === 'close_time') {
+            return sortDir === 'asc'
+                ? new Date(a.close_at) - new Date(b.close_at)
+                : new Date(b.close_at) - new Date(a.close_at);
+        }
+        return sortDir === 'asc'
+            ? String(a[sortBy]).localeCompare(String(b[sortBy]))
+            : String(b[sortBy]).localeCompare(String(a[sortBy]));
+    });
+
     const tableData = sortedBills
-        .filter(bill => {
-            if (orderDate.length === 6) {
-                const billDate = bill.bill_name?.substring(3, 9);
-                return billDate === orderDate;
-            }
-            return true;
-        })
         .map(bill => [
             bill.bill_name,
             bill.table_name,
@@ -119,20 +166,34 @@ function MainPage() {
             <div className="title-con">
                 <span className='sub-head'>ใบเสร็จ</span>
                 <div className="btn-con">
+                    <SearchSlide onSearchChange={setOrderSearch} />
                     <DateSlide onDateChange={setOrderDate} />
                 </div>
             </div>
 
             {loading ? (
                 <div className="loading-message">
-                    กำลังโหลดข้อมูล...
+                    <span>กำลังโหลดข้อมูล...</span>
                 </div>
-            ) : bills.length === 0 ? (
+            ) : tableData.length === 0 ? (
                 <div className="no-data-message">
-                    ไม่มีข้อมูลใบเสร็จ
+                    <span>
+                        {orderSearch.length > 0
+                            ? "ไม่พบข้อมูลตามที่ค้นหา"
+                            : orderDate.length === 6
+                                ? "ไม่มีข้อมูลใบเสร็จในวันนี้"
+                                : "ไม่มีข้อมูลใบเสร็จ"
+                        }
+                    </span>
                 </div>
             ) : (
-                <Table headers={tableHeaders} data={tableData} />
+                <TableSort
+                    columns={columns}
+                    data={tableData}
+                    sortBy={sortBy}
+                    sortDir={sortDir}
+                    onSort={handleSort}
+                />
             )}
         </div>
     )

@@ -50,7 +50,7 @@ export async function getPendingBillIdByTableId(req, res) {
 // controllers/billsController.js
 export const getBills = async (req, res) => {
     try {
-        const { status, date } = req.query; // รับ status, date จาก query param
+        const { status, date, search } = req.query; // รับ status, date จาก query param
         let sql = `
             SELECT 
                 b.id,
@@ -66,17 +66,19 @@ export const getBills = async (req, res) => {
             WHERE 1=1
         `;
         const params = [];
+        if (search && search.length > 7) {
+            sql += ' AND b.bill_name LIKE ?';
+            params.push(`BLL${search}%`);
+        }
+        else if (date && date.length === 6) {
+            sql += ' AND SUBSTRING(b.bill_name, 4, 6) = ?';
+            params.push(date);
+        }
+
         if (status) {
             sql += ' AND b.status = ?';
             params.push(status);
         }
-        // เพิ่ม filter วันที่ถ้าต้องการ
-        if (date && date.length === 6) {
-            // date: "160725" (ddmmyy) → filter จาก bill_name เช่น "BLL16072503"
-            sql += ' AND SUBSTRING(b.bill_name, 4, 6) = ?';
-            params.push(date);
-        }
-        sql += ' ORDER BY b.id DESC';
 
         const [rows] = await db.query(sql, params);
         res.json(rows);

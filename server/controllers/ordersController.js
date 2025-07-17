@@ -198,118 +198,66 @@ export const getCurrentOrderByTable = async (req, res) => {
     }
 };
 
-export const getAllOrders = async (req, res) => {
+export const getOrders = async (req, res) => {
     try {
-        let whereSql = '';
+        let whereSql = 'WHERE 1=1';
         const params = [];
+
+        // filter status
         if (req.query.status) {
-            whereSql = 'WHERE o.status = ?';
+            whereSql += ' AND o.status = ?';
             params.push(req.query.status);
         }
+        // filter วันที่
+        if (req.query.date && req.query.date.length === 6) {
+            // "ddmmyy" → filter ที่ order_number
+            whereSql += ' AND SUBSTRING(o.order_number, 4, 6) = ?';
+            params.push(req.query.date);
+        }
+        // filter search (สมมติหาเลข order_number)
+        if (req.query.search) {
+            whereSql += ' AND o.order_number LIKE ?';
+            params.push('%' + req.query.search + '%');
+        }
+
+        // pagination
+        let limitSql = '';
+        let limit = parseInt(req.query.limit) || 100;
+        let page = parseInt(req.query.page) || 1;
+        let offset = (page - 1) * limit;
+        limitSql = ` LIMIT ${limit} OFFSET ${offset}`;
+
         const [orders] = await db.query(
             `SELECT o.id, o.order_number, o.table_id, o.table_name, o.area_name, o.status, o.total_price, o.created_at, o.round_number
-     FROM orders o
-     ${whereSql}
-     ORDER BY o.created_at DESC`,
+             FROM orders o
+             ${whereSql}
+             ORDER BY o.created_at DESC
+             ${limitSql}`,
             params
         );
 
         if (orders.length === 0) return res.json([]);
 
-        // 2. ดึง order_items + เมนู
+        // items, choices ตามโค้ดเดิม...
         const orderIds = orders.map(o => o.id);
         let items = [];
         if (orderIds.length > 0) {
             const [orderItems] = await db.query(
                 `SELECT oi.*, oi.menu_name
-     FROM order_items oi
-     WHERE oi.order_id IN (?)`,
-                [orderIds]
-            );
-
-            items = orderItems;
-        }
-
-        // 3. ดึง choices
-        const orderItemIds = items.map(i => i.id);
-        let choiceMap = {};
-        if (orderItemIds.length > 0) {
-            const [choices] = await db.query(
-                `SELECT oic.order_item_id, oic.choice_id, oic.choice_label
-     FROM order_item_choices oic
-     WHERE oic.order_item_id IN (?)`,
-                [orderItemIds]
-            );
-
-            choiceMap = orderItemIds.reduce((acc, id) => {
-                acc[id] = choices.filter(c => c.order_item_id === id).map(c => ({
-                    id: c.choice_id,
-                    label: c.choice_label,
-                }));
-                return acc;
-            }, {});
-        }
-
-        // 4. map ใส่ choices
-        const itemsWithChoices = items.map(item => ({
-            ...item,
-            choices: choiceMap[item.id] || []
-        }));
-
-        // 5. สรุปแบบรวม order + items กลุ่มเดียวกัน
-        const orderMap = {};
-        for (const o of orders) {
-            orderMap[o.id] = {
-                ...o,
-                items: []
-            };
-        }
-        for (const item of itemsWithChoices) {
-            orderMap[item.order_id]?.items.push(item);
-        }
-
-        // ส่งออก
-        res.json(Object.values(orderMap));
-    } catch (err) {
-        console.error('❌ โหลด pending orders ล้มเหลว:', err);
-        res.status(500).json({ error: 'โหลดออเดอร์ไม่สำเร็จ' });
-    }
-};
-
-// ดึง orders ที่ status pending ทั้งหมด
-export const getAllPendingOrders = async (req, res) => {
-    try {
-        // 1. ดึง orders ที่ status pending
-        const [orders] = await db.query(
-            `SELECT o.id, o.order_number, o.table_id, o.table_name, o.area_name, o.status, o.total_price, o.created_at, o.round_number
-     FROM orders o
-     WHERE o.status = 'pending'
-     ORDER BY o.created_at DESC`
-        );
-
-        if (orders.length === 0) return res.json([]);
-
-        // 2. ดึง order_items + เมนู
-        const orderIds = orders.map(o => o.id);
-        let items = [];
-        if (orderIds.length > 0) {
-            const [orderItems] = await db.query(
-                `SELECT oi.*, oi.menu_name
-     FROM order_items oi
-     WHERE oi.order_id IN (?)`,
+                 FROM order_items oi
+                 WHERE oi.order_id IN (?)`,
                 [orderIds]
             );
             items = orderItems;
         }
 
-        // 3. ดึง choices
         const orderItemIds = items.map(i => i.id);
         let choiceMap = {};
         if (orderItemIds.length > 0) {
             const [choices] = await db.query(
                 `SELECT oic.order_item_id, oic.choice_id, oic.choice_label
-     FROM order_item_choices oic
-     WHERE oic.order_item_id IN (?)`,
+                 FROM order_item_choices oic
+                 WHERE oic.order_item_id IN (?)`,
                 [orderItemIds]
             );
             choiceMap = orderItemIds.reduce((acc, id) => {
@@ -321,13 +269,11 @@ export const getAllPendingOrders = async (req, res) => {
             }, {});
         }
 
-        // 4. map ใส่ choices
         const itemsWithChoices = items.map(item => ({
             ...item,
             choices: choiceMap[item.id] || []
         }));
 
-        // 5. สรุปแบบรวม order + items กลุ่มเดียวกัน
         const orderMap = {};
         for (const o of orders) {
             orderMap[o.id] = {
@@ -339,150 +285,9 @@ export const getAllPendingOrders = async (req, res) => {
             orderMap[item.order_id]?.items.push(item);
         }
 
-        // ส่งออก
         res.json(Object.values(orderMap));
     } catch (err) {
-        console.error('❌ โหลด pending orders ล้มเหลว:', err);
-        res.status(500).json({ error: 'โหลดออเดอร์ไม่สำเร็จ' });
-    }
-};
-
-export const getAllCompletedOrders = async (req, res) => {
-    try {
-        // 1. ดึง orders ที่ status pending
-        const [orders] = await db.query(
-            `SELECT o.id, o.order_number, o.table_id, o.table_name, o.area_name, o.status, o.total_price, o.created_at, o.round_number
-     FROM orders o
-     WHERE o.status = 'completed'
-     ORDER BY o.created_at DESC`
-        );
-
-        if (orders.length === 0) return res.json([]);
-
-        // 2. ดึง order_items + เมนู
-        const orderIds = orders.map(o => o.id);
-        let items = [];
-        if (orderIds.length > 0) {
-            const [orderItems] = await db.query(
-                `SELECT oi.*, oi.menu_name
-     FROM order_items oi
-     WHERE oi.order_id IN (?)`,
-                [orderIds]
-            );
-            items = orderItems;
-        }
-
-        // 3. ดึง choices
-        const orderItemIds = items.map(i => i.id);
-        let choiceMap = {};
-        if (orderItemIds.length > 0) {
-            const [choices] = await db.query(
-                `SELECT oic.order_item_id, oic.choice_id, oic.choice_label
-     FROM order_item_choices oic
-     WHERE oic.order_item_id IN (?)`,
-                [orderItemIds]
-            );
-            choiceMap = orderItemIds.reduce((acc, id) => {
-                acc[id] = choices.filter(c => c.order_item_id === id).map(c => ({
-                    id: c.choice_id,
-                    label: c.choice_label,
-                }));
-                return acc;
-            }, {});
-        }
-
-        // 4. map ใส่ choices
-        const itemsWithChoices = items.map(item => ({
-            ...item,
-            choices: choiceMap[item.id] || []
-        }));
-
-        // 5. สรุปแบบรวม order + items กลุ่มเดียวกัน
-        const orderMap = {};
-        for (const o of orders) {
-            orderMap[o.id] = {
-                ...o,
-                items: []
-            };
-        }
-        for (const item of itemsWithChoices) {
-            orderMap[item.order_id]?.items.push(item);
-        }
-
-        // ส่งออก
-        res.json(Object.values(orderMap));
-    } catch (err) {
-        console.error('❌ โหลด pending orders ล้มเหลว:', err);
-        res.status(500).json({ error: 'โหลดออเดอร์ไม่สำเร็จ' });
-    }
-};
-
-export const getAllCancelledOrders = async (req, res) => {
-    try {
-        // 1. ดึง orders ที่ status pending
-        const [orders] = await db.query(
-            `SELECT o.id, o.order_number, o.table_id, o.table_name, o.area_name, o.status, o.total_price, o.created_at, o.round_number
-     FROM orders o
-     WHERE o.status = 'cancelled'
-     ORDER BY o.created_at DESC`
-        );
-
-        if (orders.length === 0) return res.json([]);
-
-        // 2. ดึง order_items + เมนู
-        const orderIds = orders.map(o => o.id);
-        let items = [];
-        if (orderIds.length > 0) {
-            const [orderItems] = await db.query(
-                `SELECT oi.*, oi.menu_name
-     FROM order_items oi
-     WHERE oi.order_id IN (?)`,
-                [orderIds]
-            );
-            items = orderItems;
-        }
-
-        // 3. ดึง choices
-        const orderItemIds = items.map(i => i.id);
-        let choiceMap = {};
-        if (orderItemIds.length > 0) {
-            const [choices] = await db.query(
-                `SELECT oic.order_item_id, oic.choice_id, oic.choice_label
-     FROM order_item_choices oic
-     WHERE oic.order_item_id IN (?)`,
-                [orderItemIds]
-            );
-            choiceMap = orderItemIds.reduce((acc, id) => {
-                acc[id] = choices.filter(c => c.order_item_id === id).map(c => ({
-                    id: c.choice_id,
-                    label: c.choice_label,
-                }));
-                return acc;
-            }, {});
-        }
-
-        // 4. map ใส่ choices
-        const itemsWithChoices = items.map(item => ({
-            ...item,
-            choices: choiceMap[item.id] || []
-        }));
-
-        // 5. สรุปแบบรวม order + items กลุ่มเดียวกัน
-        const orderMap = {};
-        for (const o of orders) {
-            orderMap[o.id] = {
-                ...o,
-                items: []
-            };
-        }
-        for (const item of itemsWithChoices) {
-            orderMap[item.order_id]?.items.push(item);
-        }
-
-        // ส่งออก
-        res.json(Object.values(orderMap));
-    } catch (err) {
-        console.error('❌ โหลด pending orders ล้มเหลว:', err);
+        console.error('❌ โหลด orders ล้มเหลว:', err);
         res.status(500).json({ error: 'โหลดออเดอร์ไม่สำเร็จ' });
     }
 };
@@ -563,6 +368,11 @@ export const completeOrder = async (req, res) => {
                 }
             }
         }
+
+        await conn.query(
+            "UPDATE bill_headers SET total_price = (SELECT IFNULL(SUM(total_price),0) FROM bill_items WHERE bill_id = ?) WHERE id = ?",
+            [billId, billId]
+        );
 
         conn.release();
         res.json({ success: true });

@@ -15,10 +15,7 @@ function CancelContent() {
     const [loading, setLoading] = useState(true);
     const [orderDate, setOrderDate] = useState('');
     const [orderSearch, setOrderSearch] = useState('');
-
-    function getOrderDateStr(order) {
-        return order.order_number?.substring(3, 9);
-    }
+    const [orderStatus, setOrderStatus] = useState('cancelled');
 
     const todayStr = (() => {
         const d = new Date();
@@ -28,24 +25,18 @@ function CancelContent() {
         return `${day}${month}${year}`;
     })();
 
-    const filteredOrders = orders.filter(order => {
-        // filter วันที่ก่อน
-        if (orderDate.length === 6) {
-            if (getOrderDateStr(order) !== orderDate) return false;
-        } else if (getOrderDateStr(order) !== todayStr) {
-            return false;
-        }
-        // filter เฉพาะเลขออเดอร์ (เลขเท่านั้น)
-        if (orderSearch.length > 0) {
-            // ถ้าไม่เจอเลขนี้ใน order_number ให้ return false
-            return order.order_number.includes(orderSearch);
-        }
-        return true;
-    });
-
     const fetchOrders = React.useCallback(() => {
         setLoading(true);
-        axios.get(`${API_BASE}/api/order/cancelled`)
+        // ส่ง query param ไปตามที่ user กำลังเลือก
+        const params = [];
+        // เลือกวันอะไร ถ้าไม่เลือก ให้ default เป็นวันนี้
+        const dateQuery = orderDate.length === 6 ? orderDate : todayStr;
+        if (dateQuery) params.push(`date=${dateQuery}`);
+        if (orderSearch.length > 0) params.push(`search=${orderSearch}`);
+        if (orderStatus) params.push(`status=${orderStatus}`);
+        const url = `${API_BASE}/api/order?${params.join('&')}`;
+
+        axios.get(url)
             .then(res => {
                 setOrders(Array.isArray(res.data) ? res.data : []);
                 setLoading(false);
@@ -54,7 +45,7 @@ function CancelContent() {
                 setOrders([]);
                 setLoading(false);
             });
-    }, []);
+    }, [orderDate, orderSearch, todayStr]);
 
     useEffect(() => {
         fetchOrders();
@@ -66,7 +57,7 @@ function CancelContent() {
         };
     }, [fetchOrders]);
 
-    const sortedOrders = [...filteredOrders].sort((a, b) => {
+    const sortedOrders = [...orders].sort((a, b) => {
         return new Date(b.created_at) - new Date(a.created_at);
     });
 
