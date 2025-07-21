@@ -50,7 +50,47 @@ export async function getPendingBillIdByTableId(req, res) {
 // controllers/billsController.js
 export const getBills = async (req, res) => {
     try {
-        const { status, date, search } = req.query; // รับ status, date จาก query param
+        const { status, date, search, sum } = req.query;
+        if (sum === 'true') {
+            let sql = `
+        SELECT IFNULL(SUM(total_price),0) AS total
+        FROM bill_headers
+        WHERE status = 'completed'
+    `;
+            const params = [];
+            if (req.query.start_date && req.query.end_date) {
+                sql += ' AND DATE(close_at) BETWEEN ? AND ?';
+                params.push(req.query.start_date, req.query.end_date);
+            } else if (date && date.length === 6) {
+                sql += ' AND SUBSTRING(bill_name, 4, 6) = ?';
+                params.push(date);
+            } else {
+                sql += ' AND DATE(close_at) = CURDATE()';
+            }
+            const [rows] = await db.query(sql, params);
+            return res.json({ total: rows[0].total || 0 });
+        }
+
+        if (sum === 'count') {
+            let sql = `
+        SELECT COUNT(*) AS count
+        FROM bill_headers
+        WHERE status = 'completed'
+    `;
+            const params = [];
+            if (req.query.start_date && req.query.end_date) {
+                sql += ' AND DATE(close_at) BETWEEN ? AND ?';
+                params.push(req.query.start_date, req.query.end_date);
+            } else if (date && date.length === 6) {
+                sql += ' AND SUBSTRING(bill_name, 4, 6) = ?';
+                params.push(date);
+            } else {
+                sql += ' AND DATE(close_at) = CURDATE()';
+            }
+            const [rows] = await db.query(sql, params);
+            return res.json({ count: rows[0].count || 0 });
+        }
+
         let sql = `
             SELECT 
                 b.id,
@@ -84,6 +124,101 @@ export const getBills = async (req, res) => {
         res.json(rows);
     } catch (err) {
         console.error('❌ GET bills error:', err);
+        res.status(500).json({ error: 'Database error' });
+    }
+};
+
+export const getBillsChart = async (req, res) => {
+    try {
+        const { start_date, end_date, group_by = 'day' } = req.query;
+
+        let sql = '';
+        let params = [];
+
+        if (group_by === 'hour') {
+            sql = `
+        SELECT HOUR(close_at) AS label, IFNULL(SUM(total_price),0) AS value
+        FROM bill_headers
+        WHERE status = 'completed'
+        AND DATE(close_at) = ?
+        GROUP BY label
+        ORDER BY label
+    `;
+            params = [start_date];
+        }
+        else if (group_by === 'month') {
+            sql = `
+                SELECT DATE_FORMAT(close_at, '%Y-%m') AS label, IFNULL(SUM(total_price),0) AS value
+                FROM bill_headers
+                WHERE status = 'completed'
+                AND close_at BETWEEN ? AND ?
+                GROUP BY label
+                ORDER BY label
+            `;
+            params = [start_date, end_date];
+        }
+        else { // default: group by day
+            sql = `
+        SELECT DATE_FORMAT(close_at, '%Y-%m-%d') AS label, IFNULL(SUM(total_price),0) AS value
+        FROM bill_headers
+        WHERE status = 'completed'
+        AND DATE(close_at) BETWEEN ? AND ?
+        GROUP BY label
+        ORDER BY label
+    `;
+            params = [start_date, end_date];
+        }
+
+        const [rows] = await db.query(sql, params);
+        res.json(rows);
+    } catch (err) {
+        console.error('❌ GET bills chart error:', err);
+        res.status(500).json({ error: 'Database error' });
+    }
+};
+
+export const getBillsPieChart = async (req, res) => {
+    try {
+        const { start_date, end_date } = req.query;
+
+        let sql, params;
+
+        if (start_date === end_date) {
+            // วันเดียว
+            sql = `
+                SELECT 
+                    bi.menu_name AS label, 
+                    SUM(bi.total_price) AS value
+                FROM bill_items bi
+                JOIN bill_headers bh ON bi.bill_id = bh.id
+                WHERE bh.status = 'completed'
+                AND DATE(bh.close_at) = ?
+                GROUP BY bi.menu_id, bi.menu_name
+                ORDER BY value DESC
+            `;
+            params = [start_date];
+        } else {
+            // หลายวัน
+            const startDateTime = start_date + " 00:00:00";
+            const endDateTime = end_date + " 23:59:59";
+            sql = `
+                SELECT 
+                    bi.menu_name AS label, 
+                    SUM(bi.total_price) AS value
+                FROM bill_items bi
+                JOIN bill_headers bh ON bi.bill_id = bh.id
+                WHERE bh.status = 'completed'
+                AND bh.close_at BETWEEN ? AND ?
+                GROUP BY bi.menu_id, bi.menu_name
+                ORDER BY value DESC
+            `;
+            params = [startDateTime, endDateTime];
+        }
+
+        const [rows] = await db.query(sql, params);
+        res.json(rows);
+    } catch (err) {
+        console.error('❌ GET bills pie chart error:', err);
         res.status(500).json({ error: 'Database error' });
     }
 };
