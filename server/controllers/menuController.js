@@ -41,6 +41,17 @@ export const createMenu = async (req, res) => {
     }
 };
 
+export const getMenuStats = async (req, res) => {
+    try {
+        const [[{ total }]] = await db.query(
+            'SELECT COUNT(*) as total FROM menus'
+        );
+        res.json({ total });
+    } catch (err) {
+        res.status(500).json({ error: 'ไม่สามารถดึงข้อมูลเมนูได้' });
+    }
+};
+
 export const getMenuChoices = async (req, res) => {
     const menuId = req.params.id;
 

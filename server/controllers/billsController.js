@@ -222,3 +222,32 @@ export const getBillsPieChart = async (req, res) => {
         res.status(500).json({ error: 'Database error' });
     }
 };
+
+export const getTodayAndYesterdaySales = async (req, res) => {
+    try {
+        // ใช้ NOW() ของ MySQL (time zone ไทยอยู่แล้ว)
+        // - TODAY: วันที่วันนี้ 00:00:00 ถึง 23:59:59
+        // - YESTERDAY: วันที่เมื่อวาน 00:00:00 ถึง 23:59:59
+
+        // สรุปยอดขายวันนี้
+        const [todayRows] = await db.query(`
+            SELECT IFNULL(SUM(total_price),0) as today_total
+            FROM bill_headers
+            WHERE DATE(created_at) = CURDATE()
+        `);
+
+        // สรุปยอดขายเมื่อวาน
+        const [yesterdayRows] = await db.query(`
+            SELECT IFNULL(SUM(total_price),0) as yesterday_total
+            FROM bill_headers
+            WHERE DATE(created_at) = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+        `);
+
+        res.json({
+            today_total: todayRows[0].today_total,
+            yesterday_total: yesterdayRows[0].yesterday_total
+        });
+    } catch (err) {
+        res.status(500).json({ error: 'ไม่สามารถดึงยอดขายได้' });
+    }
+};

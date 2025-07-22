@@ -18,6 +18,23 @@ export const getTablesByArea = async (req, res) => {
     }
 };
 
+export const getTableStats = async (req, res) => {
+    try {
+        // นับโต๊ะทั้งหมด
+        const [[{ total }]] = await db.query(
+            'SELECT COUNT(*) as total FROM tables'
+        );
+        // นับโต๊ะว่าง (status = 0)
+        const [[{ available }]] = await db.query(
+            'SELECT COUNT(*) as available FROM tables WHERE status = 0'
+        );
+        res.json({ total, available });
+    } catch (err) {
+        res.status(500).json({ error: 'ไม่สามารถดึงข้อมูลสถิติโต๊ะได้' });
+    }
+};
+
+
 export const openTable = async (req, res) => {
     try {
         const { table_id, customer_count, user_id, username, user_name } = req.body;

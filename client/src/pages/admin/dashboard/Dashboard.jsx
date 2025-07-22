@@ -24,6 +24,50 @@ function Dashboard() {
         return localStorage.getItem('dashboard_activeComponent') || null;
     });
 
+    const [tableStats, setTableStats] = useState({ available: 0, total: 0 });
+
+    useEffect(() => {
+        fetch(`${API_BASE}/api/tables/stats`)
+            .then(res => res.json())
+            .then(data => setTableStats(data))
+            .catch(() => setTableStats({ available: 0, total: 0 }));
+    }, []);
+
+    const [menuStats, setMenuStats] = useState({ total: 0 });
+
+    useEffect(() => {
+        fetch(`${API_BASE}/api/menus/stats`)
+            .then(res => res.json())
+            .then(data => setMenuStats(data))
+            .catch(() => setMenuStats({ total: 0 }));
+    }, []);
+
+    const [todayTotal, setTodayTotal] = useState(0);
+    const [yesterdayTotal, setYesterdayTotal] = useState(0);
+    const [percent, setPercent] = useState(null);
+
+    useEffect(() => {
+        fetch(`${API_BASE}/api/bills/summary/today`)
+            .then(res => res.json())
+            .then(data => {
+                setTodayTotal(data.today_total || 0);
+                setYesterdayTotal(data.yesterday_total || 0);
+            });
+    }, []);
+
+    useEffect(() => {
+        if (yesterdayTotal > 0) {
+            setPercent(
+                ((todayTotal - yesterdayTotal) / yesterdayTotal * 100).toFixed(2)
+            );
+        } else {
+            setPercent(null);
+        }
+    }, [todayTotal, yesterdayTotal]);
+
+    const formatMoney = n =>
+        (+n).toLocaleString('en-US', { minimumFractionDigits: 2 }) + '฿';
+
     const isMainPage = activeComponent === null;
 
     useEffect(() => {
@@ -46,23 +90,29 @@ function Dashboard() {
                 <div className='box-con no-select'>
                     <Box
                         title="จัดการโต๊ะ"
-                        label1="6 โต๊ะว่าง"
-                        label2="12 โต๊ะ"
+                        label1={`${tableStats.available} โต๊ะว่าง`}
+                        label2={`${tableStats.total} โต๊ะ`}
                         icon="table"
                         onClick={() => handleBoxClick('tables')}
                         isActive={activeComponent === 'tables'}
                     />
                     <Box
-                        title="สต๊อกที่ใกล้หมด"
-                        label1="4 รายการ"
+                        title="จัดการสต๊อก"
+                        label1={`${menuStats.total} รายการ`}
                         icon="alert"
                         onClick={() => handleBoxClick('stock')}
                         isActive={activeComponent === 'stock'}
                     />
                     <Box
                         title="ยอดขายวันนี้"
-                        label1="ยอดรวม: ฿2,540"
-                        label2="↑ +12% จากเมื่อวาน"
+                        label1={`ยอดรวม: ${formatMoney(todayTotal)}`}
+                        label2={
+                            percent !== null
+                                ? (percent >= 0
+                                    ? `↑ +${percent}% จากเมื่อวาน`
+                                    : `↓ ${Math.abs(percent)}% จากเมื่อวาน`)
+                                : '-'
+                        }
                         icon="money"
                         onClick={() => handleBoxClick('sales')}
                         isActive={activeComponent === 'sales'}
