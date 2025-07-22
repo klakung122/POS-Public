@@ -5,6 +5,7 @@ import { RxDragHandleDots2 } from "react-icons/rx";
 import AddCatagory from './AddCatagory';
 import { ReactSortable } from 'react-sortablejs';
 import { alertSwal, confirmSwal } from '../../../utils/MySwal';
+import ModalWrapper from '../../../components/ModalWrapper';
 
 function CatagoryContent() {
     const [editingCategory, setEditingCategory] = useState(null);
@@ -63,21 +64,17 @@ function CatagoryContent() {
                 />
             </div>
 
-            {(isAdding || editingCategory) && (
-                <div className="popup-overlay">
-                    <div className="popup-content">
-                        <AddCatagory
-                            onBack={() => {
-                                setIsAdding(false);
-                                setEditingCategory(null);
-                                fetchCategories();
-                            }}
-                            editId={editingCategory?.id}
-                            defaultName={editingCategory?.name || ''}
-                        />
-                    </div>
-                </div>
-            )}
+            <ModalWrapper isOpen={isAdding || editingCategory} onClose={() => setIsAdding(false)}>
+                <AddCatagory
+                    onBack={() => {
+                        setIsAdding(false);
+                        setEditingCategory(null);
+                        fetchCategories();
+                    }}
+                    editId={editingCategory?.id}
+                    defaultName={editingCategory?.name || ''}
+                />
+            </ModalWrapper>
         </>
     );
 }

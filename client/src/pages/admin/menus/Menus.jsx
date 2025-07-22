@@ -8,6 +8,7 @@ import ChoiceContent from './ChoiceContent';
 import CatagoryContent from './CatagoryContent';
 import SearchSlide from '../../../components/functionslide/SearchSlide';
 import { FaPlus, FaTable, FaCaretUp, FaCaretDown, FaAngleRight } from "react-icons/fa";
+import ModalWrapper from '../../../components/ModalWrapper';
 
 function Menus() {
     const [activeComponent, setActiveComponent] = useState(() => {
@@ -94,13 +95,9 @@ function MainPage() {
                 <DropdownMenu refreshKey={refreshKey} onEdit={handleEdit} searchTerm={searchTerm} />
             </div>
 
-            {isAdding && (
-                <div className="popup-overlay">
-                    <div className="popup-content">
-                        <AddMenu onBack={handleBackFromForm} editData={editingMenu} />
-                    </div>
-                </div>
-            )}
+            <ModalWrapper isOpen={isAdding} onClose={handleBackFromForm}>
+                <AddMenu onBack={handleBackFromForm} editData={editingMenu} />
+            </ModalWrapper>
         </>
     )
 }

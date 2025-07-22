@@ -9,6 +9,7 @@ import { socket } from '../../../socket.js';
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { AiOutlineFullscreen } from "react-icons/ai";
 import { FaEye } from "react-icons/fa";
+import ModalWrapper from '../../../components/ModalWrapper';
 
 function CancelContent() {
     const [orders, setOrders] = useState([]);
@@ -109,10 +110,15 @@ function CancelContent() {
                 )}
             </div>
 
-            <PopupOrder
-                order={popupOrder}
+            <ModalWrapper
+                isOpen={popupOrder !== null}
                 onClose={() => setPopupOrder(null)}
-            />
+            >
+                <PopupOrder
+                    order={popupOrder}
+                    onClose={() => setPopupOrder(null)}
+                />
+            </ModalWrapper>
         </>
     )
 }

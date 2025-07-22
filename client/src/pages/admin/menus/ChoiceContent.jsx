@@ -5,6 +5,7 @@ import SearchSlide from '../../../components/functionslide/SearchSlide';
 import { FaPlus, FaPen, FaTrash } from 'react-icons/fa'
 import { FaCaretUp, FaCaretDown, FaAngleRight } from "react-icons/fa";
 import { alertSwal, confirmSwal } from '../../../utils/MySwal';
+import ModalWrapper from '../../../components/ModalWrapper';
 
 function ChoiceContent() {
     const [isAdding, setIsAdding] = useState(false);
@@ -45,16 +46,12 @@ function ChoiceContent() {
                 />
             </div>
 
-            {isAdding && (
-                <div className="popup-overlay">
-                    <div className="popup-content">
-                        <AddChoice
-                            onBack={handleBack}
-                            editData={editChoiceGroup}
-                        />
-                    </div>
-                </div>
-            )}
+            <ModalWrapper isOpen={isAdding} onClose={handleBack}>
+                <AddChoice
+                    onBack={handleBack}
+                    editData={editChoiceGroup}
+                />
+            </ModalWrapper>
         </>
     )
 }

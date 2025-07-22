@@ -2,6 +2,7 @@ const API_BASE = import.meta.env.VITE_API_BASE;
 import React, { useState, useCallback, useMemo, useEffect } from 'react'
 import { FaAngleLeft, FaAngleRight, FaTrash } from "react-icons/fa";
 import { alertSwal, confirmSwal } from '../../../utils/MySwal';
+import ModalWrapper from '../../../components/ModalWrapper';
 
 function AddMenu({ onBack, editData }) {
     const [showPopupCatagory, setShowPopupCatagory] = useState(false);
@@ -211,29 +212,25 @@ function AddMenu({ onBack, editData }) {
                     <FaAngleRight />
                 </button>
 
-                {showPopupCatagory && (
-                    <div className="popup-overlay">
-                        <div className="popup-content">
-                            <div className="popup-catagory">
-                                <span className='sub-head'>เลือกหมวดหมู่</span>
-                                {categories.map((cat) => (
-                                    <label key={cat.id}>
-                                        <input
-                                            type="radio"
-                                            name="category"
-                                            value={cat.id}
-                                            checked={selectedCategory === cat.id}
-                                            onChange={() => setSelectedCategory(cat.id)}
-                                        />
-                                        {cat.name}
-                                    </label>
-                                ))}
-                                <button className='btn-el' onClick={() => setShowPopupCatagory(false)}>ตกลง</button>
-                            </div>
-                        </div>
+                <ModalWrapper isOpen={showPopupCatagory}>
+                    <div className="popup-catagory">
+                        <span className='sub-head'>เลือกหมวดหมู่</span>
+                        {categories.map((cat) => (
+                            <label key={cat.id} className='radio-row no-select'>
+                                <input
+                                    type="radio"
+                                    name="category"
+                                    className='radio-input'
+                                    value={cat.id}
+                                    checked={selectedCategory === cat.id}
+                                    onChange={() => setSelectedCategory(cat.id)}
+                                />
+                                {cat.name}
+                            </label>
+                        ))}
+                        <button className='btn-el' onClick={() => setShowPopupCatagory(false)}>ตกลง</button>
                     </div>
-                )
-                }
+                </ModalWrapper>
 
                 <label>ราคา</label>
                 <input
@@ -258,21 +255,17 @@ function AddMenu({ onBack, editData }) {
                         </li>
                     ))}
                 </ul>
-                {showPopupChoice && (
-                    <div className="popup-overlay">
-                        <div className="popup-content">
-                            <div className="popup-catagory">
-                                <span className='sub-head'>เลือกตัวเลือก</span>
-                                <OptionGroup
-                                    groups={choiceGroups}
-                                    onChange={handleChoiceGroupChange}
-                                />
-                                <button className='btn-el' onClick={() => setShowPopupChoice(false)}>ตกลง</button>
-                            </div>
-                        </div>
+
+                <ModalWrapper isOpen={showPopupChoice}>
+                    <div className="popup-catagory">
+                        <span className='sub-head'>เลือกตัวเลือก</span>
+                        <OptionGroup
+                            groups={choiceGroups}
+                            onChange={handleChoiceGroupChange}
+                        />
+                        <button className='btn-el' onClick={() => setShowPopupChoice(false)}>ตกลง</button>
                     </div>
-                )
-                }
+                </ModalWrapper>
 
                 <label>รูปเมนูอาหาร</label>
                 <input type="file" className='btn-input' accept="image/*" onChange={(e) => setSelectedFile(e.target.files[0])} />

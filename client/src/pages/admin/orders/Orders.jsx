@@ -16,6 +16,7 @@ import { BsThreeDotsVertical } from "react-icons/bs";
 import { AiOutlineFullscreen } from "react-icons/ai";
 import { FaEye } from "react-icons/fa";
 import { alertSwal, confirmSwal } from '../../../utils/MySwal';
+import ModalWrapper from '../../../components/ModalWrapper';
 
 function Orders() {
     const [activeComponent, setActiveComponent] = useState(() => {
@@ -227,12 +228,17 @@ function MainPage() {
                 )}
             </div>
 
-            <PopupOrder
-                order={popupOrder}
+            <ModalWrapper
+                isOpen={popupOrder !== null}
                 onClose={() => setPopupOrder(null)}
-                onCancel={handleCancelOrder}
-                onComplete={handleCompleteOrder}
-            />
+            >
+                <PopupOrder
+                    order={popupOrder}
+                    onClose={() => setPopupOrder(null)}
+                    onCancel={handleCancelOrder}
+                    onComplete={handleCompleteOrder}
+                />
+            </ModalWrapper>
         </>
     );
 }

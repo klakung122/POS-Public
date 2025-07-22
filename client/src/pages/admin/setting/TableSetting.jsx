@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react'
 import { FaTrash, FaPen, FaPlus } from 'react-icons/fa';
 import AddTable from './AddTable';
 import { alertSwal, confirmSwal } from '../../../utils/MySwal';
+import ModalWrapper from '../../../components/ModalWrapper';
 
 function TableSetting() {
     const [isAdding, setIsAdding] = useState(false);
@@ -123,16 +124,12 @@ function TableSetting() {
                 )}
             </div>
 
-            {(isAdding || editingArea) && (
-                <div className="popup-overlay">
-                    <div className="popup-content">
-                        <AddTable
-                            onBack={handleBack}
-                            area={editingArea}
-                        />
-                    </div>
-                </div>
-            )}
+            <ModalWrapper isOpen={isAdding || editingArea}>
+                <AddTable
+                    onBack={handleBack}
+                    area={editingArea}
+                />
+            </ModalWrapper>
 
         </>
     )
