@@ -7,6 +7,8 @@ import { QRCodeCanvas } from 'qrcode.react';
 import { FaUser, FaRegClock } from "react-icons/fa";
 import { CgArrowsExchangeAlt } from "react-icons/cg";
 import { alertSwal, confirmSwal } from '../../../utils/MySwal';
+import ModalWrapper from '../../../components/ModalWrapper';
+import PopupTables from './PopupTables';
 
 function TablesContent() {
     const [selectedAreaId, setSelectedAreaId] = useState(null);
@@ -47,8 +49,8 @@ function Tables({ areaId, areaName }) {
     const [tables, setTables] = useState([]);
     const [selectedTable, setSelectedTable] = useState(null);
     const [pin, setPin] = useState('');
-    const [showQR, setShowQR] = useState(false);
     const [qrUrl, setQrUrl] = useState('');
+    const [popupmove, setpopupmove] = useState(false);
 
     useEffect(() => {
         if (!areaId) return;
@@ -89,7 +91,6 @@ function Tables({ areaId, areaName }) {
             localStorage.setItem(`qrUrl_table_${selectedTable.id}`, result.order_url);
             localStorage.setItem(`showQR_table_${selectedTable.id}`, 'true');
             setQrUrl(result.order_url);
-            setShowQR(true);
 
             const updated = await fetch(`${API_BASE}/api/tables?area_id=${areaId}`).then(res => res.json());
             setTables(updated);
@@ -106,18 +107,27 @@ function Tables({ areaId, areaName }) {
     useEffect(() => {
         if (!selectedTable) {
             setQrUrl('');
-            setShowQR(false);
             return;
         }
+
+        // ดึงค่าจาก localStorage
         const savedUrl = localStorage.getItem(`qrUrl_table_${selectedTable.id}`);
         const savedShow = localStorage.getItem(`showQR_table_${selectedTable.id}`) === 'true';
 
         if (savedUrl && savedShow) {
             setQrUrl(savedUrl);
-            setShowQR(true);
         } else {
-            setQrUrl('');
-            setShowQR(false);
+            // ดึง order_token ใหม่จาก API
+            fetch(`${API_BASE}/api/tables/${selectedTable.id}/order_token`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.order_url) {
+                        setQrUrl(data.order_url);
+                        // cache ไว้
+                        localStorage.setItem(`qrUrl_table_${selectedTable.id}`, data.order_url);
+                        localStorage.setItem(`showQR_table_${selectedTable.id}`, 'true');
+                    }
+                });
         }
     }, [selectedTable]);
 
@@ -164,7 +174,6 @@ function Tables({ areaId, areaName }) {
 
             localStorage.removeItem(`qrUrl_table_${selectedTable.id}`);
             localStorage.removeItem(`showQR_table_${selectedTable.id}`);
-            setShowQR(false);
             setQrUrl('');
             setSelectedTable(null);
 
@@ -237,7 +246,7 @@ function Tables({ areaId, areaName }) {
                             <span className='count-people'>จำนวนลูกค้า <FaUser /></span>
                             <Keypad value={pin} onChange={setPin} />
                             <input type="hidden" name="pin" value={pin} />
-                            <button className='keypad-btn' type="submit">พิมพ์ QR Code</button>
+                            <button className='keypad-btn' type="submit">เปิดโต๊ะ</button>
                         </form>
                     </>
                 ) : selectedTable.status === 1 ? (
@@ -251,7 +260,7 @@ function Tables({ areaId, areaName }) {
                         </div>
                         <div className='line' />
                         <div className="btn-con">
-                            <button className='btn-move'><CgArrowsExchangeAlt /><span>ย้ายโต๊ะ</span></button>
+                            <button className='btn-move' onClick={() => { setpopupmove(true) }}><CgArrowsExchangeAlt /><span>ย้ายโต๊ะ</span></button>
                             <button className='btn-bill' onClick={handlePrintBill}>พิมพ์ใบแจ้งหนี้</button>
                         </div>
                         <div className="btn-con">
@@ -265,20 +274,47 @@ function Tables({ areaId, areaName }) {
                                     }
                                 }}
                             >
-                                เปิดลิงค์สั่งอาหาร
+                                เปิดลิงค์
+                            </button>
+                            <button
+                                className="btn-bill"
+                                onClick={() => {
+                                    // สมมุติใช้ order_token ซ่อนไว้ใน url
+                                    const token = qrUrl.split('/').pop(); // ได้ order_token จาก url
+                                    window.open(`/print-qr/${token}`, '_blank');
+                                }}
+                            >
+                                พิมพ์คิวอาร์โค้ด
                             </button>
                         </div>
-                        <button className='btn-el' onClick={handleCloseTable}>ชำระเงิน</button>
 
-                        {showQR && (
-                            <div className="qr-container">
-                                <QRCodeCanvas value={qrUrl} size={256} />
-                            </div>
-                        )}
+                        <button className='btn-el' onClick={handleCloseTable}>ชำระเงิน</button>
                     </>
                 ) : null}
 
             </div>
+
+            <ModalWrapper isOpen={popupmove} onClose={() => { setpopupmove(false) }}>
+                <PopupTables
+                    selectedTableId={selectedTable?.id}
+                    onBack={() => setpopupmove(false)}
+                    onSuccess={async (targetTableCode) => {
+                        // 1. remove cache โต๊ะเดิม
+                        localStorage.removeItem(`qrUrl_table_${selectedTable.id}`);
+                        localStorage.removeItem(`showQR_table_${selectedTable.id}`);
+                        setQrUrl('');
+
+                        // 2. โหลดโต๊ะใหม่ทั้งหมด
+                        const updatedTables = await fetch(`${API_BASE}/api/tables?area_id=${areaId}`).then(res => res.json());
+                        setTables(updatedTables);
+
+                        // 3. setSelectedTable โต๊ะปลายทาง (ค้นหาจาก table_name หรือ id ที่รับมา)
+                        const target = updatedTables.find(t => t.table_name === targetTableCode);
+                        if (target) setSelectedTable(target);
+                        // ถ้าต้องการเคลียร์ให้ user เลือกโต๊ะเอง setSelectedTable(null);
+                    }}
+                />
+            </ModalWrapper>
         </div>
     );
 }

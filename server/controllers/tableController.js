@@ -179,3 +179,75 @@ export const getTableByToken = async (req, res) => {
         res.status(500).json({ error: 'ไม่สามารถโหลดข้อมูลโต๊ะได้' });
     }
 };
+
+export const moveTable = async (req, res) => {
+    const { from_table_id, to_table_code } = req.body;
+
+    try {
+        // 1. ดึงข้อมูลโต๊ะปลายทาง + area_name
+        const [targetRows] = await db.query(
+            'SELECT t.*, a.name as area_name FROM tables t LEFT JOIN areas a ON t.area_id = a.id WHERE t.table_name = ? LIMIT 1',
+            [to_table_code]
+        );
+        const target = targetRows[0];
+        if (!target) return res.status(404).json({ error: 'ไม่พบโต๊ะปลายทาง' });
+        if (target.status !== 0) return res.status(400).json({ error: 'โต๊ะปลายทางไม่ว่าง' });
+
+        // 2. ดึงข้อมูลโต๊ะต้นทาง + area_name
+        const [fromRows] = await db.query(
+            'SELECT t.*, a.name as area_name FROM tables t LEFT JOIN areas a ON t.area_id = a.id WHERE t.id = ?',
+            [from_table_id]
+        );
+        const from = fromRows[0];
+        if (!from) return res.status(404).json({ error: 'ไม่พบโต๊ะต้นทาง' });
+
+        // 3. ย้าย orders ใน current_round ไปโต๊ะใหม่
+        await db.query(
+            `UPDATE orders 
+                SET table_id = ?, table_name = ?, area_name = ?
+              WHERE table_id = ? AND round_number = ?`,
+            [target.id, target.table_name, target.area_name, from.id, from.current_round]
+        );
+
+        // 4. ย้าย bill_headers (เฉพาะบิลค้าง) ไปโต๊ะใหม่
+        await db.query(
+            `UPDATE bill_headers
+                SET table_id = ?, table_name = ?, area_name = ?
+              WHERE table_id = ? AND status = 'pending'`,
+            [target.id, target.table_name, target.area_name, from.id]
+        );
+
+        // 5. อัปเดตโต๊ะปลายทาง → ใช้ current_round, opened_at, customer_count, order_token ของโต๊ะเดิม
+        await db.query(
+            `UPDATE tables
+                SET status = 1, customer_count = ?, opened_at = ?, current_round = ?, order_token = ?
+              WHERE id = ?`,
+            [from.customer_count, from.opened_at, from.current_round, from.order_token, target.id]
+        );
+
+        // 6. รีเซ็ตโต๊ะเดิม
+        await db.query(
+            `UPDATE tables
+                SET status = 0, customer_count = 0, opened_at = NULL, current_round = NULL, order_token = NULL
+              WHERE id = ?`,
+            [from.id]
+        );
+
+        res.json({ success: true, target_table_id: target.id, target_table_name: target.table_name });
+    } catch (err) {
+        console.error('Move table error:', err);
+        res.status(500).json({ error: 'เกิดข้อผิดพลาดภายในเซิร์ฟเวอร์' });
+    }
+};
+
+export const getOrderToken = async (req, res) => {
+    const { id } = req.params;
+    const [rows] = await db.query('SELECT order_token FROM tables WHERE id = ?', [id]);
+    if (rows.length > 0 && rows[0].order_token) {
+        res.json({
+            order_url: `http://localhost:5173/order/${rows[0].order_token}`
+        });
+    } else {
+        res.status(404).json({ message: 'ไม่พบ order_token ของโต๊ะนี้' });
+    }
+};

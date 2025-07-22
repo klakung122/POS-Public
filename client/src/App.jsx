@@ -12,7 +12,8 @@ import Index_cus from './pages/customer/Index_cus';
 import Cart_cus from './pages/customer/Cart_cus';
 import Indexlayout from './pages/customer/Indexlayout';
 import Order_cus from './pages/customer/Order_cus';
-import BillPrint from './components/billprint/BillPrint';
+import BillPrint from './components/print/BillPrint';
+import QrPrint from './components/print/QrPrint';
 import './styles/App.css'
 
 function AppWrapper() {
@@ -38,6 +39,7 @@ function AppWrapper() {
         <Route path='history' element={<Order_cus />} />
       </Route>
       <Route path="/print-bill/:bill_id" element={<BillPrint />} />
+      <Route path="/print-qr/:order_token" element={<QrPrint />} />
 
     </Routes>
   );
