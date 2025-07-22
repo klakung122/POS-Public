@@ -5,6 +5,7 @@ import axios from 'axios';
 import { IoNewspaper } from "react-icons/io5";
 import { FaConciergeBell, FaPlus, FaMinus, FaAngleLeft } from "react-icons/fa";
 import { useParams, useNavigate } from 'react-router-dom';
+import { alertSwal, confirmSwal } from '../../utils/MySwal';
 
 function groupCartItems(cartItems) {
     // key: menu_id + sorted choice id, value: item
@@ -90,11 +91,12 @@ function Cart_cus() {
             const res = await axios.post(`${API_BASE}/api/order/create`, {
                 table_id: table.id,
             });
+
             // ถ้าสำเร็จ แนะนำให้ refresh cart หรือ redirect ไปหน้าประวัติ/รออาหาร
             setCartItems([]);
-            alert('สั่งอาหารเรียบร้อย!');
+            await alertSwal('สั่งอาหารเรียบร้อย!', '', 'success');
         } catch (err) {
-            alert('สั่งอาหารไม่สำเร็จ');
+            await alertSwal('สั่งอาหารไม่สำเร็จ', '', 'error');
             console.error('order error:', err);
         }
     };

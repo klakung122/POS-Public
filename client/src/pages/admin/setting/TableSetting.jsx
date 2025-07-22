@@ -3,6 +3,7 @@ import '../../../styles/admin/Setting.css'
 import React, { useState, useEffect } from 'react'
 import { FaTrash, FaPen, FaPlus } from 'react-icons/fa';
 import AddTable from './AddTable';
+import { alertSwal, confirmSwal } from '../../../utils/MySwal';
 
 function TableSetting() {
     const [isAdding, setIsAdding] = useState(false);
@@ -25,7 +26,7 @@ function TableSetting() {
                 setAreas(data);
             } catch (err) {
                 console.error(err);
-                alert('โหลดข้อมูลพื้นที่ไม่สำเร็จ');
+                await alertSwal('โหลดข้อมูลพื้นที่ไม่สำเร็จ', '', 'error');
             } finally {
                 setIsLoading(false);
             }
@@ -35,22 +36,30 @@ function TableSetting() {
     }, [refreshKey]);
 
     const handleDelete = async (id) => {
-        if (!confirm('ยืนยันลบพื้นที่นี้?')) return;
+        const result = await confirmSwal({
+            title: 'ลบพื้นที่?',
+            text: 'ยืนยันลบพื้นที่นี้?',
+            icon: 'warning',
+            confirmText: 'ลบเลย',
+            cancelText: 'ยกเลิก',
+        });
+
+        if (!result.isConfirmed) return;
 
         try {
             const res = await fetch(`${API_BASE}/api/areas/${id}`, {
-                method: 'DELETE'
+                method: 'DELETE',
             });
 
             if (res.ok) {
                 setAreas(prev => prev.filter(a => a.id !== id));
-                alert('ลบสำเร็จ');
+                await alertSwal('ลบสำเร็จ', '', 'success');
             } else {
-                alert('ลบไม่สำเร็จ');
+                await alertSwal('ลบไม่สำเร็จ', '', 'error');
             }
         } catch (err) {
             console.error(err);
-            alert('เกิดข้อผิดพลาด');
+            await alertSwal('เกิดข้อผิดพลาด', '', 'error');
         }
     };
 

@@ -8,6 +8,7 @@ import SearchSlide from '../../../components/functionslide/SearchSlide';
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { AiOutlineFullscreen } from "react-icons/ai";
 import { FaEye } from "react-icons/fa";
+import { alertSwal, confirmSwal } from '../../../utils/MySwal';
 
 function DoingContent() {
     const [orders, setOrders] = useState([]);
@@ -84,20 +85,29 @@ function DoingContent() {
         try {
             await axios.post(`${API_BASE}/api/order/complete`, { order_id });
             setPopupOrder(null);
-            fetchOrders();      // <<<< reload ทันที
+            fetchOrders(); // <<<< reload ทันที
         } catch (err) {
-            alert('เปลี่ยนสถานะไม่สำเร็จ');
+            await alertSwal('เปลี่ยนสถานะไม่สำเร็จ', '', 'error');
         }
-    }
+    };
 
     const handleCancelOrder = async (order_id) => {
-        if (!window.confirm('คุณต้องการยกเลิกออเดอร์นี้ใช่หรือไม่?')) return;
+        const result = await confirmSwal({
+            title: 'ยกเลิกออเดอร์?',
+            text: 'คุณต้องการยกเลิกออเดอร์นี้ใช่หรือไม่?',
+            icon: 'warning',
+            confirmText: 'ยกเลิกออเดอร์',
+            cancelText: 'ไม่ยกเลิก',
+        });
+
+        if (!result.isConfirmed) return;
+
         try {
             await axios.post(`${API_BASE}/api/order/cancel`, { order_id });
             setPopupOrder(null);
-            fetchOrders();      // <<<< reload ทันที
+            fetchOrders(); // <<<< reload ทันที
         } catch (err) {
-            alert('ยกเลิกออเดอร์ไม่สำเร็จ');
+            await alertSwal('ยกเลิกออเดอร์ไม่สำเร็จ', '', 'error');
         }
     };
 

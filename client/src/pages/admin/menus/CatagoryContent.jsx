@@ -4,6 +4,7 @@ import { FaPlus, FaPen, FaTrash } from 'react-icons/fa'
 import { RxDragHandleDots2 } from "react-icons/rx";
 import AddCatagory from './AddCatagory';
 import { ReactSortable } from 'react-sortablejs';
+import { alertSwal, confirmSwal } from '../../../utils/MySwal';
 
 function CatagoryContent() {
     const [editingCategory, setEditingCategory] = useState(null);
@@ -21,7 +22,8 @@ function CatagoryContent() {
     }, []);
 
     const handleSaveOrder = async () => {
-        const orderedIds = categories.map(cat => cat.id); // ✅ ใช้ลำดับใหม่ตรง ๆ
+        const orderedIds = categories.map(cat => cat.id);
+
         try {
             await fetch(`${API_BASE}/api/categories/sort`, {
                 method: 'PUT',
@@ -30,10 +32,13 @@ function CatagoryContent() {
                 },
                 body: JSON.stringify({ order: orderedIds }),
             });
-            alert('บันทึกลำดับแล้ว');
+
+            await alertSwal('บันทึกลำดับแล้ว', '', 'success');
             fetchCategories(); // รีโหลดใหม่จาก DB
         } catch (err) {
             console.error('❌ Sort save error:', err);
+            // อยากใส่ alertSwal error ด้วยก็ได้:
+            // await alertSwal('เกิดข้อผิดพลาด', '', 'error');
         }
     };
 
@@ -98,21 +103,31 @@ function Catagory({ categories, setCategories, onDelete, onEdit }) {
     }, []);
 
     const handleDelete = async (id) => {
-        if (!window.confirm('ลบหมวดหมู่นี้?')) return;
+        const result = await confirmSwal({
+            title: 'ลบหมวดหมู่?',
+            text: 'คุณแน่ใจหรือไม่ว่าต้องการลบหมวดหมู่นี้?',
+            icon: 'warning',
+            confirmText: 'ลบเลย',
+            cancelText: 'ยกเลิก',
+        });
+
+        if (!result.isConfirmed) return;
 
         try {
-            const res = await fetch(`${API_BASE}/api/categories/${id}`, { method: 'DELETE' });
+            const res = await fetch(`${API_BASE}/api/categories/${id}`, {
+                method: 'DELETE',
+            });
 
             if (!res.ok) {
                 const data = await res.json();
-                alert(data.error || 'เกิดข้อผิดพลาด');
+                await alertSwal('เกิดข้อผิดพลาด', data.error || '', 'error');
                 return;
             }
 
             onDelete();
         } catch (err) {
             console.error('❌ ลบหมวดหมู่ล้มเหลว:', err);
-            alert('เชื่อมต่อกับเซิร์ฟเวอร์ไม่สำเร็จ');
+            await alertSwal('เชื่อมต่อกับเซิร์ฟเวอร์ไม่สำเร็จ', '', 'error');
         }
     };
 

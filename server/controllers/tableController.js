@@ -105,24 +105,37 @@ export const openTable = async (req, res) => {
 
 
 export const closeTable = async (req, res) => {
-    const { table_id } = req.body;
+    const { table_id, force } = req.body;
 
     try {
-        // 1. ดึง current_round ก่อน
         const [rows] = await db.query('SELECT current_round FROM tables WHERE id=?', [table_id]);
         const currentRound = rows[0]?.current_round;
 
-        // 2. ถ้ามี current_round, cancel orders รอบนั้นที่ยัง pending
-        if (currentRound) {
-            await db.query(
-                'UPDATE orders SET status="cancelled" WHERE table_id=? AND round_number=? AND status="pending"',
-                [table_id, currentRound]
-            );
+        if (!currentRound) {
+            return res.status(400).json({ error: 'ไม่พบรอบปัจจุบันของโต๊ะนี้' });
         }
+
+        // นับจำนวนออเดอร์ที่ยัง pending
+        const [pendingOrders] = await db.query(
+            'SELECT COUNT(*) as count FROM orders WHERE table_id=? AND round_number=? AND status="pending"',
+            [table_id, currentRound]
+        );
+
+        const pendingCount = pendingOrders[0].count;
+
+        // 🛑 ถ้ายังมี pending และไม่ได้สั่ง force หยุดก่อน
+        if (pendingCount > 0 && !force) {
+            return res.status(200).json({ hasPending: true, pendingCount });
+        }
+
+        // ✅ ถ้ามี force หรือไม่มี pending → cancel pending orders ได้เลย
+        await db.query(
+            'UPDATE orders SET status="cancelled" WHERE table_id=? AND round_number=? AND status="pending"',
+            [table_id, currentRound]
+        );
 
         const closeAt = dayjs().tz('Asia/Bangkok').format('YYYY-MM-DD HH:mm:ss');
 
-        // 3. อัปเดต bill_headers (status, close_at)
         await db.query(
             `UPDATE bill_headers
                 SET status = 'completed',
@@ -131,7 +144,6 @@ export const closeTable = async (req, res) => {
             [closeAt, table_id]
         );
 
-        // 4. เคลียร์ค่าในตารางโต๊ะ
         await db.query(
             `UPDATE tables 
                 SET status = 0, 
@@ -139,7 +151,7 @@ export const closeTable = async (req, res) => {
                     customer_count = 0, 
                     opened_at = NULL, 
                     order_token = NULL 
-                WHERE id = ?`,
+             WHERE id = ?`,
             [table_id]
         );
 

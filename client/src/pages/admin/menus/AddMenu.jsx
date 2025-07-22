@@ -1,6 +1,7 @@
 const API_BASE = import.meta.env.VITE_API_BASE;
 import React, { useState, useCallback, useMemo, useEffect } from 'react'
 import { FaAngleLeft, FaAngleRight, FaTrash } from "react-icons/fa";
+import { alertSwal, confirmSwal } from '../../../utils/MySwal';
 
 function AddMenu({ onBack, editData }) {
     const [showPopupCatagory, setShowPopupCatagory] = useState(false);
@@ -93,7 +94,7 @@ function AddMenu({ onBack, editData }) {
 
         if (errors.length > 0) {
             setErrorFields(errors);
-            alert('กรุณากรอกข้อมูลให้ครบถ้วน');
+            await alertSwal('กรุณากรอกข้อมูลให้ครบถ้วน', '', 'warning');
             return;
         }
 
@@ -104,15 +105,13 @@ function AddMenu({ onBack, editData }) {
         formData.append('category_id', selectedCategory);
         formData.append('choice_groups', JSON.stringify(selectedChoiceGroups));
 
-        // ถ้ามีไฟล์ใหม่ → แนบ
         if (selectedFile) {
             if (!selectedFile.type.startsWith('image/')) {
-                alert('กรุณาเลือกเฉพาะไฟล์รูปภาพเท่านั้น');
+                await alertSwal('กรุณาเลือกเฉพาะไฟล์รูปภาพเท่านั้น', '', 'warning');
                 return;
             }
             formData.append('image', selectedFile);
         } else if (existingImage) {
-            // ไม่มีไฟล์ใหม่ → ส่งชื่อรูปเดิม
             formData.append('existing_image', existingImage);
         }
 
@@ -132,19 +131,27 @@ function AddMenu({ onBack, editData }) {
 
             const result = await res.json();
             if (res.ok) {
-                alert(isEditing ? 'แก้ไขเมนูสำเร็จ!' : 'เพิ่มเมนูสำเร็จ!');
+                await alertSwal(isEditing ? 'แก้ไขเมนูสำเร็จ!' : 'เพิ่มเมนูสำเร็จ!', '', 'success');
                 onBack(); // ปิด popup
             } else {
-                alert(result.error || 'เกิดข้อผิดพลาด');
+                await alertSwal('เกิดข้อผิดพลาด', result.error || '', 'error');
             }
         } catch (err) {
             console.error('❌ Server error:', err);
-            alert('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้');
+            await alertSwal('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้', '', 'error');
         }
     };
 
     const handleDelete = async () => {
-        if (!window.confirm('คุณแน่ใจหรือไม่ว่าต้องการลบเมนูนี้?')) return;
+        const result = await confirmSwal({
+            title: 'ลบเมนู?',
+            text: 'คุณแน่ใจหรือไม่ว่าต้องการลบเมนูนี้?',
+            icon: 'warning',
+            confirmText: 'ลบเลย',
+            cancelText: 'ยกเลิก',
+        });
+
+        if (!result.isConfirmed) return;
 
         try {
             const res = await fetch(`${API_BASE}/api/menus/${editData.id}`, {
@@ -152,15 +159,15 @@ function AddMenu({ onBack, editData }) {
             });
 
             if (res.ok) {
-                alert('ลบเมนูสำเร็จ');
+                await alertSwal('สำเร็จ!', 'ลบเมนูเรียบร้อยแล้ว', 'success');
                 onBack(); // กลับหน้าหลัก
             } else {
                 const data = await res.json();
-                alert(data.error || 'เกิดข้อผิดพลาด');
+                await alertSwal('ผิดพลาด!', data.error || 'เกิดข้อผิดพลาด', 'error');
             }
         } catch (err) {
             console.error('❌ ลบเมนูล้มเหลว:', err);
-            alert('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+            await alertSwal('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์', '', 'error');
         }
     };
 

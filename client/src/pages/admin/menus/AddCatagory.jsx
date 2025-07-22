@@ -1,6 +1,7 @@
 const API_BASE = import.meta.env.VITE_API_BASE;
 import React, { useState } from 'react'
 import { FaAngleLeft } from "react-icons/fa";
+import { alertSwal, confirmSwal } from '../../../utils/MySwal';
 
 function AddCatagory({ onBack, editId = null, defaultName = '' }) {
     const [nameError, setNameError] = useState(false);
@@ -8,6 +9,7 @@ function AddCatagory({ onBack, editId = null, defaultName = '' }) {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+
         if (!name.trim()) {
             setNameError(true);
             return;
@@ -31,15 +33,19 @@ function AddCatagory({ onBack, editId = null, defaultName = '' }) {
             });
 
             if (res.ok) {
-                alert(editId ? 'แก้ไขสำเร็จ' : 'เพิ่มหมวดหมู่สำเร็จ');
+                await alertSwal(
+                    editId ? 'แก้ไขสำเร็จ' : 'เพิ่มหมวดหมู่สำเร็จ',
+                    '',
+                    'success'
+                );
                 setName('');
                 onBack(); // ปิด popup
             } else {
-                alert('เกิดข้อผิดพลาด');
+                await alertSwal('เกิดข้อผิดพลาด', '', 'error');
             }
         } catch (err) {
             console.error(err);
-            alert('การเชื่อมต่อผิดพลาด');
+            await alertSwal('การเชื่อมต่อผิดพลาด', '', 'error');
         }
     };
 

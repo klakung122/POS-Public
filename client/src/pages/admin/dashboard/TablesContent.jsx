@@ -6,6 +6,7 @@ import Box from '../../../components/box/Box';
 import { QRCodeCanvas } from 'qrcode.react';
 import { FaUser, FaRegClock } from "react-icons/fa";
 import { CgArrowsExchangeAlt } from "react-icons/cg";
+import { alertSwal, confirmSwal } from '../../../utils/MySwal';
 
 function TablesContent() {
     const [selectedAreaId, setSelectedAreaId] = useState(null);
@@ -65,7 +66,7 @@ function Tables({ areaId, areaName }) {
         const customerCount = parseInt(pin) || 0;
 
         if (!customerCount || customerCount < 1) {
-            alert('กรุณากรอกจำนวนลูกค้าที่โต๊ะ');
+            await alertSwal('กรุณากรอกจำนวนลูกค้าที่โต๊ะ', '', 'warning');
             return;
         }
 
@@ -85,13 +86,11 @@ function Tables({ areaId, areaName }) {
 
             const result = await res.json();
 
-            // เวลาเซ็ต
             localStorage.setItem(`qrUrl_table_${selectedTable.id}`, result.order_url);
             localStorage.setItem(`showQR_table_${selectedTable.id}`, 'true');
             setQrUrl(result.order_url);
             setShowQR(true);
 
-            // รีโหลดโต๊ะทั้งหมด
             const updated = await fetch(`${API_BASE}/api/tables?area_id=${areaId}`).then(res => res.json());
             setTables(updated);
             const updatedSelected = updated.find(t => t.id === selectedTable.id);
@@ -100,7 +99,7 @@ function Tables({ areaId, areaName }) {
             }
 
         } catch (err) {
-            alert('เปิดโต๊ะล้มเหลว');
+            await alertSwal('เปิดโต๊ะล้มเหลว', '', 'error');
         }
     };
 
@@ -125,22 +124,46 @@ function Tables({ areaId, areaName }) {
     const handleCloseTable = async () => {
         if (!selectedTable) return;
 
-        const confirmed = window.confirm(`ยืนยันการปิดโต๊ะ ${selectedTable.table_name} ?`);
-        if (!confirmed) return;
+        const firstConfirm = await confirmSwal({
+            title: `ปิดโต๊ะ ${selectedTable.table_name}?`,
+            text: 'คุณแน่ใจหรือไม่ว่าต้องการปิดโต๊ะนี้',
+            icon: 'warning',
+            confirmText: 'ปิดโต๊ะ',
+            cancelText: 'ยกเลิก',
+        });
 
-        // <<<< ดึง user จาก localStorage
-        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        if (!firstConfirm.isConfirmed) return;
 
         try {
-            await fetch(`${API_BASE}/api/tables/close`, {
+            const res = await fetch(`${API_BASE}/api/tables/close`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ table_id: selectedTable.id }),
             });
 
+            const data = await res.json();
+
+            if (data.hasPending) {
+                const confirmPending = await confirmSwal({
+                    title: `ยังมีออเดอร์ที่รออยู่ ${data.pendingCount} รายการ`,
+                    text: 'คุณต้องการปิดโต๊ะโดยยกเลิกรายการเหล่านี้หรือไม่?',
+                    icon: 'warning',
+                    confirmText: 'ยืนยันปิดโต๊ะ',
+                    cancelText: 'ยกเลิก',
+                });
+
+                if (!confirmPending.isConfirmed) return;
+
+                // เรียกซ้ำเพื่อปิดจริง
+                await fetch(`${API_BASE}/api/tables/close`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ table_id: selectedTable.id, force: true }),
+                });
+            }
+
             localStorage.removeItem(`qrUrl_table_${selectedTable.id}`);
             localStorage.removeItem(`showQR_table_${selectedTable.id}`);
-
             setShowQR(false);
             setQrUrl('');
             setSelectedTable(null);
@@ -149,7 +172,7 @@ function Tables({ areaId, areaName }) {
             setTables(updated);
 
         } catch (err) {
-            alert('เกิดข้อผิดพลาดในการปิดโต๊ะ');
+            await alertSwal('เกิดข้อผิดพลาดในการปิดโต๊ะ', '', 'error');
         }
     };
 
@@ -165,16 +188,18 @@ function Tables({ areaId, areaName }) {
 
     const handlePrintBill = async () => {
         if (!selectedTable) return;
+
         try {
             const res = await fetch(`${API_BASE}/api/bills/pending/${selectedTable.id}`);
             const data = await res.json();
+
             if (data.bill_id) {
                 window.open(`/print-bill/${data.bill_id}`, '_blank');
             } else {
-                alert('ไม่พบบิลที่ยังไม่ปิดของโต๊ะนี้');
+                await alertSwal('ไม่พบบิลที่ยังไม่ปิดของโต๊ะนี้', '', 'info');
             }
         } catch (err) {
-            alert('เกิดข้อผิดพลาด');
+            await alertSwal('เกิดข้อผิดพลาด', '', 'error');
         }
     };
 
@@ -230,13 +255,18 @@ function Tables({ areaId, areaName }) {
                             <button className='btn-bill' onClick={handlePrintBill}>พิมพ์ใบแจ้งหนี้</button>
                         </div>
                         <div className="btn-con">
-                            <button className='btn-bill' onClick={() => {
-                                if (qrUrl) {
-                                    window.open(qrUrl, '_blank');
-                                } else {
-                                    alert('ยังไม่มีลิงก์สำหรับสั่งอาหาร');
-                                }
-                            }}>เปิดลิงค์สั่งอาหาร</button>
+                            <button
+                                className='btn-bill'
+                                onClick={async () => {
+                                    if (qrUrl) {
+                                        window.open(qrUrl, '_blank');
+                                    } else {
+                                        await alertSwal('ยังไม่มีลิงก์สำหรับสั่งอาหาร', '', 'info');
+                                    }
+                                }}
+                            >
+                                เปิดลิงค์สั่งอาหาร
+                            </button>
                         </div>
                         <button className='btn-el' onClick={handleCloseTable}>ชำระเงิน</button>
 

@@ -4,6 +4,7 @@ import AddChoice from './AddChoice';
 import SearchSlide from '../../../components/functionslide/SearchSlide';
 import { FaPlus, FaPen, FaTrash } from 'react-icons/fa'
 import { FaCaretUp, FaCaretDown, FaAngleRight } from "react-icons/fa";
+import { alertSwal, confirmSwal } from '../../../utils/MySwal';
 
 function ChoiceContent() {
     const [isAdding, setIsAdding] = useState(false);
@@ -108,7 +109,15 @@ function Choice({ choiceGroups, setChoiceGroups, onEditGroup, searchTerm, refres
     };
 
     const handleDeleteGroup = async (groupId) => {
-        if (!window.confirm('คุณแน่ใจหรือไม่ว่าต้องการลบกลุ่มนี้?')) return;
+        const result = await confirmSwal({
+            title: 'ลบกลุ่มตัวเลือก?',
+            text: 'คุณแน่ใจหรือไม่ว่าต้องการลบกลุ่มนี้?',
+            icon: 'warning',
+            confirmText: 'ลบเลย',
+            cancelText: 'ยกเลิก',
+        });
+
+        if (!result.isConfirmed) return;
 
         try {
             const res = await fetch(`${API_BASE}/api/choices/${groupId}`, {
@@ -120,6 +129,7 @@ function Choice({ choiceGroups, setChoiceGroups, onEditGroup, searchTerm, refres
             setChoiceGroups(prev => prev.filter(group => group.id !== groupId));
         } catch (err) {
             console.error('❌ ลบกลุ่มไม่สำเร็จ:', err);
+            await alertSwal('ลบไม่สำเร็จ', '', 'error');
         }
     };
 

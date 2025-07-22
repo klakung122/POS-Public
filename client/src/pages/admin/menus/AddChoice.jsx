@@ -2,6 +2,7 @@ const API_BASE = import.meta.env.VITE_API_BASE;
 import React, { useState, useEffect } from 'react'
 import { FaAngleLeft, FaMinus, FaPlus } from "react-icons/fa";
 import { IoClose } from "react-icons/io5";
+import { alertSwal, confirmSwal } from '../../../utils/MySwal';
 
 function AddChoice({ onBack, editData = null }) {
     const [groupName, setGroupName] = useState('');
@@ -64,7 +65,7 @@ function AddChoice({ onBack, editData = null }) {
         setChoiceErrors(errors);
 
         if (trimmedGroupName === '' || validChoices.length === 0) {
-            alert('กรุณากรอกข้อมูลให้ครบ');
+            await alertSwal('กรุณากรอกข้อมูลให้ครบ', '', 'warning');
             return;
         }
 
@@ -73,14 +74,12 @@ function AddChoice({ onBack, editData = null }) {
             isRequired,
             multipleChoice: choiceMode === 'multiple',
             maxChoices: choiceMode === 'multiple' ? maxChoices : 1,
-            choices: validChoices
-                .map(({ id, label, priceMode, extraPrice }) => ({
-                    id,
-                    label,
-                    priceMode,
-                    extraPrice
-                }))
-
+            choices: validChoices.map(({ id, label, priceMode, extraPrice }) => ({
+                id,
+                label,
+                priceMode,
+                extraPrice
+            }))
         };
 
         try {
@@ -97,14 +96,18 @@ function AddChoice({ onBack, editData = null }) {
             });
 
             if (res.ok) {
-                alert(editData ? 'แก้ไขกลุ่มตัวเลือกสำเร็จ' : 'เพิ่มกลุ่มตัวเลือกสำเร็จ');
+                await alertSwal(
+                    editData ? 'แก้ไขกลุ่มตัวเลือกสำเร็จ' : 'เพิ่มกลุ่มตัวเลือกสำเร็จ',
+                    '',
+                    'success'
+                );
                 onBack();
             } else {
-                alert('เกิดข้อผิดพลาด');
+                await alertSwal('เกิดข้อผิดพลาด', '', 'error');
             }
         } catch (err) {
             console.error('❌', err);
-            alert('เชื่อมต่อไม่ได้');
+            await alertSwal('เชื่อมต่อไม่ได้', '', 'error');
         }
     };
 

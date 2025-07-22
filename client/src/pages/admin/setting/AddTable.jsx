@@ -1,6 +1,7 @@
 const API_BASE = import.meta.env.VITE_API_BASE;
 import React, { useState, useEffect } from 'react'
 import { FaAngleLeft } from "react-icons/fa";
+import { alertSwal, confirmSwal } from '../../../utils/MySwal';
 
 function AddTable({ onBack, area }) {
     const isEdit = !!area;
@@ -17,7 +18,10 @@ function AddTable({ onBack, area }) {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        if (!areaName.trim()) return alert('กรุณากรอกชื่อพื้นที่');
+        if (!areaName.trim()) {
+            await alertSwal('กรุณากรอกชื่อพื้นที่', '', 'warning');
+            return;
+        }
 
         if (isEdit) {
             // ✅ UPDATE AREA NAME
@@ -25,46 +29,46 @@ function AddTable({ onBack, area }) {
                 const res = await fetch(`${API_BASE}/api/areas/${area.id}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name: areaName.trim() })
+                    body: JSON.stringify({ name: areaName.trim() }),
                 });
 
                 if (res.ok) {
-                    alert('อัปเดตสำเร็จ');
+                    await alertSwal('อัปเดตสำเร็จ', '', 'success');
                     onBack();
                 } else {
-                    alert('เกิดข้อผิดพลาด');
+                    await alertSwal('เกิดข้อผิดพลาด', '', 'error');
                 }
             } catch (err) {
                 console.error(err);
-                alert('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์');
+                await alertSwal('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์', '', 'error');
             }
         } else {
             // ✅ CREATE NEW AREA + TABLES
             const payload = {
                 areaName: areaName.trim(),
                 tableCount: parseInt(tableCount),
-                tablePrefix: tablePrefix.trim() || 'T'
+                tablePrefix: tablePrefix.trim() || 'T',
             };
 
             try {
                 const res = await fetch(`${API_BASE}/api/areas-with-tables`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
+                    body: JSON.stringify(payload),
                 });
 
                 if (res.ok) {
-                    alert('บันทึกสำเร็จ');
+                    await alertSwal('บันทึกสำเร็จ', '', 'success');
                     setAreaName('');
                     setTableCount('');
                     setTablePrefix('');
                     onBack();
                 } else {
-                    alert('เกิดข้อผิดพลาด');
+                    await alertSwal('เกิดข้อผิดพลาด', '', 'error');
                 }
             } catch (err) {
                 console.error(err);
-                alert('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์');
+                await alertSwal('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์', '', 'error');
             }
         }
     };
