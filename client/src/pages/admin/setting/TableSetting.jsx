@@ -124,7 +124,7 @@ function TableSetting() {
                 )}
             </div>
 
-            <ModalWrapper isOpen={isAdding || editingArea}>
+            <ModalWrapper isOpen={isAdding || editingArea} onClose={handleBack}>
                 <AddTable
                     onBack={handleBack}
                     area={editingArea}

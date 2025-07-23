@@ -17,24 +17,33 @@
     border-bottom: 1px solid #ddd;
 }
 
-.area-table th:first-child,
-.area-table td:first-child {
-    text-align: left;
-}
-
 .area-table td:first-child .btn-pen {
-    display: flex;
+    display: inline-flex;
     gap: 7px;
     font-weight: 550;
     align-items: center;
 }
 
-.area-table th:nth-child(2),
-.area-table td:nth-child(2) {
-    text-align: right;
+.area-table th,
+.area-table td {
+    text-align: center;
 }
 
-.area-table th:last-child,
-.area-table td:last-child {
-    text-align: center;
+/* Buffet */
+
+.nav-select {
+    display: flex;
+    gap: 30px;
+    padding: 10px;
+    background-color: #fff;
+    overflow-x: auto;
+}
+
+.add-menus {
+    display: flex;
+    flex-direction: column;
+}
+
+.add-menus .menu-con {
+    padding: 0;
 }

@@ -105,6 +105,7 @@
 }
 
 .line-hi {
+    height: 20px;
     border-radius: 50px;
     width: 2px;
     background: #9b9b9b;

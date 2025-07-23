@@ -1,8 +1,9 @@
-import '../../../styles/admin/Setting.css'
-import React, { useState, useEffect } from 'react'
-import Sidebar from '../../../components/sidebar/Sidebar'
-import Box from '../../../components/box/Box'
-import TableSetting from './TableSetting'
+import '../../../styles/admin/Setting.css';
+import React, { useState, useEffect } from 'react';
+import Sidebar from '../../../components/sidebar/Sidebar';
+import Box from '../../../components/box/Box';
+import TableSetting from './TableSetting';
+import Buffet from './Buffet';
 
 function Setting() {
     const [activeComponent, setActiveComponent] = useState(() => {
@@ -31,9 +32,17 @@ function Setting() {
                         onClick={() => handleBoxClick('tables')}
                         isActive={activeComponent === 'tables'}
                     />
+
+                    <Box
+                        className='box box-ms'
+                        title="บุฟเฟ่ต์"
+                        onClick={() => handleBoxClick('buffet')}
+                        isActive={activeComponent === 'buffet'}
+                    />
                 </div>
 
                 {activeComponent === 'tables' && <TableSetting />}
+                {activeComponent === 'buffet' && <Buffet />}
             </main>
         </>
     )
