@@ -10,6 +10,7 @@ import tableRoutes from './routes/tableRoutes.js';
 import cartRoutes from './routes/cartRoutes.js';
 import ordersRoutes from './routes/ordersRoutes.js';
 import billsRoutes from './routes/billsRoutes.js';
+import settingsRoutes from './routes/settingsRoutes.js';
 import path from 'path';
 import { Server } from 'socket.io';
 import http from 'http';
@@ -32,6 +33,8 @@ app.get('/', (req, res) => {
 });
 
 app.use('/api', authRoutes);
+
+app.use('/api/settings', settingsRoutes);
 
 app.use('/api/bills', billsRoutes);
 
