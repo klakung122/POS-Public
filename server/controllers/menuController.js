@@ -41,6 +41,17 @@ export const createMenu = async (req, res) => {
     }
 };
 
+export const getMenuBuffets = async (req, res) => {
+    const { id } = req.params;
+    const [rows] = await db.query(
+        `SELECT buffet_id, is_buffet_included 
+         FROM buffet_menu_items 
+         WHERE menu_id = ?`,
+        [id] // ใช้ id ที่ได้จาก url param จริง
+    );
+    res.json(rows);
+};
+
 export const getMenuStats = async (req, res) => {
     try {
         const [[{ total }]] = await db.query(

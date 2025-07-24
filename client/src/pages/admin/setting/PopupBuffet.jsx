@@ -122,6 +122,7 @@ function PopupMenu({ onBack, selectedMenus, setSelectedMenus }) {
     const [menus, setMenus] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const isSearch = searchTerm.trim() !== '';
+    const [pendingAddMenuId, setPendingAddMenuId] = useState(null);
 
     useEffect(() => {
         const fetchCategories = async () => {
@@ -256,9 +257,7 @@ function PopupMenu({ onBack, selectedMenus, setSelectedMenus }) {
                                     <div className="add-menu">
                                         <FaPlus
                                             className='plus'
-                                            onClick={() =>
-                                                setSelectedMenus([...selectedMenus, menu.id])
-                                            }
+                                            onClick={() => setPendingAddMenuId(menu.id)}
                                         />
                                     </div>
                                 </div>
@@ -267,6 +266,34 @@ function PopupMenu({ onBack, selectedMenus, setSelectedMenus }) {
                         ))
                 )}
             </div>
+
+            <ModalWrapper
+                isOpen={!!pendingAddMenuId}
+                onClose={() => setPendingAddMenuId(null)}
+            >
+                <div className="popup-confirm">
+                    <div
+                        className="onbff no-select"
+                        onClick={() => {
+                            addBuffetMenu(pendingAddMenuId, 1); // 1 = รวมในบุฟเฟ่ต์
+                            setPendingAddMenuId(null);
+                        }}
+                    >
+                        <span>เพิ่มในบุฟเฟ่ต์</span>
+                    </div>
+                    <div className="line-bff" />
+                    <div
+                        className="addonbff no-select"
+                        onClick={() => {
+                            addBuffetMenu(pendingAddMenuId, 0); // 0 = เมนูสั่งเพิ่ม
+                            setPendingAddMenuId(null);
+                        }}
+                    >
+                        <span>สั่งเพิ่มได้</span>
+                    </div>
+                </div>
+            </ModalWrapper>
+
 
             <button type="submit" className='btn-el' onClick={onBack}>บันทึก</button>
         </div>

@@ -1,5 +1,6 @@
 const API_BASE = import.meta.env.VITE_API_BASE;
-import React, { useState, useCallback, useMemo, useEffect } from 'react'
+import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import axios from 'axios';
 import { FaAngleLeft, FaAngleRight, FaTrash } from "react-icons/fa";
 import { alertSwal, confirmSwal } from '../../../utils/MySwal';
 import ModalWrapper from '../../../components/ModalWrapper';
@@ -9,6 +10,7 @@ function AddMenu({ onBack, editData }) {
     const [selectedCategory, setSelectedCategory] = useState('');
     const [categories, setCategories] = useState([]);
     const [showPopupChoice, setShowPopupChoice] = useState(false);
+    const [showPopupBuffet, setShowPopupBuffet] = useState(false);
     const [selectedChoiceGroups, setSelectedChoiceGroups] = useState([]);
     const [choiceGroups, setChoiceGroups] = useState([]);
     const [menuName, setMenuName] = useState('');
@@ -19,6 +21,47 @@ function AddMenu({ onBack, editData }) {
     const [errorFields, setErrorFields] = useState([]);
     const isEditing = !!editData;
     const [existingImage, setExistingImage] = useState(null);
+    const [enabled, setEnabled] = useState(false);
+    const [buffetOptions, setBuffetOptions] = useState([]);
+    const [buffetList, setBuffetList] = useState([]);
+    const handleBuffetToggle = async (buffetId) => {
+        setBuffetOptions(prev => {
+            const idx = prev.findIndex(b => b.buffet_id === buffetId);
+            if (idx > -1) {
+                // ถ้าติ๊กออก (เอาออกจาก state ทันที)
+                // **ลบใน backend**
+                axios.delete(`${API_BASE}/api/buffet-menu-items`)
+                    .catch(e => {
+                        // (optional) แนะนำให้ handle error หรือขึ้นแจ้งเตือนถ้าลบไม่สำเร็จ
+                        console.error("❌ ลบ buffet-menu-item ไม่สำเร็จ:", e);
+                    });
+                return prev.filter(b => b.buffet_id !== buffetId);
+            } else {
+                // ถ้าติ๊กเข้า (เพิ่มใน state เฉยๆ)
+                return [...prev, { buffet_id: buffetId, is_included: 1 }];
+            }
+        });
+    };
+
+    // สลับ is_included (ถ้าอยากให้ user เลือก "ไม่รวม" ได้ด้วย)
+    const handleBuffetIncludeChange = (buffetId, value) => {
+        setBuffetOptions(prev =>
+            prev.map(b =>
+                b.buffet_id === buffetId ? { ...b, is_included: value } : b
+            )
+        );
+    };
+
+    useEffect(() => {
+        axios.get(`${API_BASE}/api/buffets`)
+            .then(res => setBuffetList(res.data))
+            .catch(() => setBuffetList([]));
+    }, []);
+
+    useEffect(() => {
+        axios.get(`${API_BASE}/api/settings/buffet`)
+            .then(res => setEnabled(res.data.status === 1));
+    }, []);
 
     useEffect(() => {
         if (editData) {
@@ -26,16 +69,14 @@ function AddMenu({ onBack, editData }) {
             setDescription(editData.description);
             setPrice(editData.price);
             setSelectedCategory(editData.category_id);
-            setSelectedFile(null); // กรณียังไม่อัปโหลดใหม่
+            setSelectedFile(null);
 
             // โหลด choice group ที่เคยเลือกไว้
             const fetchLinkedChoices = async () => {
                 try {
-                    const res = await fetch(`${API_BASE}/api/menus/${editData.id}/choices`);
-                    const linked = await res.json();
+                    const res = await axios.get(`${API_BASE}/api/menus/${editData.id}/choices`);
+                    const linked = res.data;
 
-                    // ต้องให้กลุ่มที่ผูกไว้มีโครงสร้างเหมือนที่ <CreatableSelect> ใช้
-                    // เช่น [{ id: 2, label: "ความเผ็ด", items: ["น้อย", "กลาง"] }]
                     const formatted = linked.map(group => ({
                         id: group.id,
                         label: group.label,
@@ -49,23 +90,42 @@ function AddMenu({ onBack, editData }) {
             };
 
             fetchLinkedChoices();
+
+            const fetchLinkedBuffets = async () => {
+                try {
+                    const res = await axios.get(`${API_BASE}/api/menus/${editData.id}/buffets`);
+                    // map field ให้ตรงกับ UI
+                    setBuffetOptions(
+                        (res.data || []).map(b => ({
+                            buffet_id: b.buffet_id,
+                            is_included: b.is_buffet_included // ให้ field นี้ตรงกับที่ UI เช็ค
+                        }))
+                    );
+                } catch (err) {
+                    setBuffetOptions([]);
+                    console.error("❌ โหลด buffet ที่ผูกไว้ล้มเหลว:", err);
+                }
+            };
+
+            fetchLinkedBuffets();
+
+        } else {
+            setBuffetOptions([]);
         }
     }, [editData]);
 
     useEffect(() => {
-        fetch(`${API_BASE}/api/categories`)
-            .then(res => res.json())
-            .then(data => setCategories(data));
+        axios.get(`${API_BASE}/api/categories`)
+            .then(res => setCategories(res.data))
+            .catch(err => console.error('❌ โหลดหมวดหมู่ล้มเหลว:', err));
 
-        fetch(`${API_BASE}/api/choices`)
-            .then(res => res.json())
-            .then(data => {
-                const mapped = data.map(group => ({
+        axios.get(`${API_BASE}/api/choices`)
+            .then(res => {
+                const mapped = res.data.map(group => ({
                     id: group.id,
                     label: group.name,
                     items: group.choices.map(choice => choice.label)
                 }));
-
                 setChoiceGroups(mapped);
             })
             .catch(err => console.error('❌ โหลดกลุ่มตัวเลือกล้มเหลว:', err));
@@ -117,29 +177,40 @@ function AddMenu({ onBack, editData }) {
         }
 
         try {
-            let res;
+            let res, menuId;
             if (isEditing) {
-                res = await fetch(`${API_BASE}/api/menus/${editData.id}`, {
-                    method: 'PUT',
-                    body: formData,
+                res = await axios.put(`${API_BASE}/api/menus/${editData.id}`, formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' }
                 });
+                menuId = editData.id;  // กรณีแก้ไข ใช้ id เดิม
             } else {
-                res = await fetch(`${API_BASE}/api/menus`, {
-                    method: 'POST',
-                    body: formData,
+                res = await axios.post(`${API_BASE}/api/menus`, formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' }
+                });
+                menuId = res.data.id;  // ดึง id ใหม่จาก backend
+            }
+
+            // เช็คให้แน่ใจว่าได้ menuId จริงๆ
+            if (!menuId) throw new Error('ไม่พบรหัสเมนู');
+
+            const buffetItems = buffetOptions.map(buffet => ({
+                buffet_id: buffet.buffet_id,
+                menu_id: menuId,
+                is_buffet_included: buffet.is_included
+            }));
+
+            if (buffetItems.length > 0) {
+                await axios.post(`${API_BASE}/api/buffet-menu-items`, {
+                    items: buffetItems
                 });
             }
 
-            const result = await res.json();
-            if (res.ok) {
-                await alertSwal(isEditing ? 'แก้ไขเมนูสำเร็จ!' : 'เพิ่มเมนูสำเร็จ!', '', 'success');
-                onBack(); // ปิด popup
-            } else {
-                await alertSwal('เกิดข้อผิดพลาด', result.error || '', 'error');
-            }
+            await alertSwal(isEditing ? 'แก้ไขเมนูสำเร็จ!' : 'เพิ่มเมนูสำเร็จ!', '', 'success');
+            onBack(); // ปิด popup
         } catch (err) {
+            const errorMsg = err.response?.data?.error || err.message || 'เกิดข้อผิดพลาด';
+            await alertSwal('เกิดข้อผิดพลาด', errorMsg, 'error');
             console.error('❌ Server error:', err);
-            await alertSwal('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้', '', 'error');
         }
     };
 
@@ -155,20 +226,14 @@ function AddMenu({ onBack, editData }) {
         if (!result.isConfirmed) return;
 
         try {
-            const res = await fetch(`${API_BASE}/api/menus/${editData.id}`, {
-                method: 'DELETE',
-            });
+            await axios.delete(`${API_BASE}/api/menus/${editData.id}`);
 
-            if (res.ok) {
-                await alertSwal('สำเร็จ!', 'ลบเมนูเรียบร้อยแล้ว', 'success');
-                onBack(); // กลับหน้าหลัก
-            } else {
-                const data = await res.json();
-                await alertSwal('ผิดพลาด!', data.error || 'เกิดข้อผิดพลาด', 'error');
-            }
+            await alertSwal('สำเร็จ!', 'ลบเมนูเรียบร้อยแล้ว', 'success');
+            onBack();
         } catch (err) {
+            const errorMsg = err.response?.data?.error || err.message || 'เกิดข้อผิดพลาด';
+            await alertSwal('ผิดพลาด!', errorMsg, 'error');
             console.error('❌ ลบเมนูล้มเหลว:', err);
-            await alertSwal('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์', '', 'error');
         }
     };
 
@@ -261,7 +326,8 @@ function AddMenu({ onBack, editData }) {
                         <span className='sub-head'>เลือกตัวเลือก</span>
                         <OptionGroup
                             groups={choiceGroups}
-                            onChange={handleChoiceGroupChange}
+                            value={selectedChoiceGroups}  // ส่งค่าเดิม
+                            onChange={groups => setSelectedChoiceGroups(groups)}  // setState ปกติ
                         />
                         <button className='btn-el' onClick={() => setShowPopupChoice(false)}>ตกลง</button>
                     </div>
@@ -269,6 +335,64 @@ function AddMenu({ onBack, editData }) {
 
                 <label>รูปเมนูอาหาร</label>
                 <input type="file" className='btn-input' accept="image/*" onChange={(e) => setSelectedFile(e.target.files[0])} />
+
+                {enabled && (
+                    <>
+                        <label>หัวบุฟเฟ่ต์</label>
+                        <button className='btn-input' type='button' onClick={() => setShowPopupBuffet(true)} >เลือกหัวบุฟเฟ่ต์</button>
+                        <label>หัวบุฟเฟ่ต์ที่เลือก:</label>
+                        <ul className='choice-con'>
+                            {buffetOptions.map(opt => {
+                                const bf = buffetList.find(b => b.id === opt.buffet_id);
+                                return (
+                                    <li key={opt.buffet_id}>
+                                        <strong>{bf?.name || `หัวบุฟเฟ่ต์ #${opt.buffet_id}`}</strong>
+                                        {opt.is_included === 0 && (
+                                            <span style={{ color: "#fa0", marginLeft: 8 }}>(เป็นเมนูสั่งเพิ่ม)</span>
+                                        )}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+
+                        <ModalWrapper isOpen={showPopupBuffet} onClose={() => setShowPopupBuffet(false)}>
+                            <div className="popup-catagory">
+                                <span className='sub-head'>เลือกหัวบุฟเฟ่ต์</span>
+                                {buffetList.length === 0 ? (
+                                    <div style={{ color: "#aaa", padding: 16 }}>ไม่มีหัวบุฟเฟ่ต์ในระบบ</div>
+                                ) : (
+                                    buffetList.map(bf => {
+                                        const checked = buffetOptions.some(b => b.buffet_id === bf.id);
+                                        const thisOption = buffetOptions.find(b => b.buffet_id === bf.id) || {};
+                                        return (
+                                            <div key={bf.id} className="buffet-row no-select">
+                                                <label>
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={checked}
+                                                        onChange={() => handleBuffetToggle(bf.id)}
+                                                    />
+                                                    {bf.name} <span style={{ color: "#888" }}>({parseFloat(bf.price).toLocaleString()} บาท)</span>
+                                                </label>
+                                                {checked && (
+                                                    <label style={{ marginLeft: 12, fontWeight: 400 }}>
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={thisOption.is_included === 1}
+                                                            onChange={() => handleBuffetIncludeChange(bf.id, thisOption.is_included === 1 ? 0 : 1)}
+                                                        />
+                                                        รวมในบุฟเฟ่ต์ (ถ้าไม่ติ๊ก = เมนูนี้เป็นสั่งเพิ่ม)
+                                                    </label>
+                                                )}
+                                            </div>
+                                        );
+                                    })
+                                )}
+                                <button className='btn-el' onClick={() => setShowPopupBuffet(false)}>ตกลง</button>
+                            </div>
+                        </ModalWrapper>
+                    </>
+                )}
 
                 <label>คำอธิบาย(ถ้ามี)</label>
                 <input
@@ -283,8 +407,22 @@ function AddMenu({ onBack, editData }) {
     )
 }
 
-function OptionGroup({ groups, onChange }) {
+function OptionGroup({ groups, value = [], onChange }) {
     const [selectedGroups, setSelectedGroups] = useState({});
+
+    // เพื่อป้องกัน loop ให้ sync เฉพาะ mount หรือ value เปลี่ยนจริงๆ เท่านั้น
+    const firstUpdate = useRef(true);
+    useEffect(() => {
+        // sync เฉพาะตอนแรก หรือ value เปลี่ยนขนานใหญ่
+        if (firstUpdate.current) {
+            const initial = {};
+            value.forEach(g => { initial[g.label] = true; });
+            setSelectedGroups(initial);
+            firstUpdate.current = false;
+        }
+        // ไม่ใส่ selectedGroups ใน dependency array
+        // eslint-disable-next-line
+    }, [value]);
 
     const toggleGroup = (label) => {
         setSelectedGroups(prev => ({
@@ -293,17 +431,18 @@ function OptionGroup({ groups, onChange }) {
         }));
     };
 
+    // ส่ง selected ออก
     useEffect(() => {
         const selected = groups
             .filter(g => selectedGroups[g.label])
             .map(g => ({
                 id: g.id,
-                group: g.label,
+                label: g.label,
                 items: g.items
-            }))
-
+            }));
         onChange(selected);
-    }, [selectedGroups, groups, onChange]);
+        // eslint-disable-next-line
+    }, [JSON.stringify(selectedGroups), JSON.stringify(groups)]);
 
     return (
         <>
@@ -317,7 +456,6 @@ function OptionGroup({ groups, onChange }) {
                         />
                         {group.label}
                     </label>
-
                     {selectedGroups[group.label] && (
                         <ul className="choice-ul">
                             {group.items.map((item, i) => (
