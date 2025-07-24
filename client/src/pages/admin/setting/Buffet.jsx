@@ -10,6 +10,17 @@ import axios from 'axios';
 function Buffet() {
     const [isAdding, setIsAdding] = useState(false);
     const [enabled, setEnabled] = useState(false);
+    const [buffets, setBuffets] = useState([]);
+    const [reload, setReload] = useState(0);
+    const [editingBuffet, setEditingBuffet] = useState(null);
+
+    const handleSaved = () => setReload(reload => reload + 1);
+
+    useEffect(() => {
+        axios.get(`${API_BASE}/api/buffets`)
+            .then(res => setBuffets(res.data))
+            .catch(() => setBuffets([]));
+    }, [reload]);
 
     useEffect(() => {
         axios.get(`${API_BASE}/api/settings/buffet`)
@@ -26,6 +37,30 @@ function Buffet() {
         }
     };
 
+    const handleDelete = async (id) => {
+        const result = await confirmSwal("ยืนยันลบหัวบุฟเฟต์?", "รายการอาหารที่อยู่ในโปรจะถูกลบด้วย", "warning");
+        if (result.isConfirmed) {
+            try {
+                await axios.delete(`${API_BASE}/api/buffets/${id}`);
+                alertSwal("ลบสำเร็จ!", "", "success");
+                // reload list
+                handleSaved();
+            } catch (err) {
+                alertSwal("ลบไม่สำเร็จ", "", "error");
+            }
+        }
+    };
+
+    const handleEdit = async (buffet) => {
+        // ดึงข้อมูล menu_ids ของโปรนี้
+        const res = await axios.get(`${API_BASE}/api/buffets/${buffet.id}`);
+        setEditingBuffet({
+            ...buffet,
+            menu_ids: res.data.menu_ids // [1,4,7,...]
+        });
+        setIsAdding(true);
+    };
+
     return (
         <>
             <div className="con">
@@ -33,7 +68,10 @@ function Buffet() {
                     <span className='sub-head'>บุฟเฟ่ต์</span>
                     {enabled && (
                         <div className="btn-con">
-                            <button className='btn-ps' onClick={() => setIsAdding(true)}>
+                            <button className='btn-ps' onClick={() => {
+                                setEditingBuffet(null);
+                                setIsAdding(true);
+                            }}>
                                 <FaPlus />เพิ่มหัวบุฟเฟ่ต์
                             </button>
                         </div>
@@ -61,34 +99,51 @@ function Buffet() {
                             </tr>
                         </thead>
                         <tbody>
-                            <tr>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <span>699</span>
-                                </td>
-                                <td>
-                                    <span>699</span>
-                                </td>
-                                <td>1</td>
-                                <td className='btn-con'>
-                                    <button type="button" className='btn-pen'><FaPen /></button>
-                                    <div className="line-hi"></div>
-                                    <button type="button" className="btn-de">
-                                        <FaTrash />
-                                    </button>
-                                </td>
-                            </tr>
+                            {buffets.length === 0 ? (
+                                <tr>
+                                    <td colSpan={4}>
+                                        <div className="no-data-message">
+                                            <span>
+                                                ไม่มีขอมูลหัวบุฟเฟต์
+                                            </span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ) : buffets.map(bff => (
+                                <tr key={bff.id}>
+                                    <td>
+                                        <span>{bff.name}</span>
+                                    </td>
+                                    <td>
+                                        <span>{parseFloat(bff.price).toLocaleString()}</span>
+                                    </td>
+                                    <td>{bff.menu_count}</td>
+                                    <td className='btn-con'>
+                                        <button type="button" className='btn-pen'
+                                            onClick={() => handleEdit(bff)}>
+                                            <FaPen />
+                                        </button>
+                                        <div className="line-hi"></div>
+                                        <button
+                                            type="button"
+                                            className="btn-de"
+                                            onClick={() => handleDelete(bff.id)}
+                                        >
+                                            <FaTrash />
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
                         </tbody>
                     </table>
                 )}
             </div>
 
-            <ModalWrapper isOpen={isAdding} onClose={() => { setIsAdding(false); }}>
+            <ModalWrapper isOpen={isAdding} onClose={() => setIsAdding(false)}>
                 <PopupBuffet
-                    onBack={() => {
-                        setIsAdding(false);
-                    }}
+                    onBack={() => setIsAdding(false)}
+                    onSaved={handleSaved}
+                    editData={editingBuffet}
                 />
             </ModalWrapper>
         </>

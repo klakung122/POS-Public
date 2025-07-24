@@ -11,6 +11,8 @@ import cartRoutes from './routes/cartRoutes.js';
 import ordersRoutes from './routes/ordersRoutes.js';
 import billsRoutes from './routes/billsRoutes.js';
 import settingsRoutes from './routes/settingsRoutes.js';
+import buffetRoutes from './routes/buffetRoutes.js';
+import buffetMenuItemsRoutes from './routes/buffetMenuItemsRoutes.js';
 import path from 'path';
 import { Server } from 'socket.io';
 import http from 'http';
@@ -35,6 +37,10 @@ app.get('/', (req, res) => {
 app.use('/api', authRoutes);
 
 app.use('/api/settings', settingsRoutes);
+
+app.use("/api/buffets", buffetRoutes);
+
+app.use("/api/buffet-menu-items", buffetMenuItemsRoutes);
 
 app.use('/api/bills', billsRoutes);
 

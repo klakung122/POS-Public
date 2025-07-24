@@ -5,42 +5,118 @@ import { alertSwal, confirmSwal } from '../../../utils/MySwal';
 import ModalWrapper from '../../../components/ModalWrapper';
 import axios from 'axios';
 
-function PopupBuffet({ onBack }) {
+function PopupBuffet({ onBack, onSaved, editData }) {
     const [showPopup, setShowPopup] = useState(false);
+    const [buffetName, setBuffetName] = useState("");
+    const [buffetPrice, setBuffetPrice] = useState("");
+    const [selectedMenus, setSelectedMenus] = useState([]);
+
+    useEffect(() => {
+        if (editData) {
+            setBuffetName(editData.name || "");
+            setBuffetPrice(editData.price || "");
+            setSelectedMenus(editData.menu_ids || []);
+        } else {
+            setBuffetName("");
+            setBuffetPrice("");
+            setSelectedMenus([]);
+        }
+    }, [editData]);
+
+    const handleAddOrEditBuffet = async (e) => {
+        e.preventDefault();
+        if (!buffetName || !buffetPrice) {
+            alertSwal("กรุณากรอกชื่อและราคาบุฟเฟต์", "", "warning");
+            return;
+        }
+        if (selectedMenus.length === 0) {
+            alertSwal("กรุณาเลือกรายการอาหารในบุฟเฟต์", "", "warning");
+            return;
+        }
+        try {
+            if (editData) {
+                // ------- โหมดแก้ไข -------
+                // 1. อัปเดตข้อมูลหัวบุฟเฟต์
+                await axios.put(`${API_BASE}/api/buffets/${editData.id}`, {
+                    name: buffetName,
+                    price: buffetPrice
+                });
+                // 2. อัปเดตรายการเมนู (วิธีง่ายสุด: ลบของเก่า แล้วเพิ่มใหม่)
+                await axios.delete(`${API_BASE}/api/buffet-menu-items/${editData.id}`); // ลบเมนูเดิมทั้งหมดของโปรนี้
+                await axios.post(`${API_BASE}/api/buffet-menu-items`, {
+                    buffet_id: editData.id,
+                    menu_ids: selectedMenus.map(Number)
+                });
+                alertSwal("บันทึกสำเร็จ!", "", "success");
+            } else {
+                // ------- โหมดเพิ่มใหม่ -------
+                const buffetRes = await axios.post(`${API_BASE}/api/buffets`, {
+                    name: buffetName,
+                    price: buffetPrice
+                });
+                const buffetId = buffetRes.data.id;
+                await axios.post(`${API_BASE}/api/buffet-menu-items`, {
+                    buffet_id: buffetId,
+                    menu_ids: selectedMenus.map(Number)
+                });
+                alertSwal("บันทึกสำเร็จ!", "", "success");
+            }
+            onBack();
+            if (onSaved) onSaved();
+        } catch (err) {
+            alertSwal("เกิดข้อผิดพลาด", "", "error");
+        }
+    };
 
     return (
         <div className='add'>
             <span className='sub-head'>
                 <button type="button" onClick={onBack}><FaAngleLeft /></button>
-                เพิ่มหัวบุฟเฟ่ต์
+                {editData ? "แก้ไขหัวบุฟเฟ่ต์" : "เพิ่มหัวบุฟเฟ่ต์"}
             </span>
-            <form>
+            <form onSubmit={handleAddOrEditBuffet}>
                 <label>ชื่อหัวบุฟเฟต์</label>
                 <input
                     type="text"
                     className="input"
+                    value={buffetName}
+                    onChange={e => setBuffetName(e.target.value)}
                 />
 
                 <label>ราคา</label>
                 <input
                     type="number"
                     className="input"
+                    value={buffetPrice}
+                    onChange={e => setBuffetPrice(e.target.value)}
                 />
 
                 <label>รายการอาหาร</label>
-                <button className='btn-input' type='button' onClick={() => setShowPopup(true)} >เลือกรายการอาหาร</button>
+                <button
+                    className='btn-input'
+                    type='button'
+                    onClick={() => setShowPopup(true)}
+                >
+                    เลือกรายการอาหาร ({selectedMenus.length} รายการ)
+                </button>
 
-                <button type="submit" className='btn-el'>บันทึก</button>
+                <button type="submit" className='btn-el'>
+                    {editData ? "บันทึกการแก้ไข" : "บันทึก"}
+                </button>
 
                 <ModalWrapper isOpen={showPopup}>
-                    <PopupMenu onBack={() => setShowPopup(false)} />
+                    <PopupMenu
+                        onBack={() => setShowPopup(false)}
+                        selectedMenus={selectedMenus}
+                        setSelectedMenus={setSelectedMenus}
+                    />
                 </ModalWrapper>
             </form>
         </div>
     )
 }
 
-function PopupMenu({ onBack }) {
+function PopupMenu({ onBack, selectedMenus, setSelectedMenus }) {
     const [categories, setCategories] = useState(['All']);
     const [activeCategory, setActiveCategory] = useState('All');
     const [menus, setMenus] = useState([]);
@@ -81,6 +157,14 @@ function PopupMenu({ onBack }) {
         fetchMenus();
     }, []);
 
+    const handleSelectMenu = menuId => {
+        if (selectedMenus.includes(menuId)) {
+            setSelectedMenus(selectedMenus.filter(id => id !== menuId));
+        } else {
+            setSelectedMenus([...selectedMenus, menuId]);
+        }
+    };
+
     return (
         <div className='add-menus no-select'>
             <span className='sub-head'>
@@ -100,11 +184,36 @@ function PopupMenu({ onBack }) {
                 ))}
             </div>
 
-            <div className="menu-con">
-                <div className="no-data-message">
-                    <div className="line" />
-                    <span>ไม่มีเมนูในบุฟเฟ่ต์</span>
-                </div>
+            <div className="menu-con added-menus">
+                {selectedMenus.length === 0 ? (
+                    <div className="no-data-message">
+                        <div className="line" />
+                        <span>ไม่มีเมนูในบุฟเฟ่ต์</span>
+                    </div>
+                ) : (
+                    menus
+                        .filter(menu => selectedMenus.includes(menu.id))
+                        .map(menu => (
+                            <div key={menu.id}>
+                                <div className="pop-menus">
+                                    <img src={menu.image_url
+                                        ? `${API_BASE}/uploads/${menu.image_url}`
+                                        : `${API_BASE}/uploads/noimage.jpeg`}
+                                        alt=""
+                                    />
+                                    <div className="menus-span">
+                                        <span className='menu-name'>{menu.name}</span>
+                                    </div>
+                                    <div className="add-menu">
+                                        <FaMinus className='minus' onClick={() =>
+                                            setSelectedMenus(selectedMenus.filter(id => id !== menu.id))
+                                        } />
+                                    </div>
+                                </div>
+                                <div className="line-pop" />
+                            </div>
+                        ))
+                )}
             </div>
 
             <div className="line" />
@@ -123,27 +232,39 @@ function PopupMenu({ onBack }) {
                         <span>ไม่มีเมนูในหมวดนี้</span>
                     </div>
                 ) : (
-                    filteredMenus.map(menu => (
-                        <div key={menu.id}>
-                            <div className="pop-menus">
-                                <img
-                                    src={menu.image_url
-                                        ? `${API_BASE}/uploads/${menu.image_url}`
-                                        : `${API_BASE}/uploads/noimage.jpeg`}
-                                    alt=""
-                                />
-                                <div className="menus-span">
-                                    <span className='menu-name'>{menu.name}</span>
-                                </div>
-                                <div className="add-menu">
-                                    <FaPlus
-                                        className='plus'
+                    menus
+                        .filter(menu => !selectedMenus.includes(menu.id))
+                        .filter(menu =>
+                            isSearch
+                                ? menu.name.toLowerCase().includes(searchTerm.toLowerCase())
+                                : activeCategory === 'All'
+                                    ? true
+                                    : menu.category_name === activeCategory
+                        )
+                        .map(menu => (
+                            <div key={menu.id}>
+                                <div className="pop-menus">
+                                    <img
+                                        src={menu.image_url
+                                            ? `${API_BASE}/uploads/${menu.image_url}`
+                                            : `${API_BASE}/uploads/noimage.jpeg`}
+                                        alt=""
                                     />
+                                    <div className="menus-span">
+                                        <span className='menu-name'>{menu.name}</span>
+                                    </div>
+                                    <div className="add-menu">
+                                        <FaPlus
+                                            className='plus'
+                                            onClick={() =>
+                                                setSelectedMenus([...selectedMenus, menu.id])
+                                            }
+                                        />
+                                    </div>
                                 </div>
+                                <div className="line-pop" />
                             </div>
-                            <div className="line-pop" />
-                        </div>
-                    ))
+                        ))
                 )}
             </div>
 

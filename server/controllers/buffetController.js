@@ -1,0 +1,75 @@
+import db from "../db.js";
+
+// สร้างหัวบุฟเฟต์ใหม่
+export const createBuffet = async (req, res) => {
+    const { name, price } = req.body;
+    if (!name || !price) return res.status(400).json({ error: "ข้อมูลไม่ครบ" });
+    try {
+        const [result] = await db.query(
+            "INSERT INTO buffets (name, price) VALUES (?, ?)",
+            [name, price]
+        );
+        res.json({ id: result.insertId });
+    } catch (err) {
+        res.status(500).json({ error: "Database error", detail: err.message });
+    }
+};
+
+export const getBuffetList = async (req, res) => {
+    const [rows] = await db.query(`
+        SELECT b.id, b.name, b.price, 
+               COUNT(bmi.id) AS menu_count
+        FROM buffets b
+        LEFT JOIN buffet_menu_items bmi ON bmi.buffet_id = b.id
+        GROUP BY b.id
+        ORDER BY b.price DESC
+    `);
+    res.json(rows);
+};
+
+
+export const deleteBuffet = async (req, res) => {
+    const { id } = req.params;
+    if (!id) return res.status(400).json({ error: "No id" });
+    try {
+        await db.query("DELETE FROM buffets WHERE id = ?", [id]);
+        res.json({ success: true });
+    } catch (err) {
+        res.status(500).json({ error: "Database error", detail: err.message });
+    }
+};
+
+export const getBuffetById = async (req, res) => {
+    const { id } = req.params;
+    // ดึงชื่อ/ราคา
+    const [[buffet]] = await db.query(
+        "SELECT id, name, price FROM buffets WHERE id = ?",
+        [id]
+    );
+    if (!buffet) return res.status(404).json({ error: "ไม่พบข้อมูล" });
+
+    // ดึง menu_ids
+    const [menus] = await db.query(
+        "SELECT menu_id FROM buffet_menu_items WHERE buffet_id = ?",
+        [id]
+    );
+    buffet.menu_ids = menus.map(m => m.menu_id);
+
+    res.json(buffet);
+};
+
+export const updateBuffet = async (req, res) => {
+    const { id } = req.params;
+    const { name, price } = req.body;
+    if (!name || price === undefined) return res.status(400).json({ error: "ข้อมูลไม่ครบ" });
+
+    try {
+        await db.query(
+            "UPDATE buffets SET name = ?, price = ? WHERE id = ?",
+            [name, price, id]
+        );
+        res.json({ success: true });
+    } catch (err) {
+        res.status(500).json({ error: "Database error", detail: err.message });
+    }
+};
