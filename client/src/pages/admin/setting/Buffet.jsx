@@ -52,12 +52,8 @@ function Buffet() {
     };
 
     const handleEdit = async (buffet) => {
-        // ดึงข้อมูล menu_ids ของโปรนี้
         const res = await axios.get(`${API_BASE}/api/buffets/${buffet.id}`);
-        setEditingBuffet({
-            ...buffet,
-            menu_ids: res.data.menu_ids // [1,4,7,...]
-        });
+        setEditingBuffet(res.data);
         setIsAdding(true);
     };
 

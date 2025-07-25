@@ -41,21 +41,28 @@ export const deleteBuffet = async (req, res) => {
 
 export const getBuffetById = async (req, res) => {
     const { id } = req.params;
-    // ดึงชื่อ/ราคา
-    const [[buffet]] = await db.query(
-        "SELECT id, name, price FROM buffets WHERE id = ?",
-        [id]
-    );
-    if (!buffet) return res.status(404).json({ error: "ไม่พบข้อมูล" });
 
-    // ดึง menu_ids
-    const [menus] = await db.query(
-        "SELECT menu_id FROM buffet_menu_items WHERE buffet_id = ?",
-        [id]
-    );
-    buffet.menu_ids = menus.map(m => m.menu_id);
+    try {
+        // ดึงชื่อ/ราคา
+        const [[buffet]] = await db.query(
+            "SELECT id, name, price FROM buffets WHERE id = ?",
+            [id]
+        );
+        if (!buffet) return res.status(404).json({ error: "ไม่พบข้อมูล" });
 
-    res.json(buffet);
+        // ดึงเมนู + สถานะรวมในบุฟเฟ่ต์
+        const [menus] = await db.query(
+            "SELECT menu_id, is_buffet_included FROM buffet_menu_items WHERE buffet_id = ?",
+            [id]
+        );
+
+        // ใส่ใน key ที่ frontend ใช้
+        buffet.menu_ids = menus; // ✅ ตอนนี้เป็น array ของ object ไม่ใช่ตัวเลข
+
+        res.json(buffet);
+    } catch (err) {
+        res.status(500).json({ error: "เกิดข้อผิดพลาด", detail: err.message });
+    }
 };
 
 export const updateBuffet = async (req, res) => {

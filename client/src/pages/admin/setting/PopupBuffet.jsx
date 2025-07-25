@@ -15,7 +15,18 @@ function PopupBuffet({ onBack, onSaved, editData }) {
         if (editData) {
             setBuffetName(editData.name || "");
             setBuffetPrice(editData.price || "");
-            setSelectedMenus(editData.menu_ids || []);
+
+            // รองรับทั้ง object และ id array
+            if (editData.menu_ids?.length > 0 && typeof editData.menu_ids[0] === "object") {
+                setSelectedMenus(editData.menu_ids); // [{ menu_id, is_buffet_included }]
+            } else {
+                // fallback กรณีเป็น [1,2,3] → default รวมในบุฟเฟ่ต์ทั้งหมด
+                const formatted = (editData.menu_ids || []).map(id => ({
+                    menu_id: id,
+                    is_buffet_included: 1
+                }));
+                setSelectedMenus(formatted);
+            }
         } else {
             setBuffetName("");
             setBuffetPrice("");
@@ -25,46 +36,61 @@ function PopupBuffet({ onBack, onSaved, editData }) {
 
     const handleAddOrEditBuffet = async (e) => {
         e.preventDefault();
+
         if (!buffetName || !buffetPrice) {
-            alertSwal("กรุณากรอกชื่อและราคาบุฟเฟต์", "", "warning");
+            await alertSwal("กรุณากรอกชื่อและราคาบุฟเฟต์", "", "warning");
             return;
         }
+
         if (selectedMenus.length === 0) {
-            alertSwal("กรุณาเลือกรายการอาหารในบุฟเฟต์", "", "warning");
+            await alertSwal("กรุณาเลือกรายการอาหารในบุฟเฟต์", "", "warning");
             return;
         }
+
         try {
             if (editData) {
                 // ------- โหมดแก้ไข -------
                 // 1. อัปเดตข้อมูลหัวบุฟเฟต์
                 await axios.put(`${API_BASE}/api/buffets/${editData.id}`, {
                     name: buffetName,
-                    price: buffetPrice
+                    price: buffetPrice,
                 });
-                // 2. อัปเดตรายการเมนู (วิธีง่ายสุด: ลบของเก่า แล้วเพิ่มใหม่)
-                await axios.delete(`${API_BASE}/api/buffet-menu-items/${editData.id}`); // ลบเมนูเดิมทั้งหมดของโปรนี้
+
+                // 2. อัปเดตรายการเมนู
+                await axios.delete(`${API_BASE}/api/buffet-menu-items/${editData.id}`); // ลบเมนูเดิมทั้งหมด
                 await axios.post(`${API_BASE}/api/buffet-menu-items`, {
-                    buffet_id: editData.id,
-                    menu_ids: selectedMenus.map(Number)
+                    items: selectedMenus.map((m) => ({
+                        buffet_id: editData.id,
+                        menu_id: m.menu_id,
+                        is_buffet_included: m.is_buffet_included ?? 1,
+                    })),
                 });
-                alertSwal("บันทึกสำเร็จ!", "", "success");
+
+                await alertSwal("บันทึกสำเร็จ!", "", "success");
             } else {
                 // ------- โหมดเพิ่มใหม่ -------
                 const buffetRes = await axios.post(`${API_BASE}/api/buffets`, {
                     name: buffetName,
-                    price: buffetPrice
+                    price: buffetPrice,
                 });
+
                 const buffetId = buffetRes.data.id;
+
                 await axios.post(`${API_BASE}/api/buffet-menu-items`, {
-                    buffet_id: buffetId,
-                    menu_ids: selectedMenus.map(Number)
+                    items: selectedMenus.map((m) => ({
+                        buffet_id: buffetId,
+                        menu_id: m.menu_id,
+                        is_buffet_included: m.is_buffet_included ?? 1,
+                    })),
                 });
-                alertSwal("บันทึกสำเร็จ!", "", "success");
+
+                await alertSwal("บันทึกสำเร็จ!", "", "success");
             }
-            onBack();
+
             if (onSaved) onSaved();
+            onBack();
         } catch (err) {
-            alertSwal("เกิดข้อผิดพลาด", "", "error");
+            await alertSwal("เกิดข้อผิดพลาด", "", "error");
         }
     };
 
@@ -123,6 +149,15 @@ function PopupMenu({ onBack, selectedMenus, setSelectedMenus }) {
     const [searchTerm, setSearchTerm] = useState('');
     const isSearch = searchTerm.trim() !== '';
     const [pendingAddMenuId, setPendingAddMenuId] = useState(null);
+
+    function addBuffetMenu(menuId, isBuffetIncluded) {
+        // กันซ้ำ
+        setSelectedMenus(prev =>
+            prev.some(m => m.menu_id === menuId)
+                ? prev
+                : [...prev, { menu_id: menuId, is_buffet_included: isBuffetIncluded }]
+        );
+    }
 
     useEffect(() => {
         const fetchCategories = async () => {
@@ -192,28 +227,38 @@ function PopupMenu({ onBack, selectedMenus, setSelectedMenus }) {
                         <span>ไม่มีเมนูในบุฟเฟ่ต์</span>
                     </div>
                 ) : (
-                    menus
-                        .filter(menu => selectedMenus.includes(menu.id))
-                        .map(menu => (
-                            <div key={menu.id}>
+                    selectedMenus.map(opt => {
+                        const menu = menus.find(m => m.id === opt.menu_id);
+                        if (!menu) return null;
+
+                        return (
+                            <div key={opt.menu_id}>
                                 <div className="pop-menus">
-                                    <img src={menu.image_url
-                                        ? `${API_BASE}/uploads/${menu.image_url}`
-                                        : `${API_BASE}/uploads/noimage.jpeg`}
+                                    <img
+                                        src={menu.image_url
+                                            ? `${API_BASE}/uploads/${menu.image_url}`
+                                            : `${API_BASE}/uploads/noimage.jpeg`}
                                         alt=""
                                     />
                                     <div className="menus-span">
-                                        <span className='menu-name'>{menu.name}</span>
+                                        <span className="menu-name">{menu.name}</span>
+                                        {opt.is_buffet_included === 0 && (
+                                            <span style={{ color: "#fa0", fontSize: 12 }}>(เมนูสั่งเพิ่ม)</span>
+                                        )}
                                     </div>
                                     <div className="add-menu">
-                                        <FaMinus className='minus' onClick={() =>
-                                            setSelectedMenus(selectedMenus.filter(id => id !== menu.id))
-                                        } />
+                                        <FaMinus
+                                            className="minus"
+                                            onClick={() =>
+                                                setSelectedMenus(selectedMenus.filter(m => m.menu_id !== opt.menu_id))
+                                            }
+                                        />
                                     </div>
                                 </div>
                                 <div className="line-pop" />
                             </div>
-                        ))
+                        );
+                    })
                 )}
             </div>
 
@@ -234,7 +279,7 @@ function PopupMenu({ onBack, selectedMenus, setSelectedMenus }) {
                     </div>
                 ) : (
                     menus
-                        .filter(menu => !selectedMenus.includes(menu.id))
+                        .filter(menu => !selectedMenus.some(m => m.menu_id === menu.id))
                         .filter(menu =>
                             isSearch
                                 ? menu.name.toLowerCase().includes(searchTerm.toLowerCase())

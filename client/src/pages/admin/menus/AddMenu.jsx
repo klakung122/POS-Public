@@ -24,20 +24,18 @@ function AddMenu({ onBack, editData }) {
     const [enabled, setEnabled] = useState(false);
     const [buffetOptions, setBuffetOptions] = useState([]);
     const [buffetList, setBuffetList] = useState([]);
-    const handleBuffetToggle = async (buffetId) => {
+    const [buffetToDelete, setBuffetToDelete] = useState([]);
+    const [buffetOriginal, setBuffetOriginal] = useState([]);
+    const handleBuffetToggle = (buffetId) => {
         setBuffetOptions(prev => {
             const idx = prev.findIndex(b => b.buffet_id === buffetId);
             if (idx > -1) {
-                // ถ้าติ๊กออก (เอาออกจาก state ทันที)
-                // **ลบใน backend**
-                axios.delete(`${API_BASE}/api/buffet-menu-items`)
-                    .catch(e => {
-                        // (optional) แนะนำให้ handle error หรือขึ้นแจ้งเตือนถ้าลบไม่สำเร็จ
-                        console.error("❌ ลบ buffet-menu-item ไม่สำเร็จ:", e);
-                    });
+                // ติ๊กออก: เก็บไว้ลบทีหลัง
+                setBuffetToDelete(toDel => [...new Set([...toDel, buffetId])]);
                 return prev.filter(b => b.buffet_id !== buffetId);
             } else {
-                // ถ้าติ๊กเข้า (เพิ่มใน state เฉยๆ)
+                // ติ๊กเข้า: เอาออกจาก toDelete (ถ้ามี)
+                setBuffetToDelete(toDel => toDel.filter(id => id !== buffetId));
                 return [...prev, { buffet_id: buffetId, is_included: 1 }];
             }
         });
@@ -94,15 +92,15 @@ function AddMenu({ onBack, editData }) {
             const fetchLinkedBuffets = async () => {
                 try {
                     const res = await axios.get(`${API_BASE}/api/menus/${editData.id}/buffets`);
-                    // map field ให้ตรงกับ UI
-                    setBuffetOptions(
-                        (res.data || []).map(b => ({
-                            buffet_id: b.buffet_id,
-                            is_included: b.is_buffet_included // ให้ field นี้ตรงกับที่ UI เช็ค
-                        }))
-                    );
+                    const mapped = (res.data || []).map(b => ({
+                        buffet_id: b.buffet_id,
+                        is_included: b.is_buffet_included
+                    }));
+                    setBuffetOptions(mapped);     // ใช้กับ UI
+                    setBuffetOriginal(mapped);    // backup ไว้เทียบตอน submit
                 } catch (err) {
                     setBuffetOptions([]);
+                    setBuffetOriginal([]);
                     console.error("❌ โหลด buffet ที่ผูกไว้ล้มเหลว:", err);
                 }
             };
@@ -182,31 +180,57 @@ function AddMenu({ onBack, editData }) {
                 res = await axios.put(`${API_BASE}/api/menus/${editData.id}`, formData, {
                     headers: { 'Content-Type': 'multipart/form-data' }
                 });
-                menuId = editData.id;  // กรณีแก้ไข ใช้ id เดิม
+                menuId = editData.id;
             } else {
                 res = await axios.post(`${API_BASE}/api/menus`, formData, {
                     headers: { 'Content-Type': 'multipart/form-data' }
                 });
-                menuId = res.data.id;  // ดึง id ใหม่จาก backend
+                menuId = res.data.id;
             }
 
-            // เช็คให้แน่ใจว่าได้ menuId จริงๆ
             if (!menuId) throw new Error('ไม่พบรหัสเมนู');
 
-            const buffetItems = buffetOptions.map(buffet => ({
-                buffet_id: buffet.buffet_id,
-                menu_id: menuId,
-                is_buffet_included: buffet.is_included
-            }));
-
-            if (buffetItems.length > 0) {
-                await axios.post(`${API_BASE}/api/buffet-menu-items`, {
-                    items: buffetItems
+            // 1. เช็ค diff
+            // 1.1 ลบ: buffet_id ที่มีใน buffetOriginal แต่ไม่มีใน buffetOptions
+            const deleted = buffetOriginal.filter(
+                o => !buffetOptions.some(b => b.buffet_id === o.buffet_id)
+            );
+            for (let buffet of deleted) {
+                await axios.delete(`${API_BASE}/api/buffet-menu-items`, {
+                    params: { buffet_id: buffet.buffet_id, menu_id: menuId }
                 });
             }
 
+            // 1.2 insert: อันที่มีใน options แต่ไม่มีใน original
+            const inserted = buffetOptions.filter(
+                b => !buffetOriginal.some(o => o.buffet_id === b.buffet_id)
+            );
+            for (let buffet of buffetOptions) {
+                await axios.post(`${API_BASE}/api/buffet-menu-items/single`, {
+                    buffet_id: buffet.buffet_id,
+                    menu_id: menuId,
+                    is_buffet_included: buffet.is_included
+                });
+            }
+
+            // 1.3 update: อันที่มีอยู่แล้วแต่ is_included เปลี่ยน
+            const updated = buffetOptions.filter(b => {
+                const found = buffetOriginal.find(o => o.buffet_id === b.buffet_id);
+                return found && found.is_included !== b.is_included;
+            });
+            for (let buffet of updated) {
+                await axios.put(`${API_BASE}/api/buffet-menu-items`, {
+                    buffet_id: buffet.buffet_id,
+                    menu_id: menuId,
+                    is_buffet_included: buffet.is_included
+                });
+            }
+
+            setBuffetToDelete([]);
+            setBuffetOriginal(buffetOptions);
+
             await alertSwal(isEditing ? 'แก้ไขเมนูสำเร็จ!' : 'เพิ่มเมนูสำเร็จ!', '', 'success');
-            onBack(); // ปิด popup
+            onBack();
         } catch (err) {
             const errorMsg = err.response?.data?.error || err.message || 'เกิดข้อผิดพลาด';
             await alertSwal('เกิดข้อผิดพลาด', errorMsg, 'error');
@@ -379,7 +403,12 @@ function AddMenu({ onBack, editData }) {
                                                         <input
                                                             type="checkbox"
                                                             checked={thisOption.is_included === 1}
-                                                            onChange={() => handleBuffetIncludeChange(bf.id, thisOption.is_included === 1 ? 0 : 1)}
+                                                            onChange={() =>
+                                                                handleBuffetIncludeChange(
+                                                                    bf.id,
+                                                                    thisOption.is_included === 1 ? 0 : 1
+                                                                )
+                                                            }
                                                         />
                                                         รวมในบุฟเฟ่ต์ (ถ้าไม่ติ๊ก = เมนูนี้เป็นสั่งเพิ่ม)
                                                     </label>
