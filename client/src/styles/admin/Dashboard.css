@@ -259,3 +259,47 @@
 .order-items-table th {
     background: #f5f5f5;
 }
+
+.bffselect-con {
+    min-height: 200px;
+    border-radius: 12px;
+    background-color: #ebebeb;
+}
+
+.bffselect,
+.bffadd {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px;
+    align-items: center;
+}
+
+.sub-sub-head {
+    font-size: 20px;
+    display: flex;
+    justify-content: center;
+    font-weight: 600;
+}
+
+.bff {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: #fff;
+    padding: 3px 10px;
+    border-radius: 10px;
+    width: 250px;
+}
+
+.bff span {
+    font-weight: 600;
+}
+
+.bff-i-add {
+    padding: 3px;
+    border-radius: 50px;
+    background-color: #007bff;
+    cursor: pointer;
+    color: #fff;
+}

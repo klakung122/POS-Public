@@ -22,7 +22,25 @@ export const addToCart = async (req, res) => {
             `SELECT price FROM menus WHERE id = ?`, [menu_id]
         );
         if (menuRows.length === 0) throw new Error('ไม่พบเมนู');
-        const basePrice = Number(menuRows[0].price);
+        let basePrice = Number(menuRows[0].price);
+
+        const [buffetRows] = await conn.query(
+            `SELECT bmi.is_buffet_included 
+   FROM buffet_menu_items bmi
+   JOIN bill_buffets bb ON bb.buffet_id = bmi.buffet_id
+   JOIN bill_headers bh ON bh.id = bb.bill_id
+   WHERE bh.table_id = ? AND bh.status = 'pending' AND bmi.menu_id = ?`,
+            [table_id, menu_id]
+        );
+
+        let isBuffetIncluded = false;
+        if (buffetRows.length > 0 && buffetRows[0].is_buffet_included === 1) {
+            isBuffetIncluded = true;
+        }
+
+        if (isBuffetIncluded) {
+            basePrice = 0;
+        }
 
         // 2. ดึง extra_price ของ choices ทั้งหมด (ถ้ามี)
         let extraPrice = 0;

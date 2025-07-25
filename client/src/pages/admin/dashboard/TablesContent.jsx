@@ -9,6 +9,8 @@ import { CgArrowsExchangeAlt } from "react-icons/cg";
 import { alertSwal, confirmSwal } from '../../../utils/MySwal';
 import ModalWrapper from '../../../components/ModalWrapper';
 import PopupTables from './PopupTables';
+import PopupBuffet from './PopupBuffet';
+import axios from 'axios';
 
 function TablesContent() {
     const [selectedAreaId, setSelectedAreaId] = useState(null);
@@ -16,15 +18,18 @@ function TablesContent() {
     const selectedArea = areas.find(area => area.id === selectedAreaId);
 
     useEffect(() => {
-        fetch(`${API_BASE}/api/areas`)
-            .then(res => res.json())
-            .then(data => {
-                setAreas(data);
-                if (data.length > 0 && !selectedAreaId) {
-                    setSelectedAreaId(data[0].id);
+        axios.get(`${API_BASE}/api/areas`)
+            .then(res => {
+                setAreas(res.data);
+                if (res.data.length > 0 && !selectedAreaId) {
+                    setSelectedAreaId(res.data[0].id);
                 }
+            })
+            .catch(err => {
+                // handle error ได้ตามสะดวก
             });
     }, []);
+
 
     return (
         <>
@@ -51,15 +56,26 @@ function Tables({ areaId, areaName }) {
     const [pin, setPin] = useState('');
     const [qrUrl, setQrUrl] = useState('');
     const [popupmove, setpopupmove] = useState(false);
+    const [showBuffetPopup, setShowBuffetPopup] = useState(false);
+    const [selectedBuffets, setSelectedBuffets] = useState([]);
+    const [buffetList, setBuffetList] = useState([]);
+    const [enabled, setEnabled] = useState(false);
+    const [customerCount, setCustomerCount] = useState(0);
+
+    useEffect(() => {
+        axios.get(`${API_BASE}/api/settings/buffet`)
+            .then(res => setEnabled(res.data.status === 1));
+    }, []);
 
     useEffect(() => {
         if (!areaId) return;
-
-        fetch(`${API_BASE}/api/tables?area_id=${areaId}`)
-            .then(res => res.json())
-            .then(data => {
-                setTables(data);
+        axios.get(`${API_BASE}/api/tables`, { params: { area_id: areaId } })
+            .then(res => {
+                setTables(res.data);
                 setSelectedTable(null);
+            })
+            .catch(err => {
+                // handle error ได้ตามสะดวก
             });
     }, [areaId]);
 
@@ -72,32 +88,74 @@ function Tables({ areaId, areaName }) {
             return;
         }
 
+        if (enabled) {
+            setCustomerCount(customerCount);
+            setShowBuffetPopup(true); // เปิด popup เลือกหัวบุฟเฟ่ต์
+            return; // ยังไม่เปิดโต๊ะทันที รอเลือก buffet ก่อน
+        }
+
         try {
             const user = JSON.parse(localStorage.getItem('user') || '{}');
-            const res = await fetch(`${API_BASE}/api/tables/open`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    table_id: selectedTable.id,
-                    customer_count: customerCount,
-                    user_id: user.id,
-                    username: user.username,
-                    user_name: user.name
-                }),
+            const res = await axios.post(`${API_BASE}/api/tables/open`, {
+                table_id: selectedTable.id,
+                customer_count: customerCount,
+                user_id: user.id,
+                username: user.username,
+                user_name: user.name
             });
 
-            const result = await res.json();
+            const result = res.data;
 
             localStorage.setItem(`qrUrl_table_${selectedTable.id}`, result.order_url);
             localStorage.setItem(`showQR_table_${selectedTable.id}`, 'true');
             setQrUrl(result.order_url);
 
-            const updated = await fetch(`${API_BASE}/api/tables?area_id=${areaId}`).then(res => res.json());
-            setTables(updated);
-            const updatedSelected = updated.find(t => t.id === selectedTable.id);
+            const updated = await axios.get(`${API_BASE}/api/tables`, { params: { area_id: areaId } });
+            setTables(updated.data);
+            const updatedSelected = updated.data.find(t => t.id === selectedTable.id);
             if (updatedSelected) {
                 setSelectedTable(updatedSelected);
             }
+
+        } catch (err) {
+            await alertSwal('เปิดโต๊ะล้มเหลว', '', 'error');
+        }
+    };
+
+    const openTable = async (customerCount, buffetArray = []) => {
+        try {
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            const payload = {
+                table_id: selectedTable.id,
+                customer_count: customerCount,
+                user_id: user.id,
+                username: user.username,
+                user_name: user.name,
+            };
+            if (buffetArray && buffetArray.length > 0) {
+                payload.buffets = buffetArray;
+            }
+            const res = await axios.post(`${API_BASE}/api/tables/open`, payload);
+            const result = res.data;
+
+            // 1. set QR ทันที
+            localStorage.setItem(`qrUrl_table_${selectedTable.id}`, result.order_url);
+            localStorage.setItem(`showQR_table_${selectedTable.id}`, 'true');
+            setQrUrl(result.order_url);
+
+            // 2. อัพเดตสถานะโต๊ะใน state (ไม่ต้องรีเฟรช)
+            const updated = await axios.get(`${API_BASE}/api/tables`, { params: { area_id: areaId } });
+            setTables(updated.data);
+
+            // 3. เลือกโต๊ะใหม่ให้เป็น active
+            const updatedSelected = updated.data.find(t => t.id === selectedTable.id);
+            if (updatedSelected) {
+                setSelectedTable(updatedSelected);
+            }
+
+            // 4. reset ฟอร์มหรือ popup
+            setShowBuffetPopup(false);
+            setPin('');
 
         } catch (err) {
             await alertSwal('เปิดโต๊ะล้มเหลว', '', 'error');
@@ -109,7 +167,6 @@ function Tables({ areaId, areaName }) {
             setQrUrl('');
             return;
         }
-
         // ดึงค่าจาก localStorage
         const savedUrl = localStorage.getItem(`qrUrl_table_${selectedTable.id}`);
         const savedShow = localStorage.getItem(`showQR_table_${selectedTable.id}`) === 'true';
@@ -117,16 +174,16 @@ function Tables({ areaId, areaName }) {
         if (savedUrl && savedShow) {
             setQrUrl(savedUrl);
         } else {
-            // ดึง order_token ใหม่จาก API
-            fetch(`${API_BASE}/api/tables/${selectedTable.id}/order_token`)
-                .then(res => res.json())
-                .then(data => {
-                    if (data.order_url) {
-                        setQrUrl(data.order_url);
-                        // cache ไว้
-                        localStorage.setItem(`qrUrl_table_${selectedTable.id}`, data.order_url);
+            axios.get(`${API_BASE}/api/tables/${selectedTable.id}/order_token`)
+                .then(res => {
+                    if (res.data.order_url) {
+                        setQrUrl(res.data.order_url);
+                        localStorage.setItem(`qrUrl_table_${selectedTable.id}`, res.data.order_url);
                         localStorage.setItem(`showQR_table_${selectedTable.id}`, 'true');
                     }
+                })
+                .catch(err => {
+                    // handle error ได้ตามสะดวก
                 });
         }
     }, [selectedTable]);
@@ -145,13 +202,10 @@ function Tables({ areaId, areaName }) {
         if (!firstConfirm.isConfirmed) return;
 
         try {
-            const res = await fetch(`${API_BASE}/api/tables/close`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ table_id: selectedTable.id }),
+            const res = await axios.post(`${API_BASE}/api/tables/close`, {
+                table_id: selectedTable.id
             });
-
-            const data = await res.json();
+            const data = res.data;
 
             if (data.hasPending) {
                 const confirmPending = await confirmSwal({
@@ -165,10 +219,9 @@ function Tables({ areaId, areaName }) {
                 if (!confirmPending.isConfirmed) return;
 
                 // เรียกซ้ำเพื่อปิดจริง
-                await fetch(`${API_BASE}/api/tables/close`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ table_id: selectedTable.id, force: true }),
+                await axios.post(`${API_BASE}/api/tables/close`, {
+                    table_id: selectedTable.id,
+                    force: true
                 });
             }
 
@@ -177,8 +230,8 @@ function Tables({ areaId, areaName }) {
             setQrUrl('');
             setSelectedTable(null);
 
-            const updated = await fetch(`${API_BASE}/api/tables?area_id=${areaId}`).then(res => res.json());
-            setTables(updated);
+            const updated = await axios.get(`${API_BASE}/api/tables`, { params: { area_id: areaId } });
+            setTables(updated.data);
 
         } catch (err) {
             await alertSwal('เกิดข้อผิดพลาดในการปิดโต๊ะ', '', 'error');
@@ -199,8 +252,8 @@ function Tables({ areaId, areaName }) {
         if (!selectedTable) return;
 
         try {
-            const res = await fetch(`${API_BASE}/api/bills/pending/${selectedTable.id}`);
-            const data = await res.json();
+            const res = await axios.get(`${API_BASE}/api/bills/pending/${selectedTable.id}`);
+            const data = res.data;
 
             if (data.bill_id) {
                 window.open(`/print-bill/${data.bill_id}`, '_blank');
@@ -294,6 +347,17 @@ function Tables({ areaId, areaName }) {
 
             </div>
 
+            <ModalWrapper isOpen={showBuffetPopup} onClose={() => { setShowBuffetPopup(false) }}>
+                <PopupBuffet
+                    onBack={() => setShowBuffetPopup(false)}
+                    customerCount={customerCount}
+                    onConfirm={async (buffetArray) => {
+                        setShowBuffetPopup(false);
+                        await openTable(customerCount, buffetArray); // เปิดโต๊ะ + buffet
+                    }}
+                />
+            </ModalWrapper>
+
             <ModalWrapper isOpen={popupmove} onClose={() => { setpopupmove(false) }}>
                 <PopupTables
                     selectedTableId={selectedTable?.id}
@@ -305,8 +369,8 @@ function Tables({ areaId, areaName }) {
                         setQrUrl('');
 
                         // 2. โหลดโต๊ะใหม่ทั้งหมด
-                        const updatedTables = await fetch(`${API_BASE}/api/tables?area_id=${areaId}`).then(res => res.json());
-                        setTables(updatedTables);
+                        const updatedTables = await axios.get(`${API_BASE}/api/tables`, { params: { area_id: areaId } });
+                        setTables(updatedTables.data);
 
                         // 3. setSelectedTable โต๊ะปลายทาง (ค้นหาจาก table_name หรือ id ที่รับมา)
                         const target = updatedTables.find(t => t.table_name === targetTableCode);

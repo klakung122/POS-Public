@@ -2,6 +2,7 @@ const API_BASE = import.meta.env.VITE_API_BASE;
 import React, { useState } from 'react';
 import { FaAngleLeft } from "react-icons/fa";
 import { alertSwal, confirmSwal } from '../../../utils/MySwal';
+import axios from "axios";
 
 function PopupTables({ onBack, selectedTableId, onSuccess }) {
     const [targetCode, setTargetCode] = useState('');
@@ -11,16 +12,12 @@ function PopupTables({ onBack, selectedTableId, onSuccess }) {
         if (!targetCode.trim()) return;
 
         try {
-            const res = await fetch(`${API_BASE}/api/tables/move`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    from_table_id: selectedTableId,
-                    to_table_code: targetCode.trim()
-                }),
+            const res = await axios.post(`${API_BASE}/api/tables/move`, {
+                from_table_id: selectedTableId,
+                to_table_code: targetCode.trim()
             });
 
-            const result = await res.json();
+            const result = res.data;
             if (result.success) {
                 await alertSwal('ย้ายโต๊ะสำเร็จ!', '', 'success');
                 onSuccess();
@@ -30,7 +27,8 @@ function PopupTables({ onBack, selectedTableId, onSuccess }) {
             }
         } catch (err) {
             console.error(err);
-            await alertSwal('เกิดข้อผิดพลาด', '', 'error');
+            const errMsg = err.response?.data?.error || 'เกิดข้อผิดพลาด';
+            await alertSwal(errMsg, '', 'error');
         }
     };
 

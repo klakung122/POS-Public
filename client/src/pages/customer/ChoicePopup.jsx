@@ -2,13 +2,14 @@ import React, { useEffect, useState, useRef } from 'react';
 import { IoClose } from "react-icons/io5";
 import '../../styles/customer/ChoicePopup.css';
 
-function ChoicePopup({ menu, choiceGroups, onClose, onConfirm, apiBase }) {
+function ChoicePopup({ menu, choiceGroups, onClose, onConfirm, apiBase, buffetEnabled }) {
     const popupRef = useRef(null);
     const [scrolledPastHeader, setScrolledPastHeader] = useState(false);
     const [selectedChoices, setSelectedChoices] = useState({});
     const [isVisible, setIsVisible] = useState(true);
     const [note, setNote] = useState('');
     const [error, setError] = useState(null);
+    const hidePrice = buffetEnabled && menu.is_buffet_included === 1;
 
     const isAllRequiredChosen = () => {
         for (const group of choiceGroups) {
@@ -109,16 +110,18 @@ function ChoicePopup({ menu, choiceGroups, onClose, onConfirm, apiBase }) {
             <div className="popup-con">
                 <div className="popup-header">
                     <span className='sub-head'>เลือกตัวเลือกสำหรับ {menu.name}</span>
-                    <div className="price-de">
-                        <span>
-                            {parseFloat(menu.price) > 0 &&
-                                `${parseFloat(menu.price) % 1 === 0
-                                    ? parseInt(menu.price)
-                                    : parseFloat(menu.price).toFixed(2)}`
-                            }
-                        </span>
-                        <span>ราคาเริ่มต้น</span>
-                    </div>
+                    {!hidePrice && (
+                        <div className="price-de">
+                            <span>
+                                {parseFloat(menu.price) > 0 &&
+                                    `${parseFloat(menu.price) % 1 === 0
+                                        ? parseInt(menu.price)
+                                        : parseFloat(menu.price).toFixed(2)}`
+                                }
+                            </span>
+                            <span>ราคาเริ่มต้น</span>
+                        </div>
+                    )}
                 </div>
                 {[...choiceGroups]
                     .sort((a, b) => (b.is_required ? 1 : 0) - (a.is_required ? 1 : 0))
@@ -165,7 +168,7 @@ function ChoicePopup({ menu, choiceGroups, onClose, onConfirm, apiBase }) {
                                                 <div className="extra-price">
                                                     <span>{choice.label}</span>
                                                     <span>
-                                                        {parseFloat(choice.extra_price) > 0 &&
+                                                        {!hidePrice && parseFloat(choice.extra_price) > 0 &&
                                                             `+${parseFloat(choice.extra_price) % 1 === 0
                                                                 ? parseInt(choice.extra_price)
                                                                 : parseFloat(choice.extra_price).toFixed(2)}`
@@ -199,7 +202,10 @@ function ChoicePopup({ menu, choiceGroups, onClose, onConfirm, apiBase }) {
                     className='btn-el'
                     onClick={handleAddToCart}
                 >
-                    เพิ่มไปยังตะกร้า - {totalPrice}
+                    เพิ่มไปยังตะกร้า
+                    {!hidePrice &&
+                        <> - {totalPrice % 1 === 0 ? parseInt(totalPrice) : totalPrice.toFixed(2)}</>
+                    }
                 </button>
             </div>
         </div>

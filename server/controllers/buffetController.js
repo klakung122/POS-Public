@@ -80,3 +80,49 @@ export const updateBuffet = async (req, res) => {
         res.status(500).json({ error: "Database error", detail: err.message });
     }
 };
+
+export const getBuffetMenusByTableId = async (req, res) => {
+    const { table_id } = req.query;
+
+    // 1. หาบิลล่าสุดของโต๊ะนี้
+    const [billRows] = await db.query(
+        `SELECT id FROM bill_headers WHERE table_id=? AND status='pending' ORDER BY created_at DESC LIMIT 1`,
+        [table_id]
+    );
+    if (!billRows.length) return res.json([]); // ⬅️ อาจจบตรงนี้
+
+    const bill_id = billRows[0].id;
+
+    // 2. หาหัวบุฟเฟ่ต์ที่เลือกในบิลนี้
+    const [bfRows] = await db.query(
+        `SELECT buffet_id FROM bill_buffets WHERE bill_id=?`,
+        [bill_id]
+    );
+    const buffetIds = bfRows.map(row => row.buffet_id);
+    if (!buffetIds.length) return res.json([]); // ⬅️ อาจจบตรงนี้
+
+    // 3. ดึงเมนูทั้งหมดในหัวที่เลือก
+    const [menuRows] = await db.query(
+        `SELECT 
+      bmi.menu_id, 
+      bmi.buffet_id, 
+      b.name as buffet_name,
+      bmi.is_buffet_included, 
+      m.name, 
+      m.price, 
+      m.image_url,
+      m.category_id,
+      c.name as category_name
+   FROM buffet_menu_items bmi
+   JOIN menus m ON bmi.menu_id = m.id
+   JOIN buffets b ON bmi.buffet_id = b.id
+   JOIN menu_categories c ON m.category_id = c.id
+   WHERE bmi.buffet_id IN (${buffetIds.map(() => '?').join(',')})
+   AND m.is_active = 1
+  `,
+        buffetIds
+    );
+
+    res.json(menuRows);
+
+};

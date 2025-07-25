@@ -22,6 +22,36 @@ function Index_cus() {
   const [table, setTable] = useState(null);
   const [error, setError] = useState('');
   const [cartItemsFromDB, setCartItemsFromDB] = useState([]);
+  const [buffetEnabled, setBuffetEnabled] = useState(false);
+  const [buffetMenus, setBuffetMenus] = useState([]);
+  const [buffets, setBuffets] = useState([]);
+
+  useEffect(() => {
+    axios.get(`${API_BASE}/api/settings/buffet`)
+      .then(res => setBuffetEnabled(res.data.status === 1));
+  }, []);
+
+  useEffect(() => {
+    if (!buffetEnabled || !table) return;
+    axios.get(`${API_BASE}/api/buffets/menus?table_id=${table.id}`)
+      .then(res => {
+        // สมมติ res.data เป็น [{menu_id: 12, is_buffet_included: 1, ...เมนู...}]
+        const menus = res.data.map(menu => ({
+          ...menu,
+          id: menu.menu_id, // แปลงเป็น id
+          // ถ้า menu.is_buffet_included ยังไม่อยู่ใน object หลัก ให้แปะเข้าไปเลย
+          is_buffet_included: menu.is_buffet_included,
+        }));
+        setBuffetMenus(menus);
+      });
+  }, [buffetEnabled, table]);
+
+  useEffect(() => {
+    if (buffetEnabled && table) {
+      axios.get(`${API_BASE}/api/bill-buffets?table_id=${table.id}`)
+        .then(res => setBuffets(res.data));
+    }
+  }, [buffetEnabled, table]);
 
   const getUniqueCartCount = () => {
     const uniqueSet = new Set();
@@ -97,33 +127,34 @@ function Index_cus() {
   }, [menuWithChoice]);
 
   const addToCart = async (menu, selectedChoices, note = '') => {
+    const isBuffet = buffetEnabled && menu.is_buffet_included === 1;
+    const price = isBuffet ? 0 : parseFloat(menu.price) || 0;
+
     const newItem = {
-      id: Date.now().toString(), // สำหรับ frontend แสดงผล
+      id: Date.now().toString(),
       menu,
       quantity: 1,
       choices: selectedChoices,
       note,
+      price,
     };
 
-    // 👉 1. เพิ่มลง state ก่อน (เพื่อให้แสดงผลทันที)
     setCartItems(prev => [...prev, newItem]);
 
-    // 👉 2. เชื่อม API เพื่อบันทึกจริง
     try {
       await axios.post(`${API_BASE}/api/cart/add`, {
-        table_id: table.id, // ⬅️ จาก useState ที่โหลดไว้จาก token
+        table_id: table.id,
         menu_id: menu.id,
         quantity: 1,
         note,
-        choices: selectedChoices.map(choice => choice.id), // ส่งเฉพาะ id
+        choices: selectedChoices.map(choice => choice.id),
+        price, // <--- เพิ่มตรงนี้
       });
-      const resCount = await axios.get(`${API_BASE}/api/cart/count/${table.id}`);
+      // (optionally update cart count or etc)
     } catch (err) {
       console.error('❌ เพิ่มเข้า backend ไม่สำเร็จ:', err);
-      // ❗ Optional: ลบออกจาก state ถ้าอยากให้ตรงกับ backend จริง
     }
   };
-
 
   const handleNavigate = (path) => {
     navigate(path);
@@ -151,6 +182,14 @@ function Index_cus() {
       menu.name.toLowerCase().includes(searchTerm.toLowerCase())
     )
     : menus.filter(menu =>
+      activeCategory === 'All' ? true : menu.category_name === activeCategory
+    );
+
+  const filteredBuffetMenus = isSearch
+    ? buffetMenus.filter(menu =>
+      menu.name.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+    : buffetMenus.filter(menu =>
       activeCategory === 'All' ? true : menu.category_name === activeCategory
     );
 
@@ -245,52 +284,66 @@ function Index_cus() {
               ))}
             </div>
 
-            <div className="menu-con">
-              <span className='sub-head'>
-                {searchTerm ? `ค้นหา: "${searchTerm}"` : activeCategory}
-              </span>
+            {buffetEnabled ? (
+              <div className="menu-con">
+                <span className='sub-head'>
+                  {searchTerm ? `ค้นหา: "${searchTerm}"` : activeCategory}
+                </span>
 
-              {noMenusAtAll ? (
-                <div className="no-data-message">
-                  <span>ไม่มีข้อมูลเมนูในระบบ</span>
-                </div>
-              ) : noResults ? (
-                <div className="no-data-message">
-                  <span>ไม่พบเมนูที่ค้นหา</span>
-                </div>
-              ) : noCategoryResults ? (
-                <div className="no-data-message">
-                  <span>ไม่มีเมนูในหมวดนี้</span>
-                </div>
-              ) : (
-                filteredMenus.map(menu => (
-                  <div key={menu.id}>
-                    <div className="pop-menus" onClick={() => openChoicePopup(menu)}>
-                      <img
-                        src={menu.image_url
-                          ? `${API_BASE}/uploads/${menu.image_url}`
-                          : `${API_BASE}/uploads/noimage.jpeg`}
-                        alt=""
-                      />
-                      <div className="menus-span">
-                        <span className='menu-name'>{menu.name}</span>
-                        <span>{parseFloat(menu.price) > 0 &&
-                          `${parseFloat(menu.price) % 1 === 0
-                            ? parseInt(menu.price)
-                            : parseFloat(menu.price).toFixed(2)}`
-                        } บาท</span>
-                      </div>
-                      <div className="add-menu">
-                        {getMenuQuantity(menu.id) > 0 ? (
-                          <>
-                            <FaMinus
-                              className='minus'
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                decreaseQty(menu);
-                              }}
-                            />
-                            <span>{getMenuQuantity(menu.id)}</span>
+                {buffetMenus.length === 0 ? (
+                  <div className="no-data-message">
+                    <span>
+                      ยังไม่ได้เลือกหัวบุฟเฟ่ต์
+                    </span>
+                  </div>
+                ) : filteredBuffetMenus.length === 0 ? (
+                  <div className="no-data-message">
+                    <span>
+                      {isSearch
+                        ? "ไม่พบเมนูที่ค้นหา"
+                        : "ไม่มีเมนูในหมวดนี้"}
+                    </span>
+                  </div>
+                ) : (
+                  filteredBuffetMenus.map(menu => (
+                    <div key={menu.id}>
+                      <div className="pop-menus" onClick={() => openChoicePopup(menu)}>
+                        <img
+                          src={menu.image_url
+                            ? `${API_BASE}/uploads/${menu.image_url}`
+                            : `${API_BASE}/uploads/noimage.jpeg`}
+                          alt=""
+                        />
+                        <div className="menus-span">
+                          <span className='menu-name'>{menu.name}</span>
+                          <span>
+                            {menu.is_buffet_included === 1
+                              ? '0 บาท'
+                              : (parseFloat(menu.price) % 1 === 0
+                                ? parseInt(menu.price)
+                                : parseFloat(menu.price).toFixed(2)) + ' บาท'}
+                          </span>
+                        </div>
+                        <div className="add-menu">
+                          {getMenuQuantity(menu.id) > 0 ? (
+                            <>
+                              <FaMinus
+                                className='minus'
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  decreaseQty(menu);
+                                }}
+                              />
+                              <span>{getMenuQuantity(menu.id)}</span>
+                              <FaPlus
+                                className='plus'
+                                onClick={(e) => {
+                                  e.stopPropagation(); // 🛑 หยุดคลิกทะลุไปที่ pop-menus
+                                  increaseQty(menu);
+                                }}
+                              />
+                            </>
+                          ) : (
                             <FaPlus
                               className='plus'
                               onClick={(e) => {
@@ -298,23 +351,86 @@ function Index_cus() {
                                 increaseQty(menu);
                               }}
                             />
-                          </>
-                        ) : (
-                          <FaPlus
-                            className='plus'
-                            onClick={(e) => {
-                              e.stopPropagation(); // 🛑 หยุดคลิกทะลุไปที่ pop-menus
-                              increaseQty(menu);
-                            }}
-                          />
-                        )}
+                          )}
+                        </div>
                       </div>
+                      <div className="line-pop" />
                     </div>
-                    <div className="line-pop" />
+                  ))
+                )}
+              </div>
+            ) : (
+              <div className="menu-con">
+                <span className='sub-head'>
+                  {searchTerm ? `ค้นหา: "${searchTerm}"` : activeCategory}
+                </span>
+
+                {noMenusAtAll ? (
+                  <div className="no-data-message">
+                    <span>ไม่มีข้อมูลเมนูในระบบ</span>
                   </div>
-                ))
-              )}
-            </div>
+                ) : noResults ? (
+                  <div className="no-data-message">
+                    <span>ไม่พบเมนูที่ค้นหา</span>
+                  </div>
+                ) : noCategoryResults ? (
+                  <div className="no-data-message">
+                    <span>ไม่มีเมนูในหมวดนี้</span>
+                  </div>
+                ) : (
+                  filteredMenus.map(menu => (
+                    <div key={menu.id}>
+                      <div className="pop-menus" onClick={() => openChoicePopup(menu)}>
+                        <img
+                          src={menu.image_url
+                            ? `${API_BASE}/uploads/${menu.image_url}`
+                            : `${API_BASE}/uploads/noimage.jpeg`}
+                          alt=""
+                        />
+                        <div className="menus-span">
+                          <span className='menu-name'>{menu.name}</span>
+                          <span>{parseFloat(menu.price) > 0 &&
+                            `${parseFloat(menu.price) % 1 === 0
+                              ? parseInt(menu.price)
+                              : parseFloat(menu.price).toFixed(2)}`
+                          } บาท</span>
+                        </div>
+                        <div className="add-menu">
+                          {getMenuQuantity(menu.id) > 0 ? (
+                            <>
+                              <FaMinus
+                                className='minus'
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  decreaseQty(menu);
+                                }}
+                              />
+                              <span>{getMenuQuantity(menu.id)}</span>
+                              <FaPlus
+                                className='plus'
+                                onClick={(e) => {
+                                  e.stopPropagation(); // 🛑 หยุดคลิกทะลุไปที่ pop-menus
+                                  increaseQty(menu);
+                                }}
+                              />
+                            </>
+                          ) : (
+                            <FaPlus
+                              className='plus'
+                              onClick={(e) => {
+                                e.stopPropagation(); // 🛑 หยุดคลิกทะลุไปที่ pop-menus
+                                increaseQty(menu);
+                              }}
+                            />
+                          )}
+                        </div>
+                      </div>
+                      <div className="line-pop" />
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
 
             {showChoicePopup && menuWithChoice && (
               <ChoicePopup
@@ -326,6 +442,7 @@ function Index_cus() {
                   await updateCart(); // ✅ อัปเดต cart
                 }}
                 apiBase={API_BASE} // ✅ ส่งเข้าไปตรงนี้
+                buffetEnabled={buffetEnabled}
               />
             )}
 

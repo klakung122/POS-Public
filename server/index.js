@@ -13,6 +13,7 @@ import billsRoutes from './routes/billsRoutes.js';
 import settingsRoutes from './routes/settingsRoutes.js';
 import buffetRoutes from './routes/buffetRoutes.js';
 import buffetMenuItemsRoutes from './routes/buffetMenuItemsRoutes.js';
+import billbuffetsRoutes from './routes/billbuffetsRoutes.js';
 import path from 'path';
 import { Server } from 'socket.io';
 import http from 'http';
@@ -38,9 +39,11 @@ app.use('/api', authRoutes);
 
 app.use('/api/settings', settingsRoutes);
 
-app.use("/api/buffets", buffetRoutes);
-
 app.use("/api/buffet-menu-items", buffetMenuItemsRoutes);
+
+app.use("/api/bill-buffets", billbuffetsRoutes);
+
+app.use("/api/buffets", buffetRoutes);
 
 app.use('/api/bills', billsRoutes);
 

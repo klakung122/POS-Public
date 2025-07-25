@@ -10,9 +10,16 @@ export async function getBillById(req, res) {
             return res.status(404).json({ message: 'ไม่พบใบแจ้งหนี้นี้' });
 
         const header = headerRows[0];
-        const [items] = await db.query(
-            'SELECT * FROM bill_items WHERE bill_id = ?', [bill_id]
-        );
+        const [items] = await db.query(`
+  SELECT 
+    bi.*, 
+    bmi.is_buffet_included
+  FROM bill_items bi
+  LEFT JOIN bill_headers bh ON bh.id = bi.bill_id
+  LEFT JOIN bill_buffets bb ON bb.bill_id = bh.id
+  LEFT JOIN buffet_menu_items bmi ON bmi.menu_id = bi.menu_id AND bmi.buffet_id = bb.buffet_id
+  WHERE bi.bill_id = ?
+`, [bill_id]);
         // ดึง choices ของแต่ละรายการ
         const itemsWithChoices = await Promise.all(
             items.map(async item => {
@@ -23,9 +30,18 @@ export async function getBillById(req, res) {
             })
         );
 
+        const [buffets] = await db.query(
+            `SELECT bb.*, b.name, b.price
+   FROM bill_buffets bb
+   JOIN buffets b ON bb.buffet_id = b.id
+   WHERE bb.bill_id = ?`,
+            [bill_id]
+        );
+
         res.json({
             ...header,
             items: itemsWithChoices,
+            buffets // <--- เพิ่ม object buffet ที่เลือกแนบไปด้วย
         });
     } catch (err) {
         res.status(500).json({ message: 'server error' });

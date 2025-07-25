@@ -37,7 +37,7 @@ export const getTableStats = async (req, res) => {
 
 export const openTable = async (req, res) => {
     try {
-        const { table_id, customer_count, user_id, username, user_name } = req.body;
+        const { table_id, customer_count, user_id, username, user_name, buffets = [] } = req.body;
         const token = uuidv4();
 
         const [rows] = await db.query(
@@ -89,7 +89,6 @@ export const openTable = async (req, res) => {
         if (pendingBills.length > 0) {
             bill_id = pendingBills[0].id;
         } else {
-            // ต้องใส่ user_name ด้วย!
             const [billHeaderResult] = await db.query(
                 `INSERT INTO bill_headers
                 (bill_name, table_id, table_name, area_name, user_id, username, user_name, total_price, status, created_at)
@@ -108,6 +107,61 @@ export const openTable = async (req, res) => {
             bill_id = billHeaderResult.insertId;
         }
 
+        let totalBuffet = 0;
+
+        if (Array.isArray(buffets) && buffets.length > 0) {
+            // ตรวจสอบก่อนว่าหัวไหนบันทึกไปแล้วในบิลนี้หรือยัง
+            const [existingBuffetRows] = await db.query(
+                'SELECT buffet_id FROM bill_buffets WHERE bill_id = ?',
+                [bill_id]
+            );
+            const existingBuffetIds = existingBuffetRows.map(row => row.buffet_id);
+
+            for (const b of buffets) {
+                if (!existingBuffetIds.includes(b.buffet_id)) {
+                    // 1. ดึงรายละเอียด buffet
+                    const [rows] = await db.query(
+                        'SELECT name, price FROM buffets WHERE id = ?',
+                        [b.buffet_id]
+                    );
+                    const name = rows[0]?.name || "บุฟเฟ่ต์";
+                    const price = rows[0]?.price ? Number(rows[0].price) : 0;
+
+                    await db.query(
+                        'INSERT INTO bill_buffets (bill_id, buffet_id, quantity) VALUES (?, ?, ?)',
+                        [bill_id, b.buffet_id, b.quantity]
+                    );
+
+                    // 3. เพิ่มลง bill_items ด้วย
+                    await db.query(
+                        `INSERT INTO bill_items (bill_id, menu_id, menu_name, quantity, total_price, note)
+                VALUES (?, NULL, ?, ?, ?, ?)`,
+                        [bill_id, `[บุฟเฟ่ต์] ${name}`, b.quantity, price * b.quantity, '']
+                    );
+
+                    // 4. รวมราคารอบนี้
+                    totalBuffet += price * b.quantity;
+                }
+            }
+
+            // *** หลัง loop เพิ่มหัวบุฟเฟ่ต์เสร็จ ***
+            // ดึง total_price เดิม (กันกรณีเปิดโต๊ะแล้วไปเพิ่มเมนูทีหลัง)
+            const [headerRows] = await db.query(
+                'SELECT total_price FROM bill_headers WHERE id = ?',
+                [bill_id]
+            );
+            const currentTotal = headerRows[0] ? Number(headerRows[0].total_price) : 0;
+
+            // รวมราคารวมเดิมกับราคารอบนี้
+            const newTotal = currentTotal + totalBuffet;
+
+            // อัปเดตราคาใน bill_headers
+            await db.query(
+                'UPDATE bill_headers SET total_price = ? WHERE id = ?',
+                [newTotal, bill_id]
+            );
+        }
+
         res.json({
             message: 'เปิดโต๊ะสำเร็จ',
             order_url: `http://localhost:5173/order/${token}`,
@@ -119,7 +173,6 @@ export const openTable = async (req, res) => {
         res.status(500).json({ message: 'เกิดข้อผิดพลาดในการเปิดโต๊ะ' });
     }
 };
-
 
 export const closeTable = async (req, res) => {
     const { table_id, force } = req.body;

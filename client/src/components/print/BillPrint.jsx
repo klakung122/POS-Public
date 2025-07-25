@@ -2,15 +2,23 @@ const API_BASE = import.meta.env.VITE_API_BASE;
 import './BillPrint.css';
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import axios from 'axios';
+
 
 function BillPrint() {
     const { bill_id } = useParams();
     const [bill, setBill] = useState(null);
+    const [enabled, setEnabled] = useState(false);
 
     useEffect(() => {
-        fetch(`${API_BASE}/api/bills/${bill_id}`)
-            .then(res => res.json())
-            .then(setBill);
+        axios.get(`${API_BASE}/api/settings/buffet`)
+            .then(res => setEnabled(res.data.status === 1));
+    }, []);
+
+
+    useEffect(() => {
+        axios.get(`${API_BASE}/api/bills/${bill_id}`)
+            .then(res => setBill(res.data))
     }, [bill_id]);
 
     if (!bill) return <div>Loading...</div>;
@@ -40,38 +48,47 @@ function BillPrint() {
                     </tr>
                 </thead>
                 <tbody>
-                    {bill.items.map(item => (
-                        <tr key={item.id}>
-                            <td>
-                                {item.menu_name}
-                                {item.choices.length > 0 &&
-                                    <div style={{ fontSize: 11, color: '#444' }}>
-                                        {item.choices.map(c => c.choice_label).join(", ")}
-                                    </div>
-                                }
-                            </td>
-                            <td>{item.quantity}</td>
-                            <td style={{ textAlign: 'right' }}>{Number(item.total_price).toFixed(2)}</td>
-                        </tr>
-                    ))}
+                    {bill.items &&
+                        bill.items
+                            .filter(item => item.is_buffet_included !== 1)
+                            .map(item => (
+                                <tr key={item.id}>
+                                    <td>
+                                        {item.menu_name}
+                                        {item.choices && item.choices.length > 0 &&
+                                            <div style={{ fontSize: 11, color: '#444' }}>
+                                                {item.choices.map(c => c.choice_label).join(", ")}
+                                            </div>
+                                        }
+                                    </td>
+                                    <td>{item.quantity}</td>
+                                    <td style={{ textAlign: 'right' }}>
+                                        {Number(item.total_price).toFixed(2)}
+                                    </td>
+                                </tr>
+                            ))
+                    }
                 </tbody>
                 <tfoot>
                     <tr>
                         <td colSpan={2} style={{ textAlign: 'right' }}>รวม</td>
-                        <td style={{ textAlign: 'right' }}>{Number(bill.total_price).toFixed(2)}</td>
+                        <td style={{ textAlign: 'right' }}>
+                            {Number(bill.total_price).toFixed(2)}
+                        </td>
                     </tr>
                 </tfoot>
             </table>
 
             <hr style={{ border: 'none', borderTop: '1px dashed #bbb', margin: '6px 0' }} />
 
-            <div style={{ fontSize: 12 }}>วันที่: {bill.close_at && new Date(bill.close_at).toLocaleString("th-TH", {
-                year: 'numeric',
-                month: '2-digit',
-                day: '2-digit',
-                hour: '2-digit',
-                minute: '2-digit'
-            })}
+            <div style={{ fontSize: 12 }}>
+                วันที่: {bill.close_at && new Date(bill.close_at).toLocaleString("th-TH", {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                })}
             </div>
 
             <div className="receipt-thanks">ขอบคุณที่ใช้บริการค่ะ</div>
