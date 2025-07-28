@@ -15,7 +15,6 @@ function BillPrint() {
             .then(res => setEnabled(res.data.status === 1));
     }, []);
 
-
     useEffect(() => {
         axios.get(`${API_BASE}/api/bills/${bill_id}`)
             .then(res => setBill(res.data))
@@ -80,10 +79,54 @@ function BillPrint() {
                     }
                 </tbody>
                 <tfoot>
+                    {(Number(bill.vat_percent) > 0 || Number(bill.service_charge_percent) > 0) && (
+                        <tr>
+                            <td colSpan={2} style={{ textAlign: 'right' }}>รวม</td>
+                            <td style={{ textAlign: 'right' }}>
+                                {Number(bill.subtotal_price).toFixed(2)}
+                            </td>
+                        </tr>
+                    )}
+                    {Number(bill.service_charge_percent) > 0 && (
+                        <tr>
+                            <td colSpan={2} style={{ textAlign: 'right' }}>ค่าบริการ({bill.service_charge_percent}%)</td>
+                            <td style={{ textAlign: 'right' }}>
+                                {Number(bill.service_charge_amount).toFixed(2)}
+                            </td>
+                        </tr>
+                    )}
+                    {Number(bill.vat_percent) > 0 && (
+                        <tr>
+                            <td colSpan={2} style={{ textAlign: 'right' }}>
+                                VAT ({bill.vat_percent}%)
+                            </td>
+                            <td style={{ textAlign: 'right' }}>
+                                {bill.vat_mode === 'include'
+                                    ? (
+                                        (
+                                            Number(bill.total_price) * Number(bill.vat_percent) /
+                                            (100 + Number(bill.vat_percent))
+                                        ).toFixed(2)
+                                    )
+                                    : (
+                                        Number(bill.vat_amount).toFixed(2)
+                                    )
+                                }
+                            </td>
+                        </tr>
+                    )}
+                    {bill.rounding_mode !== 'none' && (
+                        <tr>
+                            <td colSpan={2} style={{ textAlign: 'right' }}>ปัดเศษ</td>
+                            <td style={{ textAlign: 'right' }}>
+                                {(bill.rounding_amount > 0 ? '+' : '') + Number(bill.rounding_amount ?? 0).toFixed(2)}
+                            </td>
+                        </tr>
+                    )}
                     <tr>
-                        <td colSpan={2} style={{ textAlign: 'right' }}>รวม</td>
+                        <td colSpan={2} style={{ textAlign: 'right' }}>ยอดสุทธิ</td>
                         <td style={{ textAlign: 'right' }}>
-                            {Number(bill.total_price).toFixed(2)}
+                            {Number(bill.final_price).toFixed(2)}
                         </td>
                     </tr>
                 </tfoot>

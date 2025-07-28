@@ -49,7 +49,6 @@
 }
 
 .switch-bff {
-    padding: 20px 0;
     display: flex;
     align-items: center;
     gap: 60px;
@@ -92,4 +91,49 @@
 .addonbff:hover {
     background-color: #007bff;
     color: #fff;
+}
+
+/* Purchase */
+
+.purchase-con {
+    display: flex;
+    flex-direction: column;
+    width: 60vh;
+    gap: 20px;
+}
+
+.purchase-con .btn-con .btn-el {
+    margin-top: 30px;
+    width: 300px;
+}
+
+.switch-con {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.switch-pcs {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 22px;
+}
+
+.label-input {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.label-input input {
+    font-size: 18px;
+    width: 40px;
+    padding: 10px;
+    border-color: #213547;
+}
+
+.label-input select {
+    font-size: 16px;
+    padding: 10px;
 }

@@ -41,7 +41,11 @@
 .bill-print tfoot td {
     border-bottom: none;
     font-weight: bold;
-    font-size: 15px;
+    font-size: 13px;
+}
+
+.bill-print tfoot tr:last-child td {
+    font-size: 17px;
 }
 
 .receipt-thanks {

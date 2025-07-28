@@ -80,19 +80,32 @@ export const openTable = async (req, res) => {
         // ถ้าอยากได้ BLL16072401 ก็ใช้ .format('DDMMYY') ได้เหมือนเดิม
 
         // เช็คบิลค้าง
+
+        const [vatSetting] = await db.query("SELECT * FROM settings WHERE name = 'vat_percent' LIMIT 1");
+        const [svcSetting] = await db.query("SELECT * FROM settings WHERE name = 'service_charge_percent' LIMIT 1");
+        const [roundingSetting] = await db.query("SELECT * FROM settings WHERE name = 'rounding_mode' LIMIT 1");
+
+        const vat_percent = vatSetting[0]?.status === 1 ? Number(vatSetting[0].value || 0) : 0;
+        const vat_mode = vatSetting[0]?.mode === 'include' ? 'include' : 'exclude';
+        const service_charge_percent = svcSetting[0]?.status === 1 ? Number(svcSetting[0].value || 0) : 0;
+        const rounding_mode = roundingSetting[0]?.mode || 'none';
+
+        let bill_id;
         const [pendingBills] = await db.query(
             "SELECT id FROM bill_headers WHERE table_id = ? AND status = 'pending'",
             [table_id]
         );
 
-        let bill_id;
         if (pendingBills.length > 0) {
             bill_id = pendingBills[0].id;
         } else {
             const [billHeaderResult] = await db.query(
                 `INSERT INTO bill_headers
-                (bill_name, table_id, table_name, area_name, user_id, username, user_name, total_price, status, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, 0.00, 'pending', ?)`,
+   (bill_name, table_id, table_name, area_name, user_id, username, user_name,
+    total_price, subtotal_price, vat_percent, vat_amount, vat_mode, service_charge_percent, service_charge_amount,
+    status, created_at, rounding_mode)
+   VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, ?, 0, 0, 'pending', ?, ?)
+  `,
                 [
                     billName,
                     table_id,
@@ -101,7 +114,9 @@ export const openTable = async (req, res) => {
                     user_id,
                     username,
                     user_name,
-                    openedAtStr
+                    vat_mode,
+                    openedAtStr,
+                    rounding_mode
                 ]
             );
             bill_id = billHeaderResult.insertId;
@@ -161,6 +176,66 @@ export const openTable = async (req, res) => {
                 [newTotal, bill_id]
             );
         }
+
+        const subtotal_price = isNaN(totalBuffet) ? 0 : totalBuffet;
+
+        const service_charge_amount = +(subtotal_price * (service_charge_percent / 100)).toFixed(2);
+
+        const vat_base = vat_mode === 'include'
+            ? subtotal_price - (subtotal_price * vat_percent / (100 + vat_percent))
+            : subtotal_price + service_charge_amount;
+
+        const vat_amount = +(vat_base * (vat_percent / 100)).toFixed(2);
+
+        const total_price = vat_mode === 'include'
+            ? subtotal_price + service_charge_amount
+            : subtotal_price + service_charge_amount + vat_amount;
+
+        function applyRounding(total, mode) {
+            let rounded = total;
+
+            if (mode === 'nearest') {
+                rounded = Math.round(total);
+            } else if (mode === 'up') {
+                rounded = Math.ceil(total);
+            } else if (mode === 'down') {
+                rounded = Math.floor(total);
+            }
+
+            const roundingAmount = +(rounded - total).toFixed(2);
+            return {
+                finalPrice: +rounded.toFixed(2),
+                roundingAmount
+            };
+        }
+
+        const { finalPrice, roundingAmount } = applyRounding(total_price, rounding_mode || 'none');
+
+        await db.query(
+            `UPDATE bill_headers SET 
+        total_price = ?, 
+        subtotal_price = ?, 
+        vat_percent = ?, 
+        vat_amount = ?, 
+        vat_mode = ?, 
+        service_charge_percent = ?, 
+        service_charge_amount = ?, 
+        rounding_amount = ?, 
+        final_price = ? 
+     WHERE id = ?`,
+            [
+                total_price,
+                subtotal_price,
+                vat_percent,
+                vat_amount,
+                vat_mode,
+                service_charge_percent,
+                service_charge_amount,
+                roundingAmount,
+                finalPrice,
+                bill_id
+            ]
+        );
 
         res.json({
             message: 'เปิดโต๊ะสำเร็จ',

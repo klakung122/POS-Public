@@ -316,33 +316,30 @@ export const completeOrder = async (req, res) => {
         // 4. ดึงรายการใน order นี้
         const [orderItems] = await conn.query("SELECT * FROM order_items WHERE order_id = ?", [order_id]);
 
+        // LOOP: insert/update bill_items และ choices
         for (const item of orderItems) {
-            // 5. choices ของ order_item นี้
             const [itemChoices] = await conn.query(
                 "SELECT choice_id, choice_label FROM order_item_choices WHERE order_item_id = ?",
                 [item.id]
             );
 
-            // 6. ดึง bill_items ที่ menu_id, note เดียวกันในบิลนี้
             const [billItems] = await conn.query(
                 "SELECT * FROM bill_items WHERE bill_id = ? AND menu_id = ? AND note <=> ?",
                 [billId, item.menu_id, item.note || null]
             );
+
             let found = false;
 
             for (const bItem of billItems) {
-                // 7. เช็ค choices ว่าตรงกันไหม
                 const [bChoices] = await conn.query(
                     "SELECT choice_id FROM bill_item_choices WHERE bill_item_id = ?",
                     [bItem.id]
                 );
-                // ทำ array สำหรับเทียบ
+
                 const itemChoiceIds = itemChoices.map(c => String(c.choice_id)).sort();
                 const billChoiceIds = bChoices.map(c => String(c.choice_id)).sort();
 
-                // ถ้า choices เหมือนกันเป๊ะ
                 if (JSON.stringify(itemChoiceIds) === JSON.stringify(billChoiceIds)) {
-                    // update quantity/total_price
                     await conn.query(
                         "UPDATE bill_items SET quantity = quantity + ?, total_price = total_price + ? WHERE id = ?",
                         [item.quantity, item.total_price, bItem.id]
@@ -353,13 +350,11 @@ export const completeOrder = async (req, res) => {
             }
 
             if (!found) {
-                // 8. insert bill_item ใหม่
                 const [billItemResult] = await conn.query(
                     "INSERT INTO bill_items (bill_id, menu_id, menu_name, quantity, total_price, note) VALUES (?, ?, ?, ?, ?, ?)",
                     [billId, item.menu_id, item.menu_name, item.quantity, item.total_price, item.note]
                 );
                 const billItemId = billItemResult.insertId;
-                // insert choices ด้วย
                 for (const choice of itemChoices) {
                     await conn.query(
                         "INSERT INTO bill_item_choices (bill_item_id, choice_id, choice_label) VALUES (?, ?, ?)",
@@ -369,10 +364,80 @@ export const completeOrder = async (req, res) => {
             }
         }
 
-        await conn.query(
-            "UPDATE bill_headers SET total_price = (SELECT IFNULL(SUM(total_price),0) FROM bill_items WHERE bill_id = ?) WHERE id = ?",
-            [billId, billId]
+        // ✅ คำนวณราคาหลังจาก loop จบแล้ว
+        const [[billConfig]] = await conn.query(
+            "SELECT service_charge_percent, vat_percent, vat_mode, rounding_mode FROM bill_headers WHERE id = ?",
+            [billId]
         );
+
+        const [[{ subtotal_price }]] = await conn.query(
+            "SELECT IFNULL(SUM(total_price), 0) AS subtotal_price FROM bill_items WHERE bill_id = ?",
+            [billId]
+        );
+
+        function applyRounding(total, mode) {
+            let rounded = total;
+
+            if (mode === 'nearest') {
+                // ปัดเป็นจำนวนเต็มแบบปกติ: 0.5 ขึ้น, ต่ำกว่าปัดลง
+                rounded = Math.round(total);
+            } else if (mode === 'up') {
+                rounded = Math.ceil(total);
+            } else if (mode === 'down') {
+                rounded = Math.floor(total);
+            }
+
+            const roundingAmount = +(rounded - total).toFixed(2);
+            return {
+                finalPrice: +rounded.toFixed(2),
+                roundingAmount
+            };
+        }
+
+        const scPercent = Number(billConfig.service_charge_percent || 0);
+        const vatPercent = Number(billConfig.vat_percent || 0);
+        const vatMode = billConfig.vat_mode || 'exclude';
+
+        const serviceChargeAmount = +(subtotal_price * scPercent / 100).toFixed(2);
+
+        let vatAmount = 0;
+        let totalPrice = 0;
+
+        if (vatMode === 'exclude') {
+            vatAmount = +((subtotal_price + serviceChargeAmount) * vatPercent / 100).toFixed(2);
+            totalPrice = +(subtotal_price + serviceChargeAmount + vatAmount).toFixed(2);
+        } else {
+            const totalBeforeVat = +(Number(subtotal_price) + Number(serviceChargeAmount)).toFixed(2);
+            vatAmount = +(totalBeforeVat * vatPercent / (100 + vatPercent)).toFixed(2);
+            totalPrice = totalBeforeVat;
+        }
+
+        const { finalPrice, roundingAmount } = applyRounding(totalPrice, billConfig.rounding_mode || 'none');
+
+        try {
+            await conn.query(
+                `UPDATE bill_headers SET 
+        subtotal_price = ?, 
+        service_charge_amount = ?, 
+        vat_amount = ?, 
+        total_price = ?, 
+        rounding_amount = ?, 
+        final_price = ?
+     WHERE id = ?`,
+                [
+                    subtotal_price,
+                    serviceChargeAmount,
+                    vatAmount,
+                    totalPrice,
+                    roundingAmount,
+                    finalPrice,
+                    billId
+                ]
+            );
+        } catch (err) {
+            console.error("❌ UPDATE bill_headers failed:", err);
+            throw err;
+        }
 
         conn.release();
         res.json({ success: true });

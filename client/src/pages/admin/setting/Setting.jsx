@@ -4,6 +4,7 @@ import Sidebar from '../../../components/sidebar/Sidebar';
 import Box from '../../../components/box/Box';
 import TableSetting from './TableSetting';
 import Buffet from './Buffet';
+import Purchase from './Purchase';
 
 function Setting() {
     const [activeComponent, setActiveComponent] = useState(() => {
@@ -35,6 +36,13 @@ function Setting() {
 
                     <Box
                         className='box box-ms'
+                        title="การชำระเงิน"
+                        onClick={() => handleBoxClick('purchase')}
+                        isActive={activeComponent === 'purchase'}
+                    />
+
+                    <Box
+                        className='box box-ms'
                         title="บุฟเฟ่ต์"
                         onClick={() => handleBoxClick('buffet')}
                         isActive={activeComponent === 'buffet'}
@@ -42,6 +50,7 @@ function Setting() {
                 </div>
 
                 {activeComponent === 'tables' && <TableSetting />}
+                {activeComponent === 'purchase' && <Purchase />}
                 {activeComponent === 'buffet' && <Buffet />}
             </main>
         </>
