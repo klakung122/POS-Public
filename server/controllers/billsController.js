@@ -10,40 +10,65 @@ export async function getBillById(req, res) {
             return res.status(404).json({ message: 'ไม่พบใบแจ้งหนี้นี้' });
 
         const header = headerRows[0];
-        const [items] = await db.query(`
-  SELECT 
-    bi.*, 
-    bmi.is_buffet_included
-  FROM bill_items bi
-  LEFT JOIN bill_headers bh ON bh.id = bi.bill_id
-  LEFT JOIN bill_buffets bb ON bb.bill_id = bh.id
-  LEFT JOIN buffet_menu_items bmi ON bmi.menu_id = bi.menu_id AND bmi.buffet_id = bb.buffet_id
-  WHERE bi.bill_id = ?
-`, [bill_id]);
-        // ดึง choices ของแต่ละรายการ
+
+        // 1. ดึงรายการ bill_items ทั้งหมด
+        const [itemsRaw] = await db.query(
+            `SELECT * FROM bill_items WHERE bill_id = ?`,
+            [bill_id]
+        );
+
+        // 2. ดึง buffet_menu_items ทั้งหมดที่ใช้ใน bill นี้
+        const [buffetMenuRows] = await db.query(
+            `SELECT bmi.menu_id, bmi.is_buffet_included
+       FROM bill_buffets bb
+       JOIN buffet_menu_items bmi ON bb.buffet_id = bmi.buffet_id
+       WHERE bb.bill_id = ?`,
+            [bill_id]
+        );
+
+        // 3. สร้าง Map เพื่อ lookup เมนูว่าร่วมในบุฟเฟ่ต์หรือไม่
+        const buffetIncludedMap = new Map();
+        for (const row of buffetMenuRows) {
+            if (!buffetIncludedMap.has(row.menu_id)) {
+                buffetIncludedMap.set(row.menu_id, row.is_buffet_included);
+            }
+        }
+
+        // 4. map choices และแปะ is_buffet_included
         const itemsWithChoices = await Promise.all(
-            items.map(async item => {
+            itemsRaw.map(async item => {
                 const [choices] = await db.query(
                     'SELECT * FROM bill_item_choices WHERE bill_item_id = ?', [item.id]
                 );
-                return { ...item, choices };
+                return {
+                    ...item,
+                    choices,
+                    is_buffet_included: buffetIncludedMap.get(item.menu_id) ?? null
+                };
             })
         );
 
+        // 5. กรองเมนูที่ is_buffet_included === 1 ออก
+        const filteredItems = itemsWithChoices.filter(
+            item => item.is_buffet_included !== 1
+        );
+
+        // 6. ดึงหัวบุฟเฟ่ต์แนบไปด้วย
         const [buffets] = await db.query(
             `SELECT bb.*, b.name, b.price
-   FROM bill_buffets bb
-   JOIN buffets b ON bb.buffet_id = b.id
-   WHERE bb.bill_id = ?`,
+       FROM bill_buffets bb
+       JOIN buffets b ON bb.buffet_id = b.id
+       WHERE bb.bill_id = ?`,
             [bill_id]
         );
 
         res.json({
             ...header,
-            items: itemsWithChoices,
-            buffets // <--- เพิ่ม object buffet ที่เลือกแนบไปด้วย
+            items: filteredItems,
+            buffets
         });
     } catch (err) {
+        console.error("❌ getBillById error:", err);
         res.status(500).json({ message: 'server error' });
     }
 }

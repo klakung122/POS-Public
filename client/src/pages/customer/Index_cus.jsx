@@ -223,7 +223,7 @@ function Index_cus() {
 
   useEffect(() => {
     const fetchMenus = async () => {
-      const res = await axios.get(`${API_BASE}/api/menus`);
+      const res = await axios.get(`${API_BASE}/api/menus/customer`);
       setMenus(res.data);
     };
     fetchMenus();
@@ -293,7 +293,7 @@ function Index_cus() {
                 {buffetMenus.length === 0 ? (
                   <div className="no-data-message">
                     <span>
-                      ยังไม่ได้เลือกหัวบุฟเฟ่ต์
+                      ไม่พบเมนูในหัวบุฟเฟ่ต์
                     </span>
                   </div>
                 ) : filteredBuffetMenus.length === 0 ? (

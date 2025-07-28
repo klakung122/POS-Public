@@ -103,22 +103,27 @@ export const getBuffetMenusByTableId = async (req, res) => {
 
     // 3. ดึงเมนูทั้งหมดในหัวที่เลือก
     const [menuRows] = await db.query(
-        `SELECT 
-      bmi.menu_id, 
-      bmi.buffet_id, 
-      b.name as buffet_name,
-      bmi.is_buffet_included, 
-      m.name, 
-      m.price, 
-      m.image_url,
-      m.category_id,
-      c.name as category_name
-   FROM buffet_menu_items bmi
-   JOIN menus m ON bmi.menu_id = m.id
-   JOIN buffets b ON bmi.buffet_id = b.id
-   JOIN menu_categories c ON m.category_id = c.id
-   WHERE bmi.buffet_id IN (${buffetIds.map(() => '?').join(',')})
-   AND m.is_active = 1
+        `SELECT *
+FROM (
+  SELECT 
+    bmi.menu_id, 
+    bmi.buffet_id, 
+    b.name AS buffet_name,
+    bmi.is_buffet_included, 
+    m.name, 
+    m.price, 
+    m.image_url,
+    m.category_id,
+    c.name AS category_name,
+    ROW_NUMBER() OVER (PARTITION BY bmi.menu_id ORDER BY bmi.is_buffet_included DESC) as rn
+  FROM buffet_menu_items bmi
+  JOIN menus m ON bmi.menu_id = m.id
+  JOIN buffets b ON bmi.buffet_id = b.id
+  JOIN menu_categories c ON m.category_id = c.id
+  WHERE bmi.buffet_id IN (${buffetIds.map(() => '?').join(',')})
+    AND m.is_active = 1
+) t
+WHERE t.rn = 1
   `,
         buffetIds
     );

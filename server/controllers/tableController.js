@@ -135,7 +135,7 @@ export const openTable = async (req, res) => {
                     // 3. เพิ่มลง bill_items ด้วย
                     await db.query(
                         `INSERT INTO bill_items (bill_id, menu_id, menu_name, quantity, total_price, note)
-                VALUES (?, NULL, ?, ?, ?, ?)`,
+                VALUES (?, NULL, ?, ?, ?, NULL)`,
                         [bill_id, `[บุฟเฟ่ต์] ${name}`, b.quantity, price * b.quantity, '']
                     );
 

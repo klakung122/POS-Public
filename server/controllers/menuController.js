@@ -129,6 +129,32 @@ export const getMenus = async (req, res) => {
     }
 };
 
+export const getMenusByCustomer = async (req, res) => {
+    try {
+        const [rows] = await db.query(`
+            SELECT 
+                m.id,
+                m.name,
+                m.description,
+                m.price,
+                m.image_url,
+                m.is_active,
+                m.category_id,
+                c.name AS category_name,
+                c.sort_order
+            FROM menus m
+            JOIN menu_categories c ON m.category_id = c.id
+            WHERE m.is_active = 1
+            ORDER BY m.id DESC
+        `);
+
+        res.json(rows);
+    } catch (err) {
+        console.error('❌ ดึงเมนูล้มเหลว:', err);
+        res.status(500).json({ error: 'Database error', detail: err.message });
+    }
+};
+
 export const toggleMenuStatus = async (req, res) => {
     const { id } = req.params;
     const { is_active } = req.body;

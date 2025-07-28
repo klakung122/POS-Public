@@ -49,24 +49,34 @@ function BillPrint() {
                 </thead>
                 <tbody>
                     {bill.items &&
-                        bill.items
-                            .filter(item => item.is_buffet_included !== 1)
-                            .map(item => (
-                                <tr key={item.id}>
-                                    <td>
-                                        {item.menu_name}
-                                        {item.choices && item.choices.length > 0 &&
-                                            <div style={{ fontSize: 11, color: '#444' }}>
-                                                {item.choices.map(c => c.choice_label).join(", ")}
-                                            </div>
-                                        }
-                                    </td>
-                                    <td>{item.quantity}</td>
-                                    <td style={{ textAlign: 'right' }}>
-                                        {Number(item.total_price).toFixed(2)}
-                                    </td>
-                                </tr>
-                            ))
+                        (() => {
+                            const seen = new Set();
+                            return bill.items
+                                .filter(item => item.is_buffet_included !== 1) // กรองเมนูฟรีออก
+                                .filter(item => {
+                                    // สร้าง key เฉพาะของเมนู
+                                    const key = `${item.menu_id}-${item.menu_name}`;
+                                    if (seen.has(key)) return false;
+                                    seen.add(key);
+                                    return true;
+                                })
+                                .map(item => (
+                                    <tr key={item.id}>
+                                        <td>
+                                            {item.menu_name}
+                                            {item.choices && item.choices.length > 0 &&
+                                                <div style={{ fontSize: 11, color: '#444' }}>
+                                                    {item.choices.map(c => c.choice_label).join(", ")}
+                                                </div>
+                                            }
+                                        </td>
+                                        <td>{item.quantity}</td>
+                                        <td style={{ textAlign: 'right' }}>
+                                            {Number(item.total_price).toFixed(2)}
+                                        </td>
+                                    </tr>
+                                ));
+                        })()
                     }
                 </tbody>
                 <tfoot>
