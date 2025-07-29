@@ -2,6 +2,7 @@ const API_BASE = import.meta.env.VITE_API_BASE;
 import React, { useState } from 'react'
 import { FaAngleLeft } from "react-icons/fa";
 import { alertSwal, confirmSwal } from '../../../utils/MySwal';
+import axios from 'axios';
 
 function AddCatagory({ onBack, editId = null, defaultName = '' }) {
     const [nameError, setNameError] = useState(false);
@@ -22,30 +23,27 @@ function AddCatagory({ onBack, editId = null, defaultName = '' }) {
                 ? `${API_BASE}/api/categories/${editId}`
                 : `${API_BASE}/api/categories`;
 
-            const method = editId ? 'PUT' : 'POST';
+            const method = editId ? 'put' : 'post'; // axios ใช้ตัวเล็ก!
 
-            const res = await fetch(url, {
+            await axios({
+                url,
                 method,
+                data: { name },
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ name }),
             });
 
-            if (res.ok) {
-                await alertSwal(
-                    editId ? 'แก้ไขสำเร็จ' : 'เพิ่มหมวดหมู่สำเร็จ',
-                    '',
-                    'success'
-                );
-                setName('');
-                onBack(); // ปิด popup
-            } else {
-                await alertSwal('เกิดข้อผิดพลาด', '', 'error');
-            }
+            await alertSwal(
+                editId ? 'แก้ไขสำเร็จ' : 'เพิ่มหมวดหมู่สำเร็จ',
+                '',
+                'success'
+            );
+            setName('');
+            onBack();
         } catch (err) {
             console.error(err);
-            await alertSwal('การเชื่อมต่อผิดพลาด', '', 'error');
+            await alertSwal('เกิดข้อผิดพลาด', '', 'error');
         }
     };
 

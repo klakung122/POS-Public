@@ -59,23 +59,23 @@
     display: flex;
 }
 
-.line-bff {
+.line-between {
     height: 199px;
     width: 2px;
     border-radius: 50px;
     background-color: #b8b8b8;
 }
 
-.onbff {
+.confirm-left {
     border-radius: 12px 0 0 12px;
 }
 
-.addonbff {
+.confirm-right {
     border-radius: 0 12px 12px 0;
 }
 
-.onbff,
-.addonbff {
+.confirm-left,
+.confirm-right {
     display: flex;
     flex: 1;
     align-items: center;
@@ -87,8 +87,8 @@
     transition: all ease 0.5s;
 }
 
-.onbff:hover,
-.addonbff:hover {
+.confirm-left:hover,
+.confirm-right:hover {
     background-color: #007bff;
     color: #fff;
 }

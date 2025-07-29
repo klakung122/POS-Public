@@ -2,9 +2,10 @@ const API_BASE = import.meta.env.VITE_API_BASE;
 import '../../styles/customer/Index_cus.css';
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { IoNewspaper } from "react-icons/io5";
 import { FaConciergeBell, FaAngleLeft } from "react-icons/fa";
+import Head_cus from './Head_cus';
 
 function groupByStatusAndDetail(items) {
     const map = {};
@@ -28,7 +29,6 @@ function groupByStatusAndDetail(items) {
 
 function Order_cus() {
     const { order_token } = useParams();
-    const navigate = useNavigate();
     const [error, setError] = useState('');
     const [table, setTable] = useState(null);
     const [orderItems, setOrderItems] = useState([]);
@@ -43,18 +43,20 @@ function Order_cus() {
     }, [table]);
 
     useEffect(() => {
-        fetch(`${API_BASE}/api/table-by-token?token=${order_token}`)
-            .then(res => {
-                if (!res.ok) throw new Error('ไม่พบโต๊ะหรือโต๊ะถูกปิดไปแล้ว');
-                return res.json();
-            })
-            .then(data => setTable(data))
-            .catch(err => setError(err.message));
+        const fetchTable = async () => {
+            try {
+                const res = await axios.get(`${API_BASE}/api/table-by-token`, {
+                    params: { token: order_token }
+                });
+                setTable(res.data);
+            } catch (err) {
+                // ใช้ error จาก backend หรือ default message
+                const msg = err.response?.data?.error || 'ไม่พบโต๊ะหรือโต๊ะถูกปิดไปแล้ว';
+                setError(msg);
+            }
+        };
+        fetchTable();
     }, [order_token]);
-
-    const handleNavigate = (path) => {
-        navigate(path);
-    };
 
     return (
         <>
@@ -64,19 +66,12 @@ function Order_cus() {
                 <div className='loading-message'>กำลังโหลด...</div>
             ) : (
                 <main>
-                    <div className="header">
-                        <div className="header-ul">
-                            <span>
-                                <button type="button" onClick={() => handleNavigate(`..`)}><FaAngleLeft /></button>
-                                โต๊ะ : {table.table_name}
-                            </span>
-                            <div className="btn-con">
-                                <FaConciergeBell className='ul-i' />
-                                <IoNewspaper className='ul-i' />
-                            </div>
-                        </div>
-                        <span>History</span>
-                    </div>
+                    <Head_cus
+                        table={table}
+                        order_token={order_token}
+                        label="History"
+                        showSearch={false}
+                    />
 
                     <div className="menu-con">
                         {groupedItems.length === 0 ? (

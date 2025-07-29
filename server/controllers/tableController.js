@@ -387,12 +387,21 @@ export const moveTable = async (req, res) => {
 
 export const getOrderToken = async (req, res) => {
     const { id } = req.params;
-    const [rows] = await db.query('SELECT order_token FROM tables WHERE id = ?', [id]);
-    if (rows.length > 0 && rows[0].order_token) {
-        res.json({
-            order_url: `http://localhost:5173/order/${rows[0].order_token}`
-        });
-    } else {
-        res.status(404).json({ message: 'ไม่พบ order_token ของโต๊ะนี้' });
+    try {
+        const [rows] = await db.query(
+            'SELECT order_token FROM tables WHERE id = ? AND status = 1',
+            [id]
+        );
+
+        if (rows.length > 0 && rows[0].order_token) {
+            res.json({
+                order_url: `http://localhost:5173/order/${rows[0].order_token}`
+            });
+        } else {
+            res.status(404).json({ message: 'ไม่พบ order_token ของโต๊ะนี้ หรือโต๊ะไม่ได้เปิดใช้งาน' });
+        }
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: 'เกิดข้อผิดพลาดในเซิร์ฟเวอร์' });
     }
 };

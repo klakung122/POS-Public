@@ -6,6 +6,7 @@ import { IoSearch, IoNewspaper, IoClose } from "react-icons/io5";
 import { FaConciergeBell, FaPlus, FaMinus, FaShoppingCart } from "react-icons/fa";
 import axios from 'axios';
 import { useNavigate, useParams } from 'react-router-dom';
+import Head_cus from './Head_cus';
 
 function Index_cus() {
   const [categories, setCategories] = useState(['All']);
@@ -103,13 +104,18 @@ function Index_cus() {
   }, [table]);
 
   useEffect(() => {
-    fetch(`${API_BASE}/api/table-by-token?token=${order_token}`)
-      .then(res => {
-        if (!res.ok) throw new Error('ไม่พบโต๊ะหรือโต๊ะถูกปิดไปแล้ว');
-        return res.json();
-      })
-      .then(data => setTable(data))
-      .catch(err => setError(err.message));
+    const fetchTable = async () => {
+      try {
+        const res = await axios.get(`${API_BASE}/api/table-by-token`, {
+          params: { token: order_token }
+        });
+        setTable(res.data);
+      } catch (err) {
+        const msg = err.response?.data?.error || 'ไม่พบโต๊ะหรือโต๊ะถูกปิดไปแล้ว';
+        setError(msg);
+      }
+    };
+    fetchTable();
   }, [order_token]);
 
   useEffect(() => {
@@ -251,25 +257,14 @@ function Index_cus() {
 
         <>
           <main>
-            <div className="header">
-              <div className="header-ul">
-                <span>โต๊ะ : {table.table_name}</span>
-                <div className="btn-con">
-                  <FaConciergeBell className='ul-i' />
-                  <IoNewspaper className='ul-i' onClick={() => handleNavigate('history')} />
-                </div>
-              </div>
-              <span>Food</span>
-              <div className="search">
-                <IoSearch />
-                <input
-                  type="text"
-                  placeholder="ค้นหา..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-            </div>
+            <Head_cus
+              table={table}
+              searchTerm={searchTerm}
+              setSearchTerm={setSearchTerm}
+              order_token={order_token}
+              label={'Food'}
+              showBack={false}
+            />
 
             <div className="nav">
               {categories.map((cat) => (
@@ -307,7 +302,7 @@ function Index_cus() {
                 ) : (
                   filteredBuffetMenus.map(menu => (
                     <div key={menu.id}>
-                      <div className="pop-menus" onClick={() => openChoicePopup(menu)}>
+                      <div className="pop-menus no-select" onClick={() => openChoicePopup(menu)}>
                         <img
                           src={menu.image_url
                             ? `${API_BASE}/uploads/${menu.image_url}`
@@ -324,7 +319,7 @@ function Index_cus() {
                                 : parseFloat(menu.price).toFixed(2)) + ' บาท'}
                           </span>
                         </div>
-                        <div className="add-menu">
+                        <div className="add-menu no-select">
                           {getMenuQuantity(menu.id) > 0 ? (
                             <>
                               <FaMinus
@@ -380,7 +375,7 @@ function Index_cus() {
                 ) : (
                   filteredMenus.map(menu => (
                     <div key={menu.id}>
-                      <div className="pop-menus" onClick={() => openChoicePopup(menu)}>
+                      <div className="pop-menus no-select" onClick={() => openChoicePopup(menu)}>
                         <img
                           src={menu.image_url
                             ? `${API_BASE}/uploads/${menu.image_url}`

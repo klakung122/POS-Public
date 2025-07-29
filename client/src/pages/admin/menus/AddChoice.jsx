@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react'
 import { FaAngleLeft, FaMinus, FaPlus } from "react-icons/fa";
 import { IoClose } from "react-icons/io5";
 import { alertSwal, confirmSwal } from '../../../utils/MySwal';
+import axios from 'axios';
 
 function AddChoice({ onBack, editData = null }) {
     const [groupName, setGroupName] = useState('');
@@ -87,24 +88,21 @@ function AddChoice({ onBack, editData = null }) {
                 ? `${API_BASE}/api/choices/${editData.id}`
                 : `${API_BASE}/api/choices`;
 
-            const method = editData ? 'PUT' : 'POST';
+            const method = editData ? 'put' : 'post'; // axios ใช้ตัวเล็ก!
 
-            const res = await fetch(url, {
+            await axios({
+                url,
                 method,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
+                data: payload,
+                headers: { 'Content-Type': 'application/json' }
             });
 
-            if (res.ok) {
-                await alertSwal(
-                    editData ? 'แก้ไขกลุ่มตัวเลือกสำเร็จ' : 'เพิ่มกลุ่มตัวเลือกสำเร็จ',
-                    '',
-                    'success'
-                );
-                onBack();
-            } else {
-                await alertSwal('เกิดข้อผิดพลาด', '', 'error');
-            }
+            await alertSwal(
+                editData ? 'แก้ไขกลุ่มตัวเลือกสำเร็จ' : 'เพิ่มกลุ่มตัวเลือกสำเร็จ',
+                '',
+                'success'
+            );
+            onBack();
         } catch (err) {
             console.error('❌', err);
             await alertSwal('เชื่อมต่อไม่ได้', '', 'error');

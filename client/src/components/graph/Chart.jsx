@@ -1,6 +1,7 @@
 const API_BASE = import.meta.env.VITE_API_BASE;
 import React, { useEffect, useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import axios from 'axios';
 
 function Chart({ dateRange }) {
     function toDateStr(date) {
@@ -51,16 +52,19 @@ function Chart({ dateRange }) {
         const endStr = toDateStr(endDate);
         const groupBy = getGroupBy(startDate, endDate);
 
-        fetch(`${API_BASE}/api/bills/chart?start_date=${startStr}&end_date=${endStr}&group_by=${groupBy}`)
-            .then(res => res.json())
-            .then(result => {
-                // ถ้า group by day
+        axios.get(`${API_BASE}/api/bills/chart`, {
+            params: {
+                start_date: startStr,
+                end_date: endStr,
+                group_by: groupBy
+            }
+        })
+            .then(res => {
+                const result = res.data;
                 if (groupBy === "day") {
                     const allDates = getAllDates(startDate, endDate);
-                    // สร้าง object สำหรับ lookup ข้อมูลจริง
                     const dataMap = {};
                     result.forEach(row => { dataMap[row.label] = row.value });
-                    // map ให้ครบทุกวันในช่วง
                     const filled = allDates.map(date => {
                         const label = toDateStr(date);
                         return {

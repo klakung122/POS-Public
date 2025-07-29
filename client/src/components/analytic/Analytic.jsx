@@ -10,6 +10,7 @@ import HistoryDone from '../../pages/admin/history/HistoryDone';
 import { FaSortUp, FaSortDown } from "react-icons/fa";
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { AiOutlineFullscreen } from "react-icons/ai";
+import axios from 'axios';
 
 function Analytic() {
     const today = new Date();
@@ -68,25 +69,18 @@ function Analytic() {
             yesterday.setDate(yesterday.getDate() - 1);
             const yesterdayStr = toDateStr(yesterday);
 
-            // Fetch รายได้วันนี้
-            fetch(`${API_BASE}/api/bills?sum=true&start_date=${todayStr}&end_date=${todayStr}`)
-                .then(res => res.json())
-                .then(data => setTodayTotal(data.total || 0));
+            // ใช้ Promise.all รวดเดียว (option) หรือแยกก็ได้
+            axios.get(`${API_BASE}/api/bills`, { params: { sum: 'true', start_date: todayStr, end_date: todayStr } })
+                .then(res => setTodayTotal(res.data.total || 0));
 
-            // Fetch รายได้เมื่อวาน
-            fetch(`${API_BASE}/api/bills?sum=true&start_date=${yesterdayStr}&end_date=${yesterdayStr}`)
-                .then(res => res.json())
-                .then(data => setYesterdayTotal(data.total || 0));
+            axios.get(`${API_BASE}/api/bills`, { params: { sum: 'true', start_date: yesterdayStr, end_date: yesterdayStr } })
+                .then(res => setYesterdayTotal(res.data.total || 0));
 
-            // Fetch จำนวนบิลวันนี้
-            fetch(`${API_BASE}/api/bills?sum=count&start_date=${todayStr}&end_date=${todayStr}`)
-                .then(res => res.json())
-                .then(data => setTodayBillCount(data.count || 0));
+            axios.get(`${API_BASE}/api/bills`, { params: { sum: 'count', start_date: todayStr, end_date: todayStr } })
+                .then(res => setTodayBillCount(res.data.count || 0));
 
-            // Fetch จำนวนบิลเมื่อวาน
-            fetch(`${API_BASE}/api/bills?sum=count&start_date=${yesterdayStr}&end_date=${yesterdayStr}`)
-                .then(res => res.json())
-                .then(data => setYesterdayBillCount(data.count || 0));
+            axios.get(`${API_BASE}/api/bills`, { params: { sum: 'count', start_date: yesterdayStr, end_date: yesterdayStr } })
+                .then(res => setYesterdayBillCount(res.data.count || 0));
         }
     }, [startDate, endDate]);
 
@@ -94,13 +88,12 @@ function Analytic() {
         if (startDate && endDate) {
             const startStr = toDateStr(startDate);
             const endStr = toDateStr(endDate);
-            fetch(`${API_BASE}/api/bills?sum=true&start_date=${startStr}&end_date=${endStr}`)
-                .then(res => res.json())
-                .then(data => setTotal(data.total || 0));
 
-            fetch(`${API_BASE}/api/bills?sum=count&start_date=${startStr}&end_date=${endStr}`)
-                .then(res => res.json())
-                .then(data => setBillCount(data.count || 0));
+            axios.get(`${API_BASE}/api/bills`, { params: { sum: 'true', start_date: startStr, end_date: endStr } })
+                .then(res => setTotal(res.data.total || 0));
+
+            axios.get(`${API_BASE}/api/bills`, { params: { sum: 'count', start_date: startStr, end_date: endStr } })
+                .then(res => setBillCount(res.data.count || 0));
         }
     }, [startDate, endDate]);
 

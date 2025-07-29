@@ -318,7 +318,7 @@ function PopupMenu({ onBack, selectedMenus, setSelectedMenus }) {
             >
                 <div className="popup-confirm">
                     <div
-                        className="onbff no-select"
+                        className="confirm-left no-select"
                         onClick={() => {
                             addBuffetMenu(pendingAddMenuId, 1); // 1 = รวมในบุฟเฟ่ต์
                             setPendingAddMenuId(null);
@@ -326,9 +326,9 @@ function PopupMenu({ onBack, selectedMenus, setSelectedMenus }) {
                     >
                         <span>เพิ่มในบุฟเฟ่ต์</span>
                     </div>
-                    <div className="line-bff" />
+                    <div className="line-between" />
                     <div
-                        className="addonbff no-select"
+                        className="confirm-right no-select"
                         onClick={() => {
                             addBuffetMenu(pendingAddMenuId, 0); // 0 = เมนูสั่งเพิ่ม
                             setPendingAddMenuId(null);

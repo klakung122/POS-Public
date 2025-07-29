@@ -163,11 +163,11 @@ function Tables({ areaId, areaName }) {
     };
 
     useEffect(() => {
-        if (!selectedTable) {
+        if (!selectedTable || selectedTable.status !== 1) {
             setQrUrl('');
             return;
         }
-        // ดึงค่าจาก localStorage
+
         const savedUrl = localStorage.getItem(`qrUrl_table_${selectedTable.id}`);
         const savedShow = localStorage.getItem(`showQR_table_${selectedTable.id}`) === 'true';
 
@@ -183,7 +183,7 @@ function Tables({ areaId, areaName }) {
                     }
                 })
                 .catch(err => {
-                    // handle error ได้ตามสะดวก
+                    console.error(err);
                 });
         }
     }, [selectedTable]);
@@ -244,7 +244,6 @@ function Tables({ areaId, areaName }) {
             setPin('');
         } else if (table.status === 1) {
             setSelectedTable(table);
-            console.log(`โต๊ะ ${table.table_name} กำลังใช้งาน`);
         }
     };
 

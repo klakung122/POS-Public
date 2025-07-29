@@ -397,17 +397,18 @@ export const completeOrder = async (req, res) => {
         const scPercent = Number(billConfig.service_charge_percent || 0);
         const vatPercent = Number(billConfig.vat_percent || 0);
         const vatMode = billConfig.vat_mode || 'exclude';
+        const subtotal = Number(subtotal_price) || 0;
 
-        const serviceChargeAmount = +(subtotal_price * scPercent / 100).toFixed(2);
+        const serviceChargeAmount = +(subtotal * scPercent / 100).toFixed(2);
 
         let vatAmount = 0;
         let totalPrice = 0;
 
         if (vatMode === 'exclude') {
-            vatAmount = +((subtotal_price + serviceChargeAmount) * vatPercent / 100).toFixed(2);
-            totalPrice = +(subtotal_price + serviceChargeAmount + vatAmount).toFixed(2);
+            vatAmount = +((subtotal + serviceChargeAmount) * vatPercent / 100).toFixed(2);
+            totalPrice = +(subtotal + serviceChargeAmount + vatAmount).toFixed(2);
         } else {
-            const totalBeforeVat = +(Number(subtotal_price) + Number(serviceChargeAmount)).toFixed(2);
+            const totalBeforeVat = +(subtotal + serviceChargeAmount).toFixed(2);
             vatAmount = +(totalBeforeVat * vatPercent / (100 + vatPercent)).toFixed(2);
             totalPrice = totalBeforeVat;
         }

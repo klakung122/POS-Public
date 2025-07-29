@@ -34,6 +34,11 @@
     font-size: 48px;
 }
 
+.icon-box.alert {
+    color: #f33f32;
+    background-color: #ffcfcc;
+}
+
 .box-title {
     display: flex;
     flex-direction: column;

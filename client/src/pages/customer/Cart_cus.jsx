@@ -4,8 +4,9 @@ import React, { useEffect, useState } from 'react'
 import axios from 'axios';
 import { IoNewspaper } from "react-icons/io5";
 import { FaConciergeBell, FaPlus, FaMinus, FaAngleLeft } from "react-icons/fa";
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { alertSwal, confirmSwal } from '../../utils/MySwal';
+import Head_cus from './Head_cus';
 
 function groupCartItems(cartItems) {
     // key: menu_id + sorted choice id, value: item
@@ -31,7 +32,6 @@ function groupCartItems(cartItems) {
 
 function Cart_cus() {
     const { order_token } = useParams();
-    const navigate = useNavigate();
     const [table, setTable] = useState(null);
     const [error, setError] = useState('');
     const [cartItems, setCartItems] = useState([]);
@@ -45,18 +45,20 @@ function Cart_cus() {
             .catch(err => setError('โหลดตะกร้าไม่สำเร็จ'));
     }, [table]);
 
-    const handleNavigate = (path) => {
-        navigate(path);
-    };
-
     useEffect(() => {
-        fetch(`${API_BASE}/api/table-by-token?token=${order_token}`)
-            .then(res => {
-                if (!res.ok) throw new Error('ไม่พบโต๊ะหรือโต๊ะถูกปิดไปแล้ว');
-                return res.json();
-            })
-            .then(data => setTable(data))
-            .catch(err => setError(err.message));
+        const fetchTable = async () => {
+            try {
+                const res = await axios.get(`${API_BASE}/api/table-by-token`, {
+                    params: { token: order_token }
+                });
+                setTable(res.data);
+            } catch (err) {
+                // ถ้า backend ส่ง error message มา ให้ใช้ข้อความนั้น
+                const msg = err.response?.data?.error || 'ไม่พบโต๊ะหรือโต๊ะถูกปิดไปแล้ว';
+                setError(msg);
+            }
+        };
+        fetchTable();
     }, [order_token]);
 
     const decreaseQty = async (item) => {
@@ -109,26 +111,20 @@ function Cart_cus() {
                 <div className='loading-message'>กำลังโหลด...</div>
             ) : (
                 <main>
-                    <div className="header">
-                        <div className="header-ul">
-                            <span>
-                                <button type="button" onClick={() => handleNavigate(`..`)}><FaAngleLeft /></button>
-                                โต๊ะ : {table.table_name}
-                            </span>
-                            <div className="btn-con">
-                                <FaConciergeBell className='ul-i' />
-                                <IoNewspaper className='ul-i' onClick={() => handleNavigate(`/order/${order_token}/history`)} />
-                            </div>
-                        </div>
-                        <span>Cart</span>
-                    </div>
+                    <Head_cus
+                        table={table}
+                        order_token={order_token}
+                        label="Cart"
+                        showSearch={false}
+                    />
+
                     <div className="menu-con">
                         {groupedCartItems.length === 0 ? (
                             <div className="no-data-message"><span>ยังไม่มีสินค้าในตะกร้า</span></div>
                         ) : (
                             groupedCartItems.map(item => (
                                 <div key={item.cart_item_id + '-' + (item.choices?.map(c => c.id).join(',') || '')}>
-                                    <div className="pop-menus">
+                                    <div className="pop-menus no-select">
                                         <img
                                             src={item.image_url
                                                 ? `${API_BASE}/uploads/${item.image_url}`

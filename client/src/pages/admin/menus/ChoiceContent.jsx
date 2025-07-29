@@ -6,6 +6,7 @@ import { FaPlus, FaPen, FaTrash } from 'react-icons/fa'
 import { FaCaretUp, FaCaretDown, FaAngleRight } from "react-icons/fa";
 import { alertSwal, confirmSwal } from '../../../utils/MySwal';
 import ModalWrapper from '../../../components/ModalWrapper';
+import axios from 'axios';
 
 function ChoiceContent() {
     const [isAdding, setIsAdding] = useState(false);
@@ -63,14 +64,13 @@ function Choice({ choiceGroups, setChoiceGroups, onEditGroup, searchTerm, refres
     useEffect(() => {
         const fetchChoices = async () => {
             try {
-                setIsLoading(true); // 👈 เริ่มโหลด
-                const res = await fetch(`${API_BASE}/api/choices`);
-                const data = await res.json();
-                setChoiceGroups(data);
+                setIsLoading(true); // เริ่มโหลด
+                const res = await axios.get(`${API_BASE}/api/choices`);
+                setChoiceGroups(res.data);
             } catch (err) {
                 console.error('❌ โหลดช้อยส์ล้มเหลว:', err);
             } finally {
-                setIsLoading(false); // 👈 โหลดเสร็จไม่ว่า success หรือ fail
+                setIsLoading(false); // โหลดเสร็จไม่ว่า success หรือ fail
             }
         };
 
@@ -90,13 +90,9 @@ function Choice({ choiceGroups, setChoiceGroups, onEditGroup, searchTerm, refres
         const item = updatedGroups[groupIndex].choices[itemIndex];
 
         try {
-            const res = await fetch(`${API_BASE}/api/choices/${item.id}/status`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ available: !item.available }),
+            await axios.patch(`${API_BASE}/api/choices/${item.id}/status`, {
+                available: !item.available
             });
-
-            if (!res.ok) throw new Error('Update failed');
 
             item.available = !item.available;
             setChoiceGroups(updatedGroups);
@@ -117,12 +113,7 @@ function Choice({ choiceGroups, setChoiceGroups, onEditGroup, searchTerm, refres
         if (!result.isConfirmed) return;
 
         try {
-            const res = await fetch(`${API_BASE}/api/choices/${groupId}`, {
-                method: 'DELETE',
-            });
-
-            if (!res.ok) throw new Error('ลบไม่สำเร็จ');
-
+            await axios.delete(`${API_BASE}/api/choices/${groupId}`);
             setChoiceGroups(prev => prev.filter(group => group.id !== groupId));
         } catch (err) {
             console.error('❌ ลบกลุ่มไม่สำเร็จ:', err);

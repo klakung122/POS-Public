@@ -2,6 +2,7 @@ const API_BASE = import.meta.env.VITE_API_BASE;
 import React, { useState, useEffect } from 'react'
 import { FaAngleLeft } from "react-icons/fa";
 import { alertSwal, confirmSwal } from '../../../utils/MySwal';
+import axios from 'axios';
 
 function AddTable({ onBack, area }) {
     const isEdit = !!area;
@@ -26,18 +27,12 @@ function AddTable({ onBack, area }) {
         if (isEdit) {
             // ✅ UPDATE AREA NAME
             try {
-                const res = await fetch(`${API_BASE}/api/areas/${area.id}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name: areaName.trim() }),
+                await axios.put(`${API_BASE}/api/areas/${area.id}`, {
+                    name: areaName.trim()
                 });
 
-                if (res.ok) {
-                    await alertSwal('อัปเดตสำเร็จ', '', 'success');
-                    onBack();
-                } else {
-                    await alertSwal('เกิดข้อผิดพลาด', '', 'error');
-                }
+                await alertSwal('อัปเดตสำเร็จ', '', 'success');
+                onBack();
             } catch (err) {
                 console.error(err);
                 await alertSwal('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์', '', 'error');
@@ -51,21 +46,13 @@ function AddTable({ onBack, area }) {
             };
 
             try {
-                const res = await fetch(`${API_BASE}/api/areas-with-tables`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload),
-                });
+                await axios.post(`${API_BASE}/api/areas-with-tables`, payload);
 
-                if (res.ok) {
-                    await alertSwal('บันทึกสำเร็จ', '', 'success');
-                    setAreaName('');
-                    setTableCount('');
-                    setTablePrefix('');
-                    onBack();
-                } else {
-                    await alertSwal('เกิดข้อผิดพลาด', '', 'error');
-                }
+                await alertSwal('บันทึกสำเร็จ', '', 'success');
+                setAreaName('');
+                setTableCount('');
+                setTablePrefix('');
+                onBack();
             } catch (err) {
                 console.error(err);
                 await alertSwal('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์', '', 'error');

@@ -74,6 +74,50 @@
     background: #ffffff;
 }
 
+.alert-con {
+    display: flex;
+    gap: 43px;
+    flex-wrap: wrap;
+}
+
+.popalert {
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    gap: 10px;
+    background-color: #fff;
+    border-radius: 5px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+    align-items: center;
+    width: 150px;
+    position: relative;
+}
+
+.popalert .btn-el {
+    margin-top: 10px;
+    width: 100%;
+    padding: 5px;
+}
+
+.popalert span:first-child {
+    font-size: 36px;
+    font-weight: 700;
+    color: rgba(0, 0, 0, 0.70);
+}
+
+.popalert span {
+    font-size: 18px;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.70);
+}
+
+.popalert .time {
+    font-size: 16px;
+    top: 3px;
+    left: 7px;
+    position: absolute;
+}
+
 /*SalesPage*/
 
 .hi-ti {

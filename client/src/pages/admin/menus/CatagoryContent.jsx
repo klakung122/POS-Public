@@ -6,6 +6,7 @@ import AddCatagory from './AddCatagory';
 import { ReactSortable } from 'react-sortablejs';
 import { alertSwal, confirmSwal } from '../../../utils/MySwal';
 import ModalWrapper from '../../../components/ModalWrapper';
+import axios from 'axios';
 
 function CatagoryContent() {
     const [editingCategory, setEditingCategory] = useState(null);
@@ -13,9 +14,8 @@ function CatagoryContent() {
     const [categories, setCategories] = useState([]);
 
     const fetchCategories = async () => {
-        const res = await fetch(`${API_BASE}/api/categories`);
-        const data = await res.json();
-        setCategories(data);
+        const res = await axios.get(`${API_BASE}/api/categories`);
+        setCategories(res.data);
     };
 
     useEffect(() => {
@@ -26,20 +26,12 @@ function CatagoryContent() {
         const orderedIds = categories.map(cat => cat.id);
 
         try {
-            await fetch(`${API_BASE}/api/categories/sort`, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ order: orderedIds }),
-            });
+            await axios.put(`${API_BASE}/api/categories/sort`, { order: orderedIds });
 
             await alertSwal('บันทึกลำดับแล้ว', '', 'success');
-            fetchCategories(); // รีโหลดใหม่จาก DB
+            fetchCategories();
         } catch (err) {
             console.error('❌ Sort save error:', err);
-            // อยากใส่ alertSwal error ด้วยก็ได้:
-            // await alertSwal('เกิดข้อผิดพลาด', '', 'error');
         }
     };
 
@@ -86,9 +78,8 @@ function Catagory({ categories, setCategories, onDelete, onEdit }) {
         const fetchCategories = async () => {
             try {
                 setIsLoading(true);
-                const res = await fetch(`${API_BASE}/api/categories`);
-                const data = await res.json();
-                setCategories(data);
+                const res = await axios.get(`${API_BASE}/api/categories`);
+                setCategories(res.data);
             } catch (err) {
                 console.error('❌ โหลดหมวดหมู่ล้มเหลว:', err);
             } finally {
@@ -111,20 +102,12 @@ function Catagory({ categories, setCategories, onDelete, onEdit }) {
         if (!result.isConfirmed) return;
 
         try {
-            const res = await fetch(`${API_BASE}/api/categories/${id}`, {
-                method: 'DELETE',
-            });
-
-            if (!res.ok) {
-                const data = await res.json();
-                await alertSwal('เกิดข้อผิดพลาด', data.error || '', 'error');
-                return;
-            }
-
+            await axios.delete(`${API_BASE}/api/categories/${id}`);
             onDelete();
         } catch (err) {
+            const errorMsg = err.response?.data?.error || '';
+            await alertSwal('เกิดข้อผิดพลาด', errorMsg, 'error');
             console.error('❌ ลบหมวดหมู่ล้มเหลว:', err);
-            await alertSwal('เชื่อมต่อกับเซิร์ฟเวอร์ไม่สำเร็จ', '', 'error');
         }
     };
 

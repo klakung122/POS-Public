@@ -18,6 +18,7 @@ import { MdTableBar } from "react-icons/md";
 import { FaCircle, FaAngleLeft, FaEye, FaSortUp } from "react-icons/fa";
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { AiOutlineFullscreen } from "react-icons/ai";
+import Notification from './Notification';
 
 function Dashboard() {
     const [activeComponent, setActiveComponent] = useState(() => {
@@ -25,33 +26,27 @@ function Dashboard() {
     });
 
     const [tableStats, setTableStats] = useState({ available: 0, total: 0 });
-
-    useEffect(() => {
-        fetch(`${API_BASE}/api/tables/stats`)
-            .then(res => res.json())
-            .then(data => setTableStats(data))
-            .catch(() => setTableStats({ available: 0, total: 0 }));
-    }, []);
-
     const [menuStats, setMenuStats] = useState({ total: 0 });
-
-    useEffect(() => {
-        fetch(`${API_BASE}/api/menus/stats`)
-            .then(res => res.json())
-            .then(data => setMenuStats(data))
-            .catch(() => setMenuStats({ total: 0 }));
-    }, []);
-
     const [todayTotal, setTodayTotal] = useState(0);
     const [yesterdayTotal, setYesterdayTotal] = useState(0);
     const [percent, setPercent] = useState(null);
 
     useEffect(() => {
-        fetch(`${API_BASE}/api/bills/summary/today`)
-            .then(res => res.json())
-            .then(data => {
-                setTodayTotal(data.today_total || 0);
-                setYesterdayTotal(data.yesterday_total || 0);
+        // โหลด table stats
+        axios.get(`${API_BASE}/api/tables/stats`)
+            .then(res => setTableStats(res.data))
+            .catch(() => setTableStats({ available: 0, total: 0 }));
+
+        // โหลด menu stats
+        axios.get(`${API_BASE}/api/menus/stats`)
+            .then(res => setMenuStats(res.data))
+            .catch(() => setMenuStats({ total: 0 }));
+
+        // โหลด bills summary
+        axios.get(`${API_BASE}/api/bills/summary/today`)
+            .then(res => {
+                setTodayTotal(res.data.today_total || 0);
+                setYesterdayTotal(res.data.yesterday_total || 0);
             });
     }, []);
 
@@ -90,22 +85,31 @@ function Dashboard() {
                 <div className='box-con no-select'>
                     <Box
                         title="จัดการโต๊ะ"
-                        label1={`${tableStats.available} โต๊ะว่าง`}
-                        label2={`${tableStats.total} โต๊ะ`}
+                        label1={`${tableStats.available} : โต๊ะว่าง`}
+                        label2={`${tableStats.total} : โต๊ะ`}
                         icon="table"
                         onClick={() => handleBoxClick('tables')}
                         isActive={activeComponent === 'tables'}
                     />
                     <Box
+                        title="จัดการโต๊ะ"
+                        label1={`เรียกพนักงาน : 1`}
+                        label2={'เช็คบิล : 1'}
+                        icon="noti"
+                        classNameIcon={'alert'}
+                        onClick={() => handleBoxClick('noti')}
+                        isActive={activeComponent === 'noti'}
+                    />
+                    <Box
                         title="จัดการสต๊อก"
-                        label1={`${menuStats.total} รายการ`}
+                        label1={`${menuStats.total} : รายการ`}
                         icon="alert"
                         onClick={() => handleBoxClick('stock')}
                         isActive={activeComponent === 'stock'}
                     />
                     <Box
                         title="ยอดขายวันนี้"
-                        label1={`ยอดรวม: ${formatMoney(todayTotal)}`}
+                        label1={`ยอดรวม : ${formatMoney(todayTotal)}`}
                         label2={
                             percent !== null
                                 ? (percent >= 0
@@ -121,6 +125,7 @@ function Dashboard() {
 
                 {isMainPage && <MainPage />}
 
+                {activeComponent === 'noti' && <Notification />}
                 {activeComponent === 'sales' && <SalesContent />}
                 {activeComponent === 'stock' && <StockContent />}
                 {activeComponent === 'tables' && <TablesContent />}

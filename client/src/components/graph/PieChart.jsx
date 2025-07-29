@@ -1,14 +1,15 @@
 const API_BASE = import.meta.env.VITE_API_BASE;
-import React, { useEffect, useState } from 'react'
-import { Pie } from 'react-chartjs-2'
-import ChartDataLabels from 'chartjs-plugin-datalabels'
+import React, { useEffect, useState } from 'react';
+import { Pie } from 'react-chartjs-2';
+import ChartDataLabels from 'chartjs-plugin-datalabels';
 import {
     Chart as ChartJS,
     ArcElement,
     Tooltip,
     Legend,
     Title
-} from 'chart.js'
+} from 'chart.js';
+import axios from 'axios';
 
 ChartJS.register(ArcElement, Tooltip, Legend, Title, ChartDataLabels);
 
@@ -47,9 +48,14 @@ function PieChart({ dateRange }) {
         const startStr = toDateStr(startDate);
         const endStr = toDateStr(endDate);
 
-        fetch(`${API_BASE}/api/bills/piechart?start_date=${startStr}&end_date=${endStr}`)
-            .then(res => res.json())
-            .then(rows => {
+        axios.get(`${API_BASE}/api/bills/piechart`, {
+            params: {
+                start_date: startStr,
+                end_date: endStr
+            }
+        })
+            .then(res => {
+                const rows = res.data;
                 const labels = rows.map(r => r.label);
                 const data = rows.map(r => Number(r.value));
                 const backgroundColor = generateColors(labels.length);

@@ -5,6 +5,7 @@ import { FaTrash, FaPen, FaPlus } from 'react-icons/fa';
 import AddTable from './AddTable';
 import { alertSwal, confirmSwal } from '../../../utils/MySwal';
 import ModalWrapper from '../../../components/ModalWrapper';
+import axios from 'axios';
 
 function TableSetting() {
     const [isAdding, setIsAdding] = useState(false);
@@ -22,9 +23,8 @@ function TableSetting() {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const res = await fetch(`${API_BASE}/api/areas`);
-                const data = await res.json();
-                setAreas(data);
+                const res = await axios.get(`${API_BASE}/api/areas`);
+                setAreas(res.data);
             } catch (err) {
                 console.error(err);
                 await alertSwal('โหลดข้อมูลพื้นที่ไม่สำเร็จ', '', 'error');
@@ -48,16 +48,9 @@ function TableSetting() {
         if (!result.isConfirmed) return;
 
         try {
-            const res = await fetch(`${API_BASE}/api/areas/${id}`, {
-                method: 'DELETE',
-            });
-
-            if (res.ok) {
-                setAreas(prev => prev.filter(a => a.id !== id));
-                await alertSwal('ลบสำเร็จ', '', 'success');
-            } else {
-                await alertSwal('ลบไม่สำเร็จ', '', 'error');
-            }
+            await axios.delete(`${API_BASE}/api/areas/${id}`);
+            setAreas(prev => prev.filter(a => a.id !== id));
+            await alertSwal('ลบสำเร็จ', '', 'success');
         } catch (err) {
             console.error(err);
             await alertSwal('เกิดข้อผิดพลาด', '', 'error');
