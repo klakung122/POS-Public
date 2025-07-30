@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import Dashboard from './pages/admin/dashboard/Dashboard';
 import Menus from './pages/admin/menus/Menus';
 import Orders from './pages/admin/orders/Orders';
+import FullDoingContent from './pages/admin/orders/FullDoingContent';
 import History from './pages/admin/history/History';
 import AnalyticPage from './pages/admin/AnalyticPage';
 import Setting from './pages/admin/setting/Setting';
@@ -30,6 +31,7 @@ function AppWrapper() {
       <Route path="/admin" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
       <Route path="/admin/menus" element={<PrivateRoute><Menus /></PrivateRoute>} />
       <Route path="/admin/orders" element={<PrivateRoute><Orders /></PrivateRoute>} />
+      <Route path="/admin/orders/full" element={<PrivateRoute><FullDoingContent /></PrivateRoute>} />
       <Route path="/admin/history" element={<PrivateRoute><History /></PrivateRoute>} />
       <Route path="/admin/analytic" element={<PrivateRoute><AnalyticPage /></PrivateRoute>} />
       <Route path="/admin/setting" element={<PrivateRoute><Setting /></PrivateRoute>} />

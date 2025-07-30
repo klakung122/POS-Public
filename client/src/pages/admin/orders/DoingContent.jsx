@@ -1,5 +1,6 @@
 const API_BASE = import.meta.env.VITE_API_BASE;
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from "react-router-dom";
 import axios from 'axios';
 import { socket } from '../../../socket.js';
 import Table from '../../../components/table/Table';
@@ -17,6 +18,11 @@ function DoingContent() {
     const [orderDate, setOrderDate] = useState('');
     const [orderSearch, setOrderSearch] = useState('');
     const [orderStatus, setOrderStatus] = useState('pending');
+    const navigate = useNavigate();
+
+    const handleNavigate = (path) => {
+        navigate(path);
+    };
 
     const todayStr = (() => {
         const d = new Date();
@@ -119,7 +125,7 @@ function DoingContent() {
                     <span className='sub-head'>ออเดอร์</span>
                     <div className="btn-con">
                         <SearchSlide onSearchChange={setOrderSearch} />
-                        <button className='btn-full'><AiOutlineFullscreen /></button>
+                        <button className='btn-full' onClick={() => handleNavigate('/admin/orders/full')}><AiOutlineFullscreen /></button>
                     </div>
                 </div>
                 {loading ? (

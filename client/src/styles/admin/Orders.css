@@ -9,3 +9,73 @@
 .popor {
     margin-top: 20px;
 }
+
+.fulldoing-con .con {
+    background-color: #F5F5F5;
+}
+
+.orders-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 110px;
+    justify-content: flex-start;
+}
+
+.order-card {
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 2px 8px #0001;
+    width: 500px;
+    min-height: 270px;
+    font-size: 1.8rem;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.order-card-top {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.status-pending {
+    border-left: 10px solid #ffa726;
+}
+
+.order-head {
+    display: flex;
+    justify-content: space-between;
+    font-weight: bold;
+    gap: 20px;
+    font-size: 2rem;
+}
+
+.order-items {
+    margin: 0;
+    padding: 0 0 0 18px;
+}
+
+.order-item {
+    margin-bottom: 2px;
+}
+
+.order-note {
+    color: #d84315;
+    font-weight: bold;
+}
+
+.order-card .btn-el {
+    margin-top: 10px;
+}
+
+.btn-done:hover {
+    background: #388e3c;
+}
+
+.no-orders {
+    font-size: 2rem;
+    color: #999;
+    margin: 40px auto;
+}
