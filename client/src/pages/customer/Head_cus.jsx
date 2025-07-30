@@ -1,9 +1,11 @@
+const API_BASE = import.meta.env.VITE_API_BASE;
 import React, { useEffect, useState } from 'react';
 import { FaConciergeBell, FaAngleLeft } from "react-icons/fa";
 import { IoNewspaper, IoSearch } from "react-icons/io5";
 import { useNavigate } from "react-router-dom";
 import ModalWrapper from '../../components/ModalWrapper';
 import { alertSwal, confirmSwal } from '../../utils/MySwal';
+import axios from 'axios';
 import '../../styles/customer/Index_cus.css';
 
 function Head_cus({
@@ -21,6 +23,30 @@ function Head_cus({
 
     const handleNavigate = (path) => {
         navigate(path);
+    };
+
+    const handlePostNotification = async (note) => {
+        if (!table) {
+            await alertSwal("ยังไม่พบข้อมูลโต๊ะ", "", "warning");
+            return;
+        }
+        try {
+            await axios.post(`${API_BASE}/api/notifications`, {
+                table_id: table.id,
+                table_name: table.table_name,
+                area: table.area, // สมมุติ backend ส่งมา ถ้าไม่มีก็ map จาก area_id
+                note,
+            });
+
+            setpopup(false);
+            await alertSwal("แจ้งเตือนเรียบร้อย!", "", "success");
+        } catch (err) {
+            await alertSwal(
+                "แจ้งเตือนไม่สำเร็จ",
+                err.response?.data?.error || err.message,
+                "error"
+            );
+        }
     };
 
     return (
@@ -55,13 +81,13 @@ function Head_cus({
             <ModalWrapper isOpen={popup} onClose={() => setpopup(false)}>
                 <div className="popup-confirm">
                     <div
-                        className="confirm-left no-select"
+                        className="confirm-left no-select" onClick={() => handlePostNotification('ขอเช็คบิล')}
                     >
                         <span>เช็คบิล</span>
                     </div>
                     <div className="line-between" />
                     <div
-                        className="confirm-right no-select"
+                        className="confirm-right no-select" onClick={() => handlePostNotification('เรียกพนักงาน')}
                     >
                         <span>เรียกพนักงาน</span>
                     </div>

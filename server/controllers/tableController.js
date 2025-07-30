@@ -237,6 +237,10 @@ export const openTable = async (req, res) => {
             ]
         );
 
+        const io = req.app.get('io');
+        io.emit('tables:update');
+        io.emit('tables:stat');
+        io.emit('bills:summary');
         res.json({
             message: 'เปิดโต๊ะสำเร็จ',
             order_url: `http://localhost:5173/order/${token}`,
@@ -300,6 +304,9 @@ export const closeTable = async (req, res) => {
             [table_id]
         );
 
+        const io = req.app.get('io');
+        io.emit('tables:update');
+        io.emit('tables:stat');
         res.json({ message: 'ปิดโต๊ะเรียบร้อยแล้ว' });
     } catch (err) {
         res.status(500).json({ error: 'ไม่สามารถปิดโต๊ะได้' });
@@ -311,7 +318,10 @@ export const getTableByToken = async (req, res) => {
 
     try {
         const [rows] = await db.query(
-            'SELECT * FROM tables WHERE order_token = ? AND status = 1',
+            `SELECT t.*, a.name AS area 
+             FROM tables t 
+             LEFT JOIN areas a ON t.area_id = a.id 
+             WHERE t.order_token = ? AND t.status = 1`,
             [token]
         );
 

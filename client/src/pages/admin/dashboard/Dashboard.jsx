@@ -19,6 +19,7 @@ import { FaCircle, FaAngleLeft, FaEye, FaSortUp } from "react-icons/fa";
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { AiOutlineFullscreen } from "react-icons/ai";
 import Notification from './Notification';
+import { socket } from '../../../socket.js';
 
 function Dashboard() {
     const [activeComponent, setActiveComponent] = useState(() => {
@@ -27,12 +28,38 @@ function Dashboard() {
 
     const [tableStats, setTableStats] = useState({ available: 0, total: 0 });
     const [menuStats, setMenuStats] = useState({ total: 0 });
+    const [stat, setStat] = useState({});
     const [todayTotal, setTodayTotal] = useState(0);
     const [yesterdayTotal, setYesterdayTotal] = useState(0);
     const [percent, setPercent] = useState(null);
+    const alertActive = (stat['เรียกพนักงาน'] || 0) > 0 || (stat['ขอเช็คบิล'] || 0) > 0;
+
+    const fetchStat = async () => {
+        const res = await axios.get(`${API_BASE}/api/notifications/stat`);
+        setStat(res.data);
+    };
+
+    const fetchTableStats = async () => {
+        try {
+            const res = await axios.get(`${API_BASE}/api/tables/stats`);
+            setTableStats(res.data);
+        } catch {
+            setTableStats({ available: 0, total: 0 });
+        }
+    };
+
+    const fetchBillsSummary = () => {
+        axios.get(`${API_BASE}/api/bills/summary/today`)
+            .then(res => {
+                setTodayTotal(res.data.today_total || 0);
+                setYesterdayTotal(res.data.yesterday_total || 0);
+            });
+    };
 
     useEffect(() => {
         // โหลด table stats
+        fetchTableStats();
+
         axios.get(`${API_BASE}/api/tables/stats`)
             .then(res => setTableStats(res.data))
             .catch(() => setTableStats({ available: 0, total: 0 }));
@@ -43,11 +70,19 @@ function Dashboard() {
             .catch(() => setMenuStats({ total: 0 }));
 
         // โหลด bills summary
-        axios.get(`${API_BASE}/api/bills/summary/today`)
-            .then(res => {
-                setTodayTotal(res.data.today_total || 0);
-                setYesterdayTotal(res.data.yesterday_total || 0);
-            });
+        fetchBillsSummary();
+
+        fetchStat();
+
+        socket.on("tables:stat", fetchTableStats);
+        socket.on("notification:changed", fetchStat);
+        socket.on("bills:summary", fetchBillsSummary);
+
+        return () => {
+            socket.off("tables:stat", fetchTableStats);
+            socket.off("notification:changed", fetchStat);
+            socket.off("bills:summary", fetchBillsSummary);
+        };
     }, []);
 
     useEffect(() => {
@@ -91,15 +126,17 @@ function Dashboard() {
                         onClick={() => handleBoxClick('tables')}
                         isActive={activeComponent === 'tables'}
                     />
-                    <Box
-                        title="จัดการโต๊ะ"
-                        label1={`เรียกพนักงาน : 1`}
-                        label2={'เช็คบิล : 1'}
-                        icon="noti"
-                        classNameIcon={'alert'}
-                        onClick={() => handleBoxClick('noti')}
-                        isActive={activeComponent === 'noti'}
-                    />
+                    {((stat['เรียกพนักงาน'] || 0) > 0 || (stat['ขอเช็คบิล'] || 0) > 0) && (
+                        <Box
+                            title="แจ้งเตือน"
+                            label1={`เรียกพนักงาน : ${stat['เรียกพนักงาน'] || 0}`}
+                            label2={`เช็คบิล : ${stat['ขอเช็คบิล'] || 0}`}
+                            icon="noti"
+                            classNameIcon={'alert'}
+                            onClick={() => handleBoxClick('noti')}
+                            isActive={activeComponent === 'noti'}
+                        />
+                    )}
                     <Box
                         title="จัดการสต๊อก"
                         label1={`${menuStats.total} : รายการ`}

@@ -118,6 +118,7 @@ export const createOrderFromCart = async (req, res) => {
 
         await conn.commit();
         const io = req.app.get('io');
+        io.emit('orders:new');
         io.emit('orders:update');
         res.json({ success: true, order_id, order_number });
     } catch (err) {
@@ -440,6 +441,8 @@ export const completeOrder = async (req, res) => {
             throw err;
         }
 
+        const io = req.app.get('io');
+        io.emit('bills:summary');
         conn.release();
         res.json({ success: true });
     } catch (err) {

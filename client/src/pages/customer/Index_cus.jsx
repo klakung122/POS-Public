@@ -5,6 +5,7 @@ import ChoicePopup from './Choicepopup';
 import { IoSearch, IoNewspaper, IoClose } from "react-icons/io5";
 import { FaConciergeBell, FaPlus, FaMinus, FaShoppingCart } from "react-icons/fa";
 import axios from 'axios';
+import { socket } from '../../socket.js';
 import { useNavigate, useParams } from 'react-router-dom';
 import Head_cus from './Head_cus';
 
@@ -116,6 +117,12 @@ function Index_cus() {
       }
     };
     fetchTable();
+
+    socket.on("tables:update", fetchTable);
+
+    return () => {
+      socket.off("tables:update", fetchTable);
+    };
   }, [order_token]);
 
   useEffect(() => {

@@ -40,6 +40,36 @@ INSERT INTO `areas` VALUES (20,'สวน'),(24,'ZONE1');
 UNLOCK TABLES;
 
 --
+-- Table structure for table `bill_buffets`
+--
+
+DROP TABLE IF EXISTS `bill_buffets`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `bill_buffets` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `bill_id` int NOT NULL,
+  `buffet_id` int NOT NULL,
+  `quantity` int NOT NULL DEFAULT '1',
+  PRIMARY KEY (`id`),
+  KEY `bill_id` (`bill_id`),
+  KEY `buffet_id` (`buffet_id`),
+  CONSTRAINT `bill_buffets_ibfk_1` FOREIGN KEY (`bill_id`) REFERENCES `bill_headers` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `bill_buffets_ibfk_2` FOREIGN KEY (`buffet_id`) REFERENCES `buffets` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=58 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `bill_buffets`
+--
+
+LOCK TABLES `bill_buffets` WRITE;
+/*!40000 ALTER TABLE `bill_buffets` DISABLE KEYS */;
+INSERT INTO `bill_buffets` VALUES (42,165,31,2),(43,166,31,2),(44,167,31,2),(45,171,32,2),(46,172,31,2),(47,173,31,2),(48,174,31,2),(49,175,31,2),(50,176,31,2),(51,177,31,2),(52,178,31,2),(53,179,31,2),(54,180,31,2),(55,181,31,2),(56,182,31,2),(57,193,31,2);
+/*!40000 ALTER TABLE `bill_buffets` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `bill_headers`
 --
 
@@ -55,7 +85,16 @@ CREATE TABLE `bill_headers` (
   `table_id` int DEFAULT NULL,
   `table_name` varchar(50) NOT NULL,
   `area_name` varchar(100) NOT NULL,
+  `subtotal_price` decimal(10,2) NOT NULL DEFAULT '0.00',
+  `vat_percent` int DEFAULT '0',
+  `vat_amount` decimal(10,2) DEFAULT '0.00',
+  `vat_mode` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT 'exclude',
+  `service_charge_percent` int DEFAULT '0',
+  `service_charge_amount` decimal(10,2) DEFAULT '0.00',
+  `rounding_mode` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT 'none',
+  `rounding_amount` decimal(10,2) DEFAULT '0.00',
   `total_price` decimal(10,2) NOT NULL DEFAULT '0.00',
+  `final_price` decimal(10,2) NOT NULL DEFAULT '0.00',
   `status` enum('pending','completed') CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT 'pending',
   `created_at` datetime DEFAULT NULL,
   `close_at` datetime DEFAULT NULL,
@@ -64,7 +103,7 @@ CREATE TABLE `bill_headers` (
   KEY `bill_headers_tables_FK` (`table_id`),
   CONSTRAINT `bill_headers_tables_FK` FOREIGN KEY (`table_id`) REFERENCES `tables` (`id`) ON DELETE SET NULL ON UPDATE RESTRICT,
   CONSTRAINT `bill_headers_users_FK` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE RESTRICT
-) ENGINE=InnoDB AUTO_INCREMENT=99 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=199 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -73,7 +112,7 @@ CREATE TABLE `bill_headers` (
 
 LOCK TABLES `bill_headers` WRITE;
 /*!40000 ALTER TABLE `bill_headers` DISABLE KEYS */;
-INSERT INTO `bill_headers` VALUES (45,'BLL16072501',1,'652020','Tonkla',NULL,'T1','โซน1',0.00,'completed','2025-07-16 14:42:13','2025-07-16 14:42:20'),(46,'BLL16072502',1,'652020','Tonkla',NULL,'T1','โซน1',0.00,'completed','2025-07-16 14:52:44','2025-07-16 15:29:08'),(47,'BLL16072503',1,'652020','Tonkla',NULL,'T2','โซน1',0.00,'completed','2025-07-16 14:54:35','2025-07-16 14:54:43'),(48,'BLL16072504',1,'652020','Tonkla',NULL,'T1','โซน1',0.00,'completed','2025-07-16 15:55:31',NULL),(49,'BLL17072501',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,'completed','2025-07-17 16:00:35','2025-07-17 17:22:25'),(50,'BLL17072502',1,'652020','Tonkla',119,'Z101','ZONE1',130.00,'completed','2025-07-17 17:46:14','2025-07-17 17:48:19'),(51,'BLL17072503',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,'completed','2025-07-17 17:48:30','2025-07-17 17:48:50'),(52,'BLL17072504',1,'652020','Tonkla',120,'Z102','ZONE1',0.00,'completed','2025-07-17 17:48:32','2025-07-17 17:48:44'),(53,'BLL17072505',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,'completed','2025-07-17 18:56:31','2025-07-17 22:32:46'),(54,'BLL17072506',1,'652020','Tonkla',120,'Z102','ZONE1',0.00,'completed','2025-07-17 22:25:50','2025-07-17 22:32:47'),(55,'BLL17072507',1,'652020','Tonkla',121,'Z103','ZONE1',0.00,'completed','2025-07-17 22:25:51','2025-07-17 22:32:49'),(56,'BLL17072508',1,'652020','Tonkla',122,'Z104','ZONE1',0.00,'completed','2025-07-17 22:25:53','2025-07-17 22:32:51'),(57,'BLL17072509',1,'652020','Tonkla',123,'Z105','ZONE1',0.00,'completed','2025-07-17 22:25:54','2025-07-17 22:32:53'),(58,'BLL17072510',1,'652020','Tonkla',99,'GD1','สวน',0.00,'completed','2025-07-17 22:25:56','2025-07-17 22:32:55'),(59,'BLL17072511',1,'652020','Tonkla',100,'GD2','สวน',0.00,'completed','2025-07-17 22:25:57','2025-07-17 22:32:57'),(60,'BLL17072512',1,'652020','Tonkla',101,'GD3','สวน',0.00,'completed','2025-07-17 22:26:04','2025-07-17 22:32:59'),(61,'BLL17072513',1,'652020','Tonkla',119,'Z101','ZONE1',50.00,'completed','2025-07-17 22:33:08','2025-07-17 22:36:50'),(62,'BLL17072514',1,'652020','Tonkla',120,'Z102','ZONE1',0.00,'completed','2025-07-17 22:36:44','2025-07-17 22:36:47'),(63,'BLL21072501',1,'652020','Tonkla',119,'Z101','ZONE1',130.00,'completed','2025-07-21 12:16:49','2025-07-21 12:19:01'),(64,'BLL21072502',1,'652020','Tonkla',120,'Z102','ZONE1',120.00,'completed','2025-07-21 16:58:48','2025-07-21 16:59:07'),(65,'BLL21072503',1,'652020','Tonkla',121,'Z103','ZONE1',50.00,'completed','2025-07-21 17:22:32','2025-07-21 17:22:47'),(66,'BLL22072501',1,'652020','Tonkla',119,'Z101','ZONE1',50.00,'completed','2025-07-22 11:57:32','2025-07-22 11:57:51'),(67,'BLL22072502',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,'completed','2025-07-22 12:04:06','2025-07-22 12:04:14'),(68,'BLL22072503',1,'652020','Tonkla',119,'Z101','ZONE1',50.00,'completed','2025-07-22 13:10:12','2025-07-22 13:20:27'),(69,'BLL22072504',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,'completed','2025-07-22 13:25:13','2025-07-22 13:25:23'),(70,'BLL22072505',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,'completed','2025-07-22 13:25:32','2025-07-22 13:28:45'),(71,'BLL22072506',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,'completed','2025-07-22 13:29:22','2025-07-22 13:29:24'),(72,'BLL22072507',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,'completed','2025-07-22 13:29:37','2025-07-22 13:30:53'),(73,'BLL22072508',1,'652020','Tonkla',119,'Z101','ZONE1',130.00,'completed','2025-07-22 13:32:58','2025-07-22 13:35:02'),(74,'BLL22072509',1,'652020','Tonkla',122,'Z104','ZONE1',0.00,'completed','2025-07-22 18:47:34','2025-07-22 21:01:41'),(75,'BLL22072510',1,'652020','Tonkla',119,'Z101','ZONE1',50.00,'completed','2025-07-22 20:23:06','2025-07-22 20:27:35'),(76,'BLL22072511',1,'652020','Tonkla',119,'Z101','ZONE1',50.00,'completed','2025-07-22 20:27:38','2025-07-22 20:29:56'),(77,'BLL22072512',1,'652020','Tonkla',120,'Z102','ZONE1',0.00,'completed','2025-07-22 20:44:08','2025-07-22 20:44:47'),(78,'BLL22072513',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,'completed','2025-07-22 20:44:49','2025-07-22 20:46:52'),(79,'BLL22072514',1,'652020','Tonkla',120,'Z102','ZONE1',0.00,'completed','2025-07-22 20:46:38','2025-07-22 20:46:54'),(80,'BLL22072515',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,'completed','2025-07-22 20:46:56','2025-07-22 20:47:32'),(81,'BLL22072516',1,'652020','Tonkla',120,'Z102','ZONE1',0.00,'completed','2025-07-22 20:47:10','2025-07-22 20:47:22'),(82,'BLL22072517',1,'652020','Tonkla',120,'Z102','ZONE1',0.00,'completed','2025-07-22 20:47:36','2025-07-22 20:47:38'),(83,'BLL22072518',1,'652020','Tonkla',120,'Z102','ZONE1',0.00,'completed','2025-07-22 20:54:57','2025-07-22 20:55:46'),(84,'BLL22072519',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,'completed','2025-07-22 20:55:25','2025-07-22 20:55:39'),(85,'BLL22072520',1,'652020','Tonkla',120,'Z102','ZONE1',50.00,'completed','2025-07-22 20:55:52','2025-07-22 20:56:41'),(86,'BLL22072521',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,'completed','2025-07-22 20:56:53','2025-07-22 20:57:13'),(87,'BLL22072522',1,'652020','Tonkla',122,'Z104','ZONE1',0.00,'completed','2025-07-22 20:57:15','2025-07-22 21:01:41'),(88,'BLL22072523',1,'652020','Tonkla',120,'Z102','ZONE1',0.00,'completed','2025-07-22 20:57:32','2025-07-22 21:01:40'),(89,'BLL22072524',1,'652020','Tonkla',120,'Z102','ZONE1',0.00,'completed','2025-07-22 21:01:44','2025-07-22 21:02:27'),(90,'BLL22072525',1,'652020','Tonkla',120,'Z102','ZONE1',0.00,'completed','2025-07-22 21:02:42','2025-07-22 21:07:07'),(91,'BLL22072526',1,'652020','Tonkla',120,'Z102','ZONE1',0.00,'completed','2025-07-22 21:07:08','2025-07-22 21:08:11'),(92,'BLL22072527',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,'completed','2025-07-22 21:07:57','2025-07-22 21:08:10'),(93,'BLL22072528',1,'652020','Tonkla',119,'Z101','ZONE1',50.00,'completed','2025-07-22 21:08:21','2025-07-22 21:09:23'),(94,'BLL22072529',1,'652020','Tonkla',120,'Z102','ZONE1',0.00,'completed','2025-07-22 21:09:05','2025-07-22 21:09:28'),(95,'BLL22072530',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,'completed','2025-07-22 21:11:25','2025-07-22 23:34:46'),(96,'BLL23072501',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,'completed','2025-07-23 00:00:33','2025-07-23 00:00:42'),(97,'BLL23072502',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,'completed','2025-07-23 15:45:46','2025-07-23 15:45:53'),(98,'BLL23072503',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,'completed','2025-07-23 16:50:31','2025-07-23 17:35:33');
+INSERT INTO `bill_headers` VALUES (165,'BLL28072501',1,'652020','Tonkla',119,'Z101','ZONE1',398.00,7,29.68,'include',14,55.72,'none',0.00,453.72,453.72,'completed','2025-07-28 20:57:04','2025-07-28 21:09:23'),(166,'BLL28072502',1,'652020','Tonkla',119,'Z101','ZONE1',398.00,7,26.04,'include',14,55.72,'nearest',0.00,453.72,0.00,'completed','2025-07-28 21:09:32','2025-07-28 21:09:35'),(167,'BLL28072503',1,'652020','Tonkla',119,'Z101','ZONE1',398.00,7,29.68,'include',14,55.72,'nearest',-0.02,453.72,453.70,'completed','2025-07-28 21:10:26','2025-07-28 21:16:24'),(168,'BLL28072504',1,'652020','Tonkla',119,'Z101','ZONE1',110.00,7,8.20,'include',14,15.40,'nearest',0.00,125.40,125.40,'completed','2025-07-28 21:16:32','2025-07-28 21:19:08'),(169,'BLL28072505',1,'652020','Tonkla',119,'Z101','ZONE1',220.00,7,16.41,'include',14,30.80,'nearest',0.20,250.80,251.00,'completed','2025-07-28 21:19:10','2025-07-28 21:19:41'),(170,'BLL28072506',1,'652020','Tonkla',119,'Z101','ZONE1',50.00,7,3.73,'include',14,7.00,'up',0.00,57.00,57.00,'completed','2025-07-28 21:19:43','2025-07-28 21:20:40'),(171,'BLL28072507',1,'652020','Tonkla',119,'Z101','ZONE1',598.00,7,47.72,'exclude',14,83.72,'up',0.00,729.44,0.00,'completed','2025-07-28 22:18:03','2025-07-28 22:22:23'),(172,'BLL28072508',1,'652020','Tonkla',119,'Z101','ZONE1',398.00,7,31.76,'exclude',14,55.72,'up',0.52,485.48,486.00,'completed','2025-07-28 22:22:27','2025-07-28 22:30:53'),(173,'BLL28072509',1,'652020','Tonkla',119,'Z101','ZONE1',398.00,7,31.76,'exclude',14,55.72,'none',0.00,485.48,485.48,'completed','2025-07-28 22:33:23','2025-07-28 22:33:39'),(174,'BLL29072501',1,'652020','Tonkla',119,'Z101','ZONE1',398.00,7,31.76,'exclude',14,55.72,'none',0.00,485.48,485.48,'completed','2025-07-29 14:04:10','2025-07-29 14:04:22'),(175,'BLL29072502',1,'652020','Tonkla',119,'Z101','ZONE1',398.00,7,31.76,'exclude',14,55.72,'none',0.00,485.48,485.48,'completed','2025-07-29 14:04:32','2025-07-29 14:04:37'),(176,'BLL29072503',1,'652020','Tonkla',119,'Z101','ZONE1',398.00,7,31.76,'exclude',14,55.72,'none',0.00,485.48,485.48,'completed','2025-07-29 14:04:40','2025-07-29 14:05:40'),(177,'BLL29072504',1,'652020','Tonkla',120,'Z102','ZONE1',398.00,7,31.76,'exclude',14,55.72,'none',0.00,485.48,485.48,'completed','2025-07-29 14:04:51','2025-07-29 14:06:01'),(178,'BLL29072505',1,'652020','Tonkla',119,'Z101','ZONE1',398.00,7,31.76,'exclude',14,55.72,'none',0.00,485.48,485.48,'completed','2025-07-29 14:05:45','2025-07-29 14:05:59'),(179,'BLL29072506',1,'652020','Tonkla',119,'Z101','ZONE1',398.00,7,31.76,'exclude',14,55.72,'none',0.00,485.48,485.48,'completed','2025-07-29 15:02:20','2025-07-29 15:03:22'),(180,'BLL29072507',1,'652020','Tonkla',119,'Z101','ZONE1',398.00,7,31.76,'exclude',14,55.72,'none',0.00,485.48,485.48,'completed','2025-07-29 15:04:00','2025-07-29 15:07:28'),(181,'BLL29072508',1,'652020','Tonkla',119,'Z101','ZONE1',398.00,7,31.76,'exclude',14,55.72,'none',0.00,485.48,485.48,'completed','2025-07-29 15:07:31','2025-07-29 15:15:53'),(182,'BLL29072509',1,'652020','Tonkla',119,'Z101','ZONE1',478.00,7,38.14,'exclude',14,66.92,'none',0.00,583.06,583.06,'completed','2025-07-29 15:15:57','2025-07-29 15:19:10'),(183,'BLL29072510',1,'652020','Tonkla',119,'Z101','ZONE1',110.00,7,8.78,'exclude',14,15.40,'none',0.00,134.18,134.18,'completed','2025-07-29 15:19:16','2025-07-29 15:19:45'),(184,'BLL29072511',1,'652020','Tonkla',119,'Z101','ZONE1',220.00,7,16.41,'include',14,30.80,'none',0.00,250.80,250.80,'completed','2025-07-29 15:19:53','2025-07-29 15:20:38'),(185,'BLL29072512',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,7,0.00,'include',14,0.00,'none',0.00,0.00,0.00,'completed','2025-07-29 15:21:04','2025-07-29 15:30:49'),(186,'BLL29072513',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,7,0.00,'include',14,0.00,'none',0.00,0.00,0.00,'completed','2025-07-29 15:31:09','2025-07-30 15:24:27'),(187,'BLL29072514',1,'652020','Tonkla',120,'Z102','ZONE1',0.00,7,0.00,'include',14,0.00,'none',0.00,0.00,0.00,'completed','2025-07-29 15:47:51','2025-07-30 15:24:29'),(188,'BLL30072501',1,'652020','Tonkla',119,'Z101','ZONE1',100.00,7,7.46,'include',14,14.00,'none',0.00,114.00,114.00,'completed','2025-07-30 15:24:41','2025-07-30 15:25:04'),(189,'BLL30072502',1,'652020','Tonkla',119,'Z101','ZONE1',450.00,7,33.56,'include',14,63.00,'none',0.00,513.00,513.00,'completed','2025-07-30 15:27:31','2025-07-30 16:29:58'),(190,'BLL30072503',1,'652020','Tonkla',120,'Z102','ZONE1',0.00,7,0.00,'include',14,0.00,'none',0.00,0.00,0.00,'completed','2025-07-30 16:25:33','2025-07-30 16:25:36'),(191,'BLL30072504',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,7,0.00,'include',14,0.00,'none',0.00,0.00,0.00,'completed','2025-07-30 16:31:11','2025-07-30 16:33:20'),(192,'BLL30072505',1,'652020','Tonkla',119,'Z101','ZONE1',50.00,7,3.73,'include',14,7.00,'none',0.00,57.00,57.00,'completed','2025-07-30 16:37:14','2025-07-30 16:38:32'),(193,'BLL30072506',1,'652020','Tonkla',119,'Z101','ZONE1',398.00,7,26.04,'include',14,55.72,'none',0.00,453.72,453.72,'completed','2025-07-30 16:38:42','2025-07-30 16:38:45'),(194,'BLL30072507',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,7,0.00,'include',14,0.00,'none',0.00,0.00,0.00,'completed','2025-07-30 16:41:26','2025-07-30 16:42:04'),(195,'BLL30072508',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,7,0.00,'include',14,0.00,'none',0.00,0.00,0.00,'completed','2025-07-30 16:42:06','2025-07-30 16:42:21'),(196,'BLL30072509',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,7,0.00,'include',14,0.00,'none',0.00,0.00,0.00,'completed','2025-07-30 16:42:22','2025-07-30 16:45:21'),(197,'BLL30072510',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,7,0.00,'include',14,0.00,'none',0.00,0.00,0.00,'completed','2025-07-30 16:45:26','2025-07-30 16:45:38'),(198,'BLL30072511',1,'652020','Tonkla',119,'Z101','ZONE1',0.00,7,0.00,'include',14,0.00,'none',0.00,0.00,0.00,'completed','2025-07-30 16:52:01','2025-07-30 17:02:03');
 /*!40000 ALTER TABLE `bill_headers` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -94,7 +133,7 @@ CREATE TABLE `bill_item_choices` (
   KEY `choice_id` (`choice_id`),
   CONSTRAINT `bill_item_choices_billitem_FK` FOREIGN KEY (`bill_item_id`) REFERENCES `bill_items` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
   CONSTRAINT `bill_item_choices_choice_FK` FOREIGN KEY (`choice_id`) REFERENCES `choices` (`id`) ON DELETE SET NULL ON UPDATE RESTRICT
-) ENGINE=InnoDB AUTO_INCREMENT=115 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=136 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -103,7 +142,7 @@ CREATE TABLE `bill_item_choices` (
 
 LOCK TABLES `bill_item_choices` WRITE;
 /*!40000 ALTER TABLE `bill_item_choices` DISABLE KEYS */;
-INSERT INTO `bill_item_choices` VALUES (88,45,67,'ปาปิก้า'),(89,45,68,'สาหร่าย'),(90,46,67,'ปาปิก้า'),(91,46,68,'สาหร่าย'),(92,47,66,'ชีส'),(93,47,68,'สาหร่าย'),(94,48,49,'ไข่เจียว'),(95,48,61,'ไก่'),(96,49,68,'สาหร่าย'),(97,50,66,'ชีส'),(98,50,68,'สาหร่าย'),(99,51,49,'ไข่เจียว'),(100,51,62,'กุ้ง'),(101,52,66,'ชีส'),(102,52,67,'ปาปิก้า'),(103,53,66,'ชีส'),(104,53,67,'ปาปิก้า'),(105,54,49,'ไข่เจียว'),(106,54,62,'กุ้ง'),(107,55,49,'ไข่เจียว'),(108,55,60,'หมู'),(109,60,49,'ไข่เจียว'),(110,60,62,'กุ้ง'),(111,62,66,'ชีส'),(112,62,68,'สาหร่าย'),(113,63,66,'ชีส'),(114,63,68,'สาหร่าย');
+INSERT INTO `bill_item_choices` VALUES (130,153,62,'กุ้ง'),(131,153,104,'ไข่เจียว'),(132,156,62,'กุ้ง'),(133,156,104,'ไข่เจียว'),(134,160,62,'กุ้ง'),(135,160,104,'ไข่เจียว');
 /*!40000 ALTER TABLE `bill_item_choices` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -127,7 +166,7 @@ CREATE TABLE `bill_items` (
   KEY `menu_id` (`menu_id`),
   CONSTRAINT `bill_items_bill_FK` FOREIGN KEY (`bill_id`) REFERENCES `bill_headers` (`id`) ON DELETE CASCADE,
   CONSTRAINT `bill_items_menu_FK` FOREIGN KEY (`menu_id`) REFERENCES `menus` (`id`) ON DELETE SET NULL ON UPDATE RESTRICT
-) ENGINE=InnoDB AUTO_INCREMENT=66 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=169 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -136,8 +175,63 @@ CREATE TABLE `bill_items` (
 
 LOCK TABLES `bill_items` WRITE;
 /*!40000 ALTER TABLE `bill_items` DISABLE KEYS */;
-INSERT INTO `bill_items` VALUES (45,48,44,'ไก่1',1,50.00,NULL),(46,49,44,'ไก่1',1,50.00,NULL),(47,49,44,'ไก่1',4,200.00,NULL),(48,49,42,'กะเพรา',2,140.00,NULL),(49,49,44,'ไก่1',4,200.00,NULL),(50,50,44,'ไก่1',1,50.00,NULL),(51,50,42,'กะเพรา',1,80.00,NULL),(52,61,44,'ไก่1',1,50.00,NULL),(53,63,44,'ไก่',1,50.00,NULL),(54,63,42,'กะเพรา',1,80.00,NULL),(55,64,42,'กะเพรา',1,70.00,NULL),(56,64,44,'ไก่',1,50.00,NULL),(57,65,NULL,'หมู',1,50.00,NULL),(58,66,NULL,'หมู',1,50.00,NULL),(59,68,44,'ไก่',1,50.00,NULL),(60,73,42,'กะเพรา',1,80.00,NULL),(61,73,44,'ไก่',1,50.00,NULL),(62,75,44,'ไก่',1,50.00,NULL),(63,76,44,'ไก่',1,50.00,NULL),(64,85,44,'ไก่',1,50.00,NULL),(65,93,44,'ไก่',1,50.00,NULL);
+INSERT INTO `bill_items` VALUES (133,165,NULL,'[บุฟเฟ่ต์] 199',2,398.00,NULL),(134,165,67,'หมู',1,0.00,NULL),(135,166,NULL,'[บุฟเฟ่ต์] 199',2,398.00,NULL),(136,167,NULL,'[บุฟเฟ่ต์] 199',2,398.00,NULL),(137,167,67,'หมู',3,0.00,NULL),(138,168,68,'ไก่',1,50.00,NULL),(139,168,67,'หมู',1,60.00,NULL),(140,169,68,'ไก่',2,100.00,NULL),(141,169,67,'หมู',2,120.00,NULL),(142,170,68,'ไก่',1,50.00,NULL),(143,171,NULL,'[บุฟเฟ่ต์] 299',2,598.00,NULL),(144,172,NULL,'[บุฟเฟ่ต์] 199',2,398.00,NULL),(145,173,NULL,'[บุฟเฟ่ต์] 199',2,398.00,NULL),(146,174,NULL,'[บุฟเฟ่ต์] 199',2,398.00,NULL),(147,175,NULL,'[บุฟเฟ่ต์] 199',2,398.00,NULL),(148,176,NULL,'[บุฟเฟ่ต์] 199',2,398.00,NULL),(149,177,NULL,'[บุฟเฟ่ต์] 199',2,398.00,NULL),(150,178,NULL,'[บุฟเฟ่ต์] 199',2,398.00,NULL),(151,179,NULL,'[บุฟเฟ่ต์] 199',2,398.00,NULL),(152,179,68,'ไก่',2,0.00,NULL),(153,179,42,'กะเพรา',1,80.00,NULL),(154,180,NULL,'[บุฟเฟ่ต์] 199',2,398.00,NULL),(155,180,67,'หมู',2,0.00,NULL),(156,180,42,'กะเพรา',2,160.00,NULL),(157,181,NULL,'[บุฟเฟ่ต์] 199',2,398.00,NULL),(158,181,67,'หมู',2,0.00,NULL),(159,182,NULL,'[บุฟเฟ่ต์] 199',2,398.00,NULL),(160,182,42,'กะเพรา',1,80.00,NULL),(161,183,68,'ไก่',1,50.00,NULL),(162,183,67,'หมู',1,60.00,NULL),(163,184,68,'ไก่',2,100.00,NULL),(164,184,67,'หมู',2,120.00,NULL),(165,188,68,'ไก่',2,100.00,NULL),(166,189,68,'ไก่',9,450.00,NULL),(167,192,68,'ไก่',1,50.00,NULL),(168,193,NULL,'[บุฟเฟ่ต์] 199',2,398.00,NULL);
 /*!40000 ALTER TABLE `bill_items` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `buffet_menu_items`
+--
+
+DROP TABLE IF EXISTS `buffet_menu_items`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `buffet_menu_items` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `buffet_id` int NOT NULL,
+  `menu_id` int NOT NULL,
+  `is_buffet_included` tinyint(1) NOT NULL DEFAULT '1',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `buffet_menu_items_buffet_id_IDX` (`buffet_id`,`menu_id`) USING BTREE,
+  KEY `menu_id` (`menu_id`),
+  CONSTRAINT `buffet_menu_items_ibfk_1` FOREIGN KEY (`buffet_id`) REFERENCES `buffets` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `buffet_menu_items_ibfk_2` FOREIGN KEY (`menu_id`) REFERENCES `menus` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=167 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `buffet_menu_items`
+--
+
+LOCK TABLES `buffet_menu_items` WRITE;
+/*!40000 ALTER TABLE `buffet_menu_items` DISABLE KEYS */;
+INSERT INTO `buffet_menu_items` VALUES (162,31,68,1),(163,31,67,1),(164,31,42,0),(166,32,67,0);
+/*!40000 ALTER TABLE `buffet_menu_items` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `buffets`
+--
+
+DROP TABLE IF EXISTS `buffets`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `buffets` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) NOT NULL,
+  `price` decimal(10,2) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=33 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `buffets`
+--
+
+LOCK TABLES `buffets` WRITE;
+/*!40000 ALTER TABLE `buffets` DISABLE KEYS */;
+INSERT INTO `buffets` VALUES (31,'199',199.00),(32,'299',299.00);
+/*!40000 ALTER TABLE `buffets` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -156,7 +250,7 @@ CREATE TABLE `cart_item_choices` (
   KEY `choice_id` (`choice_id`),
   CONSTRAINT `cart_item_choices_ibfk_1` FOREIGN KEY (`cart_item_id`) REFERENCES `cart_items` (`id`) ON DELETE CASCADE,
   CONSTRAINT `cart_item_choices_ibfk_2` FOREIGN KEY (`choice_id`) REFERENCES `choices` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=246 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=271 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -188,7 +282,7 @@ CREATE TABLE `cart_items` (
   KEY `menu_id` (`menu_id`),
   CONSTRAINT `cart_items_ibfk_1` FOREIGN KEY (`table_id`) REFERENCES `tables` (`id`) ON DELETE CASCADE,
   CONSTRAINT `cart_items_ibfk_2` FOREIGN KEY (`menu_id`) REFERENCES `menus` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=430 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=532 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -214,7 +308,7 @@ CREATE TABLE `choice_groups` (
   `is_multiple` tinyint(1) DEFAULT '0',
   `max_choices` int DEFAULT '1',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=36 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=37 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -244,7 +338,7 @@ CREATE TABLE `choices` (
   PRIMARY KEY (`id`),
   KEY `group_id` (`group_id`),
   CONSTRAINT `choices_ibfk_1` FOREIGN KEY (`group_id`) REFERENCES `choice_groups` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=101 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=105 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -253,7 +347,7 @@ CREATE TABLE `choices` (
 
 LOCK TABLES `choices` WRITE;
 /*!40000 ALTER TABLE `choices` DISABLE KEYS */;
-INSERT INTO `choices` VALUES (48,19,'ไข่ดาว','add',10.00,1),(49,19,'ไข่เจียว','add',10.00,1),(60,22,'หมู','default',0.00,1),(61,22,'ไก่','default',0.00,1),(62,22,'กุ้ง','add',10.00,1),(66,26,'ชีส','default',0.00,1),(67,26,'ปาปิก้า','default',0.00,1),(68,26,'สาหร่าย','default',0.00,1);
+INSERT INTO `choices` VALUES (60,22,'หมู','default',0.00,1),(61,22,'ไก่','default',0.00,1),(62,22,'กุ้ง','add',10.00,1),(66,26,'ชีส','default',0.00,1),(67,26,'ปาปิก้า','default',0.00,1),(68,26,'สาหร่าย','default',0.00,1),(103,19,'ไข่ดาว','add',10.00,1),(104,19,'ไข่เจียว','add',10.00,1);
 /*!40000 ALTER TABLE `choices` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -269,7 +363,7 @@ CREATE TABLE `menu_categories` (
   `name` varchar(100) NOT NULL,
   `sort_order` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=31 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=35 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -298,7 +392,7 @@ CREATE TABLE `menu_choice_groups` (
   KEY `choice_group_id` (`choice_group_id`),
   CONSTRAINT `menu_choice_groups_ibfk_1` FOREIGN KEY (`menu_id`) REFERENCES `menus` (`id`) ON DELETE CASCADE,
   CONSTRAINT `menu_choice_groups_ibfk_2` FOREIGN KEY (`choice_group_id`) REFERENCES `choice_groups` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=68 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=72 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -307,7 +401,7 @@ CREATE TABLE `menu_choice_groups` (
 
 LOCK TABLES `menu_choice_groups` WRITE;
 /*!40000 ALTER TABLE `menu_choice_groups` DISABLE KEYS */;
-INSERT INTO `menu_choice_groups` VALUES (56,42,19),(57,42,22),(64,44,26);
+INSERT INTO `menu_choice_groups` VALUES (70,42,19),(71,42,22);
 /*!40000 ALTER TABLE `menu_choice_groups` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -329,7 +423,7 @@ CREATE TABLE `menus` (
   PRIMARY KEY (`id`),
   KEY `category_id` (`category_id`),
   CONSTRAINT `menus_ibfk_1` FOREIGN KEY (`category_id`) REFERENCES `menu_categories` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=62 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=70 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -338,8 +432,37 @@ CREATE TABLE `menus` (
 
 LOCK TABLES `menus` WRITE;
 /*!40000 ALTER TABLE `menus` DISABLE KEYS */;
-INSERT INTO `menus` VALUES (42,'กะเพรา','',60.00,27,'01-1751534512009.jpg',1),(44,'ไก่','',50.00,28,NULL,1);
+INSERT INTO `menus` VALUES (42,'กะเพรา','',60.00,27,'01-1751534512009.jpg',1),(67,'หมู','',60.00,27,NULL,1),(68,'ไก่','',50.00,29,NULL,1);
 /*!40000 ALTER TABLE `menus` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `notification`
+--
+
+DROP TABLE IF EXISTS `notification`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `notification` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `table_id` int DEFAULT NULL,
+  `table_name` varchar(100) NOT NULL,
+  `area` varchar(100) NOT NULL,
+  `note` varchar(100) NOT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `notification_tables_FK` (`table_id`),
+  CONSTRAINT `notification_tables_FK` FOREIGN KEY (`table_id`) REFERENCES `tables` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT
+) ENGINE=InnoDB AUTO_INCREMENT=59 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `notification`
+--
+
+LOCK TABLES `notification` WRITE;
+/*!40000 ALTER TABLE `notification` DISABLE KEYS */;
+/*!40000 ALTER TABLE `notification` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -359,7 +482,7 @@ CREATE TABLE `order_item_choices` (
   KEY `choice_id` (`choice_id`),
   CONSTRAINT `order_item_choices_ibfk_1` FOREIGN KEY (`order_item_id`) REFERENCES `order_items` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
   CONSTRAINT `order_item_choices_ibfk_2` FOREIGN KEY (`choice_id`) REFERENCES `choices` (`id`) ON DELETE SET NULL ON UPDATE RESTRICT
-) ENGINE=InnoDB AUTO_INCREMENT=111 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=132 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -368,7 +491,7 @@ CREATE TABLE `order_item_choices` (
 
 LOCK TABLES `order_item_choices` WRITE;
 /*!40000 ALTER TABLE `order_item_choices` DISABLE KEYS */;
-INSERT INTO `order_item_choices` VALUES (66,113,67,'ปาปิก้า'),(67,113,68,'สาหร่าย'),(68,114,66,'ชีส'),(69,114,68,'สาหร่าย'),(70,115,66,'ชีส'),(71,115,68,'สาหร่าย'),(72,116,49,'ไข่เจียว'),(73,116,61,'ไก่'),(74,117,66,'ชีส'),(75,117,68,'สาหร่าย'),(76,118,66,'ชีส'),(77,118,68,'สาหร่าย'),(78,119,68,'สาหร่าย'),(79,120,49,'ไข่เจียว'),(80,120,61,'ไก่'),(81,121,49,'ไข่เจียว'),(82,121,62,'กุ้ง'),(83,122,66,'ชีส'),(84,122,68,'สาหร่าย'),(85,123,49,'ไข่เจียว'),(86,123,60,'หมู'),(87,124,68,'สาหร่าย'),(88,125,68,'สาหร่าย'),(89,126,68,'สาหร่าย'),(90,127,68,'สาหร่าย'),(91,128,66,'ชีส'),(92,128,68,'สาหร่าย'),(93,129,49,'ไข่เจียว'),(94,129,62,'กุ้ง'),(95,130,66,'ชีส'),(96,130,67,'ปาปิก้า'),(97,131,66,'ชีส'),(98,131,67,'ปาปิก้า'),(99,132,49,'ไข่เจียว'),(100,132,62,'กุ้ง'),(101,133,49,'ไข่เจียว'),(102,133,60,'หมู'),(103,142,49,'ไข่เจียว'),(104,142,62,'กุ้ง'),(105,143,66,'ชีส'),(106,143,68,'สาหร่าย'),(107,144,66,'ชีส'),(108,144,68,'สาหร่าย'),(109,145,66,'ชีส'),(110,145,68,'สาหร่าย');
+INSERT INTO `order_item_choices` VALUES (128,196,62,'กุ้ง'),(129,196,104,'ไข่เจียว'),(130,199,62,'กุ้ง'),(131,199,104,'ไข่เจียว');
 /*!40000 ALTER TABLE `order_item_choices` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -393,7 +516,7 @@ CREATE TABLE `order_items` (
   KEY `menu_id` (`menu_id`),
   CONSTRAINT `order_items_ibfk_1` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
   CONSTRAINT `order_items_menus_FK` FOREIGN KEY (`menu_id`) REFERENCES `menus` (`id`) ON DELETE SET NULL ON UPDATE RESTRICT
-) ENGINE=InnoDB AUTO_INCREMENT=148 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=219 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -402,7 +525,7 @@ CREATE TABLE `order_items` (
 
 LOCK TABLES `order_items` WRITE;
 /*!40000 ALTER TABLE `order_items` DISABLE KEYS */;
-INSERT INTO `order_items` VALUES (113,94,44,'ไก่1',1,50.00,NULL,'2025-07-17 16:10:36'),(114,95,44,'ไก่1',1,50.00,NULL,'2025-07-17 16:10:46'),(115,96,44,'ไก่1',1,50.00,NULL,'2025-07-17 16:34:34'),(116,97,42,'กะเพรา',1,70.00,NULL,'2025-07-17 16:37:21'),(117,98,44,'ไก่1',1,50.00,NULL,'2025-07-17 16:37:28'),(118,99,44,'ไก่1',1,50.00,NULL,'2025-07-17 16:37:54'),(119,100,44,'ไก่1',1,50.00,NULL,'2025-07-17 16:39:13'),(120,101,42,'กะเพรา',1,70.00,NULL,'2025-07-17 16:47:03'),(121,102,42,'กะเพรา',1,80.00,NULL,'2025-07-17 16:47:54'),(122,103,44,'ไก่1',1,50.00,NULL,'2025-07-17 16:50:15'),(123,104,42,'กะเพรา',1,70.00,NULL,'2025-07-17 16:51:27'),(124,105,44,'ไก่1',1,50.00,NULL,'2025-07-17 17:12:17'),(125,106,44,'ไก่1',1,50.00,NULL,'2025-07-17 17:15:03'),(126,107,44,'ไก่1',1,50.00,NULL,'2025-07-17 17:16:05'),(127,108,44,'ไก่1',1,50.00,NULL,'2025-07-17 17:19:50'),(128,109,44,'ไก่1',1,50.00,NULL,'2025-07-17 17:46:26'),(129,110,42,'กะเพรา',1,80.00,NULL,'2025-07-17 17:46:45'),(130,111,44,'ไก่1',1,50.00,NULL,'2025-07-17 22:33:14'),(131,112,44,'ไก่',1,50.00,NULL,'2025-07-21 12:17:29'),(132,112,42,'กะเพรา',1,80.00,NULL,'2025-07-21 12:17:29'),(133,113,42,'กะเพรา',1,70.00,NULL,'2025-07-21 16:58:58'),(134,113,44,'ไก่',1,50.00,NULL,'2025-07-21 16:58:58'),(135,114,NULL,'หมู',1,50.00,NULL,'2025-07-21 17:22:37'),(136,115,NULL,'หมู',1,50.00,NULL,'2025-07-22 11:57:37'),(137,116,44,'ไก่',1,50.00,NULL,'2025-07-22 13:10:22'),(138,117,44,'ไก่',1,50.00,NULL,'2025-07-22 13:20:18'),(139,118,44,'ไก่',1,50.00,NULL,'2025-07-22 13:25:56'),(140,119,44,'ไก่',1,50.00,NULL,'2025-07-22 13:29:42'),(141,120,44,'ไก่',1,50.00,NULL,'2025-07-22 13:34:29'),(142,121,42,'กะเพรา',1,80.00,NULL,'2025-07-22 13:34:44'),(143,122,44,'ไก่',1,50.00,NULL,'2025-07-22 18:47:43'),(144,123,44,'ไก่',1,50.00,NULL,'2025-07-22 20:23:13'),(145,124,44,'ไก่',1,50.00,NULL,'2025-07-22 20:27:49'),(146,125,44,'ไก่',1,50.00,NULL,'2025-07-22 20:56:01'),(147,126,44,'ไก่',1,50.00,NULL,'2025-07-22 21:08:27');
+INSERT INTO `order_items` VALUES (195,163,67,'หมู',1,0.00,NULL,'2025-07-29 15:05:47'),(196,164,42,'กะเพรา',1,80.00,NULL,'2025-07-29 15:06:11'),(197,165,67,'หมู',1,0.00,NULL,'2025-07-29 15:07:34'),(198,166,67,'หมู',1,0.00,NULL,'2025-07-29 15:15:33'),(199,167,42,'กะเพรา',1,80.00,NULL,'2025-07-29 15:16:28'),(200,168,68,'ไก่',1,50.00,NULL,'2025-07-29 15:19:20'),(201,168,67,'หมู',1,60.00,NULL,'2025-07-29 15:19:20'),(202,169,68,'ไก่',2,100.00,NULL,'2025-07-29 15:20:04'),(203,169,67,'หมู',2,120.00,NULL,'2025-07-29 15:20:04'),(204,170,68,'ไก่',1,50.00,NULL,'2025-07-30 14:35:17'),(205,171,68,'ไก่',2,100.00,NULL,'2025-07-30 15:24:45'),(206,172,68,'ไก่',1,50.00,NULL,'2025-07-30 15:27:37'),(207,173,68,'ไก่',1,50.00,NULL,'2025-07-30 15:27:44'),(208,174,68,'ไก่',1,50.00,NULL,'2025-07-30 16:13:09'),(209,175,68,'ไก่',1,50.00,NULL,'2025-07-30 16:16:58'),(210,176,68,'ไก่',1,50.00,NULL,'2025-07-30 16:17:31'),(211,177,68,'ไก่',1,50.00,NULL,'2025-07-30 16:17:47'),(212,178,68,'ไก่',1,50.00,NULL,'2025-07-30 16:17:57'),(213,179,68,'ไก่',1,50.00,NULL,'2025-07-30 16:18:06'),(214,180,68,'ไก่',1,50.00,NULL,'2025-07-30 16:18:14'),(215,181,68,'ไก่',1,50.00,NULL,'2025-07-30 16:18:21'),(216,182,68,'ไก่',1,50.00,NULL,'2025-07-30 16:18:29'),(217,183,68,'ไก่',1,50.00,NULL,'2025-07-30 16:19:36'),(218,184,68,'ไก่',1,50.00,NULL,'2025-07-30 16:37:52');
 /*!40000 ALTER TABLE `order_items` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -427,7 +550,7 @@ CREATE TABLE `orders` (
   UNIQUE KEY `orders_unique` (`order_number`),
   KEY `table_id` (`table_id`),
   CONSTRAINT `orders_ibfk_1` FOREIGN KEY (`table_id`) REFERENCES `tables` (`id`) ON DELETE SET NULL ON UPDATE RESTRICT
-) ENGINE=InnoDB AUTO_INCREMENT=127 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=185 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -436,7 +559,7 @@ CREATE TABLE `orders` (
 
 LOCK TABLES `orders` WRITE;
 /*!40000 ALTER TABLE `orders` DISABLE KEYS */;
-INSERT INTO `orders` VALUES (94,'ORD17072501',119,'Z101','ZONE1','completed',50.00,'2025-07-17 16:10:36',1),(95,'ORD17072502',119,'Z101','ZONE1','cancelled',50.00,'2025-07-17 16:10:46',1),(96,'ORD17072503',119,'Z101','ZONE1','completed',50.00,'2025-07-17 16:34:34',1),(97,'ORD17072504',119,'Z101','ZONE1','completed',70.00,'2025-07-17 16:37:21',1),(98,'ORD17072505',119,'Z101','ZONE1','completed',50.00,'2025-07-17 16:37:28',1),(99,'ORD17072506',119,'Z101','ZONE1','completed',50.00,'2025-07-17 16:37:54',1),(100,'ORD17072507',119,'Z101','ZONE1','completed',50.00,'2025-07-17 16:39:13',1),(101,'ORD17072508',119,'Z101','ZONE1','completed',70.00,'2025-07-17 16:47:03',1),(102,'ORD17072509',119,'Z101','ZONE1','cancelled',80.00,'2025-07-17 16:47:54',1),(103,'ORD17072510',119,'Z101','ZONE1','completed',50.00,'2025-07-17 16:50:15',1),(104,'ORD17072511',119,'Z101','ZONE1','cancelled',70.00,'2025-07-17 16:51:27',1),(105,'ORD17072512',119,'Z101','ZONE1','completed',50.00,'2025-07-17 17:12:17',1),(106,'ORD17072513',119,'Z101','ZONE1','completed',50.00,'2025-07-17 17:15:03',1),(107,'ORD17072514',119,'Z101','ZONE1','completed',50.00,'2025-07-17 17:16:05',1),(108,'ORD17072515',119,'Z101','ZONE1','cancelled',50.00,'2025-07-17 17:19:50',1),(109,'ORD17072516',119,'Z101','ZONE1','completed',50.00,'2025-07-17 17:46:26',2),(110,'ORD17072517',119,'Z101','ZONE1','completed',80.00,'2025-07-17 17:46:45',2),(111,'ORD17072518',119,'Z101','ZONE1','completed',50.00,'2025-07-17 22:33:14',3),(112,'ORD21072501',119,'Z101','ZONE1','completed',130.00,'2025-07-21 12:17:29',4),(113,'ORD21072502',120,'Z102','ZONE1','completed',120.00,'2025-07-21 16:58:58',1),(114,'ORD21072503',121,'Z103','ZONE1','completed',50.00,'2025-07-21 17:22:37',1),(115,'ORD22072501',119,'Z101','ZONE1','completed',50.00,'2025-07-22 11:57:37',5),(116,'ORD22072502',119,'Z101','ZONE1','completed',50.00,'2025-07-22 13:10:22',6),(117,'ORD22072503',119,'Z101','ZONE1','cancelled',50.00,'2025-07-22 13:20:18',6),(118,'ORD22072504',119,'Z101','ZONE1','cancelled',50.00,'2025-07-22 13:25:56',7),(119,'ORD22072505',119,'Z101','ZONE1','cancelled',50.00,'2025-07-22 13:29:42',8),(120,'ORD22072506',119,'Z101','ZONE1','completed',50.00,'2025-07-22 13:34:29',9),(121,'ORD22072507',119,'Z101','ZONE1','completed',80.00,'2025-07-22 13:34:44',9),(122,'ORD22072508',119,'Z101',NULL,'completed',50.00,'2025-07-22 18:47:43',1),(123,'ORD22072509',119,'Z101','ZONE1','completed',50.00,'2025-07-22 20:23:13',2),(124,'ORD22072510',119,'Z101','ZONE1','completed',50.00,'2025-07-22 20:27:49',2),(125,'ORD22072511',120,'Z102','ZONE1','completed',50.00,'2025-07-22 20:56:01',10),(126,'ORD22072512',119,'Z101','ZONE1','completed',50.00,'2025-07-22 21:08:27',11);
+INSERT INTO `orders` VALUES (163,'ORD29072501',119,'Z101','ZONE1','completed',0.00,'2025-07-29 15:05:47',33),(164,'ORD29072502',119,'Z101','ZONE1','completed',80.00,'2025-07-29 15:06:11',33),(165,'ORD29072503',119,'Z101','ZONE1','completed',0.00,'2025-07-29 15:07:34',34),(166,'ORD29072504',119,'Z101','ZONE1','completed',0.00,'2025-07-29 15:15:33',34),(167,'ORD29072505',119,'Z101','ZONE1','completed',80.00,'2025-07-29 15:16:28',35),(168,'ORD29072506',119,'Z101','ZONE1','completed',110.00,'2025-07-29 15:19:20',36),(169,'ORD29072507',119,'Z101','ZONE1','completed',220.00,'2025-07-29 15:20:04',37),(170,'ORD30072501',119,'Z101','ZONE1','cancelled',50.00,'2025-07-30 14:35:17',38),(171,'ORD30072502',119,'Z101','ZONE1','completed',100.00,'2025-07-30 15:24:45',39),(172,'ORD30072503',119,'Z101','ZONE1','completed',50.00,'2025-07-30 15:27:37',40),(173,'ORD30072504',119,'Z101','ZONE1','completed',50.00,'2025-07-30 15:27:44',40),(174,'ORD30072505',119,'Z101','ZONE1','completed',50.00,'2025-07-30 16:13:09',40),(175,'ORD30072506',119,'Z101','ZONE1','completed',50.00,'2025-07-30 16:16:58',40),(176,'ORD30072507',119,'Z101','ZONE1','completed',50.00,'2025-07-30 16:17:31',40),(177,'ORD30072508',119,'Z101','ZONE1','completed',50.00,'2025-07-30 16:17:47',40),(178,'ORD30072509',119,'Z101','ZONE1','completed',50.00,'2025-07-30 16:17:57',40),(179,'ORD30072510',119,'Z101','ZONE1','completed',50.00,'2025-07-30 16:18:06',40),(180,'ORD30072511',119,'Z101','ZONE1','cancelled',50.00,'2025-07-30 16:18:14',40),(181,'ORD30072512',119,'Z101','ZONE1','completed',50.00,'2025-07-30 16:18:21',40),(182,'ORD30072513',119,'Z101','ZONE1','cancelled',50.00,'2025-07-30 16:18:29',40),(183,'ORD30072514',119,'Z101','ZONE1','cancelled',50.00,'2025-07-30 16:19:36',40),(184,'ORD30072515',119,'Z101','ZONE1','completed',50.00,'2025-07-30 16:37:52',41);
 /*!40000 ALTER TABLE `orders` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -462,6 +585,34 @@ LOCK TABLES `roles` WRITE;
 /*!40000 ALTER TABLE `roles` DISABLE KEYS */;
 INSERT INTO `roles` VALUES (1,'Admin'),(2,'Owner');
 /*!40000 ALTER TABLE `roles` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `settings`
+--
+
+DROP TABLE IF EXISTS `settings`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `settings` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) NOT NULL,
+  `status` tinyint NOT NULL DEFAULT '0',
+  `value` int DEFAULT NULL,
+  `mode` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `settings_unique` (`name`)
+) ENGINE=InnoDB AUTO_INCREMENT=253 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `settings`
+--
+
+LOCK TABLES `settings` WRITE;
+/*!40000 ALTER TABLE `settings` DISABLE KEYS */;
+INSERT INTO `settings` VALUES (1,'is_buffet_enabled',0,NULL,NULL),(2,'vat_percent',1,7,'include'),(4,'service_charge_percent',1,14,NULL),(5,'rounding_mode',1,NULL,'none');
+/*!40000 ALTER TABLE `settings` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -538,4 +689,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2025-07-23 18:02:57
+-- Dump completed on 2025-07-30 17:05:22

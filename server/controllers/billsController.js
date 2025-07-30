@@ -88,7 +88,6 @@ export async function getPendingBillIdByTableId(req, res) {
     }
 }
 
-// controllers/billsController.js
 export const getBills = async (req, res) => {
     try {
         const { status, date, search, sum } = req.query;
