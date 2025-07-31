@@ -1,6 +1,6 @@
 const API_BASE = import.meta.env.VITE_API_BASE;
-import '../../../styles/admin/Setting.css'
-import React, { useState, useEffect } from 'react'
+import '../../../styles/admin/Setting.css';
+import React, { useState, useEffect } from 'react';
 import { FaTrash, FaPen, FaPlus } from 'react-icons/fa';
 import AddTable from './AddTable';
 import { alertSwal, confirmSwal } from '../../../utils/MySwal';
@@ -97,7 +97,7 @@ function TableSetting() {
                             ) : (
                                 areas.map(area => (
                                     <tr key={area.id}>
-                                        <td>
+                                        <td className='first-child'>
                                             <button type="button" className='btn-pen' onClick={() => setEditingArea(area)}>
                                                 <span>{area.name}</span>
                                                 <FaPen />

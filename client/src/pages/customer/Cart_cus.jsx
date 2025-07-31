@@ -2,6 +2,7 @@ const API_BASE = import.meta.env.VITE_API_BASE;
 import '../../styles/customer/Index_cus.css';
 import React, { useEffect, useState } from 'react'
 import axios from 'axios';
+import { socket } from '../../socket.js';
 import { IoNewspaper } from "react-icons/io5";
 import { FaConciergeBell, FaPlus, FaMinus, FaAngleLeft } from "react-icons/fa";
 import { useParams } from 'react-router-dom';
@@ -53,12 +54,17 @@ function Cart_cus() {
                 });
                 setTable(res.data);
             } catch (err) {
-                // ถ้า backend ส่ง error message มา ให้ใช้ข้อความนั้น
                 const msg = err.response?.data?.error || 'ไม่พบโต๊ะหรือโต๊ะถูกปิดไปแล้ว';
                 setError(msg);
             }
         };
         fetchTable();
+
+        socket.on("tables:update", fetchTable);
+
+        return () => {
+            socket.off("tables:update", fetchTable);
+        };
     }, [order_token]);
 
     const decreaseQty = async (item) => {

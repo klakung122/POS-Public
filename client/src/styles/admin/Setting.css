@@ -17,7 +17,7 @@
     border-bottom: 1px solid #ddd;
 }
 
-.area-table td:first-child .btn-pen {
+.area-table .first-child .btn-pen {
     display: inline-flex;
     gap: 7px;
     font-weight: 550;
@@ -136,4 +136,11 @@
 .label-input select {
     font-size: 16px;
     padding: 10px;
+}
+
+/* Info */
+
+.btn-el.upload-form {
+    margin-top: 20px;
+    width: 200px;
 }

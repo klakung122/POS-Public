@@ -241,6 +241,7 @@ export const openTable = async (req, res) => {
         io.emit('tables:update');
         io.emit('tables:stat');
         io.emit('bills:summary');
+        io.emit('bills:update', { bill_id });
         res.json({
             message: 'เปิดโต๊ะสำเร็จ',
             order_url: `http://localhost:5173/order/${token}`,
@@ -301,6 +302,11 @@ export const closeTable = async (req, res) => {
                     opened_at = NULL, 
                     order_token = NULL 
              WHERE id = ?`,
+            [table_id]
+        );
+
+        await db.query(
+            'DELETE FROM cart_items WHERE table_id = ?',
             [table_id]
         );
 

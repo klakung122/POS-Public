@@ -1,4 +1,6 @@
 import db from '../db.js';
+import path from 'path';
+import fs from 'fs';
 
 export const getBuffetStatus = async (req, res) => {
     try {
@@ -59,18 +61,25 @@ export const getVatStatus = async (req, res) => {
 export const updateVatStatus = async (req, res) => {
     const { status, value, mode } = req.body;
 
-    if (typeof status !== "number" || typeof value !== "number" || !['include', 'exclude'].includes(mode)) {
+    // ตรงนี้เพิ่มการแปลง value เป็น number
+    const numberValue = Number(value);
+
+    if (
+        typeof status !== "number" ||
+        isNaN(numberValue) ||
+        !['include', 'exclude'].includes(mode)
+    ) {
         return res.status(400).json({ error: "ข้อมูลไม่ถูกต้อง" });
     }
 
     await db.query(`
-    INSERT INTO settings (name, status, value, mode)
-    VALUES (?, ?, ?, ?)
-    ON DUPLICATE KEY UPDATE
-      status = VALUES(status),
-      value = VALUES(value),
-      mode = VALUES(mode)
-  `, ['vat_percent', status, value, mode]);
+        INSERT INTO settings (name, status, value, mode)
+        VALUES (?, ?, ?, ?)
+        ON DUPLICATE KEY UPDATE
+          status = VALUES(status),
+          value = VALUES(value),
+          mode = VALUES(mode)
+    `, ['vat_percent', status, value, mode]);
 
     res.json({ success: true });
 };
@@ -86,9 +95,13 @@ export const getSvcStatus = async (req, res) => {
 
 export const updateSvcStatus = async (req, res) => {
     const { status, value } = req.body;
-    if (typeof status !== "number" || typeof value !== "number") {
+    const numberValue = Number(value);
+    if (typeof status !== "number" || isNaN(numberValue)) {
         return res.status(400).json({ error: "ข้อมูลไม่ถูกต้อง" });
     }
+
+    // ตอน save ใช้ value ได้เลย หรือจะใช้ numberValue ก็ได้
+    await saveSetting("service_charge_percent", status, value);
 
     try {
         await saveSetting("service_charge_percent", status, value);
@@ -127,5 +140,68 @@ export const updateRoundingMode = async (req, res) => {
         res.json({ success: true });
     } catch (err) {
         res.status(500).json({ error: 'อัปเดตโหมดการปัดเศษล้มเหลว' });
+    }
+};
+
+export const getRestaurantInfo = async (req, res) => {
+    const keys = ['restaurant_name', 'restaurant_phone', 'restaurant_company', 'restaurant_address'];
+    const [rows] = await db.query(
+        'SELECT name, value FROM settings WHERE name IN (?, ?, ?, ?)', keys
+    );
+    // Map to object
+    const map = Object.fromEntries(rows.map(row => [
+        row.name.replace('restaurant_', ''), row.value
+    ]));
+    res.json({
+        name: map.name || '',
+        phone: map.phone || '',
+        company: map.company || '',
+        address: map.address || '',
+    });
+};
+
+export const updateRestaurantInfo = async (req, res) => {
+    const { field, value } = req.body;
+    const allowed = ['name', 'phone', 'company', 'address'];
+    if (!allowed.includes(field)) return res.status(400).json({ error: 'Invalid field' });
+    await db.query(
+        'INSERT INTO settings (name, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)',
+        [`restaurant_${field}`, value]
+    );
+
+    const io = req.app.get('io');
+    io.emit('restaurant_info_updated');
+    res.json({ success: true });
+};
+
+export const uploadLogo = async (req, res) => {
+    if (!req.file) return res.status(400).json({ error: 'ไม่ได้อัปโหลดไฟล์' });
+
+    const fileUrl = `/uploads/logo/${req.file.filename}`;
+    try {
+        await db.query(
+            `INSERT INTO settings (name, value, status) VALUES (?, ?, 1)
+      ON DUPLICATE KEY UPDATE value=VALUES(value), status=1`,
+            ['logo', fileUrl]
+        );
+        res.json({ success: true, url: fileUrl });
+    } catch (err) {
+        res.status(500).json({ error: 'Database error', detail: err.message });
+    }
+};
+
+export const getLogo = async (req, res) => {
+    try {
+        const [rows] = await db.query("SELECT value FROM settings WHERE name='logo'");
+        if (!rows[0]?.value) {
+            return res.status(404).json({ error: 'No logo uploaded' });
+        }
+        // gen absolute url อัตโนมัติ
+        const filePath = rows[0].value; // เช่น '/uploads/logo.png'
+        // ถ้าอยู่หลัง proxy จริง ให้แก้ host ให้เหมาะสม
+        const baseUrl = `${req.protocol}://${req.get('host')}`;
+        res.json({ url: `${baseUrl}${filePath}` });
+    } catch (err) {
+        res.status(500).json({ error: 'Database error', detail: err.message });
     }
 };

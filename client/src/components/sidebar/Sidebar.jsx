@@ -1,5 +1,6 @@
+const API_BASE = import.meta.env.VITE_API_BASE;
 import './Sideber.css'
-import React from 'react'
+import React, { useEffect, useState } from "react";
 import { useNavigate } from 'react-router-dom';
 import { BiSolidDashboard, BiSolidFoodMenu } from "react-icons/bi";
 import { IoFolderOpen, IoSettingsSharp } from "react-icons/io5";
@@ -7,6 +8,8 @@ import { FaClock, FaCircleUser, FaHive } from "react-icons/fa6";
 import { FaCalendarDay } from "react-icons/fa";
 import { MdAnalytics } from "react-icons/md";
 import { HiOutlineLogout } from "react-icons/hi";
+import { socket } from '../../socket';
+import axios from 'axios';
 
 function Sidebar() {
     const navItems = [
@@ -33,13 +36,31 @@ function Sidebar() {
         navigate('/');
     };
 
+    const [info, setInfo] = useState({
+        name: ""
+    });
+
+    useEffect(() => {
+        const fetchData = async () => {
+            const res = await axios.get(`${API_BASE}/api/settings/restaurant-info`);
+            setInfo(res.data);
+        };
+        fetchData();
+
+        socket.on("restaurant_info_updated", fetchData);
+
+        return () => {
+            socket.off("restaurant_info_updated", fetchData);
+        };
+    }, []);
+
     return (
         <>
             <nav className='sidebar'>
                 <div className="head-side">
                     <FaHive className='head-i' />
                     <div className="title-side">
-                        <span>FoodPOS</span>
+                        <span>{info.name || "Pos"}</span>
                         <span>
                             {new Date().toLocaleDateString('en-GB', {
                                 weekday: 'short',

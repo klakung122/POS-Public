@@ -443,6 +443,7 @@ export const completeOrder = async (req, res) => {
 
         const io = req.app.get('io');
         io.emit('bills:summary');
+        io.emit('bills:update', { bill_id: billId });
         conn.release();
         res.json({ success: true });
     } catch (err) {

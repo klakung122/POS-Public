@@ -2,6 +2,7 @@ const API_BASE = import.meta.env.VITE_API_BASE;
 import './BillPrint.css';
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { socket } from "../../socket.js";
 import axios from 'axios';
 
 
@@ -15,23 +16,69 @@ function BillPrint() {
             .then(res => setEnabled(res.data.status === 1));
     }, []);
 
+    const [info, setInfo] = useState({
+        name: "",
+        phone: "",
+        company: "",
+        address: ""
+    });
+
     useEffect(() => {
-        axios.get(`${API_BASE}/api/bills/${bill_id}`)
-            .then(res => setBill(res.data))
+        const fetchData = async () => {
+            const res = await axios.get(`${API_BASE}/api/settings/restaurant-info`);
+            setInfo(res.data);
+        };
+        fetchData();
+
+        socket.on("restaurant_info_updated", fetchData);
+
+        return () => {
+            socket.off("restaurant_info_updated", fetchData);
+        };
+    }, []);
+
+    useEffect(() => {
+        const fetchBill = () => {
+            axios.get(`${API_BASE}/api/bills/${bill_id}`)
+                .then(res => setBill(res.data));
+        };
+        fetchBill();
+
+        const onBillUpdate = (data) => {
+            if (String(data?.bill_id) === String(bill_id)) {
+                fetchBill();
+            }
+        };
+
+        socket.on("bills:update", onBillUpdate);
+
+        return () => {
+            socket.off("bills:update", onBillUpdate);
+        };
     }, [bill_id]);
 
-    if (!bill) return <div>Loading...</div>;
+    if (!bill) return <div className='no-data-message'>Loading...</div>;
 
     return (
         <div className="bill-print">
             {/* เพิ่มโลโก้ ถ้ามี */}
             <div style={{ textAlign: 'center', marginBottom: 8 }}>
                 {/* <img src="/logo.png" alt="LOGO" style={{ height: 48 }} /> */}
-                <div style={{ fontWeight: 'bold', fontSize: 18 }}>ร้าน Example Cafe</div>
-                <div style={{ fontSize: 11 }}>โทร. 08x-xxx-xxxx</div>
+                {info.name && (
+                    <div style={{ fontWeight: 'bold', fontSize: 18 }}>{info.name}</div>
+                )}
+                {info.phone && (
+                    <div style={{ fontSize: 11 }}>โทร. {info.phone}</div>
+                )}
             </div>
 
             <h2>ใบเสร็จรับเงิน</h2>
+            {info.company && (
+                <div>บริษัท: {info.company}</div>
+            )}
+            {info.address && (
+                <div>ที่อยู่: {info.address}</div>
+            )}
             <div>เลขที่บิล: <b>{bill.bill_name}</b></div>
             <div>โต๊ะ: {bill.table_name}</div>
             <div>พื้นที่: {bill.area_name}</div>
@@ -119,7 +166,7 @@ function BillPrint() {
                         <tr>
                             <td colSpan={2} style={{ textAlign: 'right' }}>ปัดเศษ</td>
                             <td style={{ textAlign: 'right' }}>
-                                {(bill.rounding_amount > 0 ? '+' : '') + Number(bill.rounding_amount ?? 0).toFixed(2)}
+                                {Number(bill.rounding_amount ?? 0).toFixed(2)}
                             </td>
                         </tr>
                     )}
