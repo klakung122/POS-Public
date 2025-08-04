@@ -119,32 +119,32 @@ export const getBills = async (req, res) => {
     `;
             const params = [];
             if (req.query.start_date && req.query.end_date) {
-                sql += ' AND DATE(close_at) BETWEEN ? AND ?';
+                sql += ' AND DATE(CONVERT_TZ(close_at, "+00:00", "+07:00")) BETWEEN ? AND ?';
                 params.push(req.query.start_date, req.query.end_date);
             } else if (date && date.length === 6) {
                 sql += ' AND SUBSTRING(bill_name, 4, 6) = ?';
                 params.push(date);
             } else {
-                sql += ' AND DATE(close_at) = CURDATE()';
+                sql += ' AND DATE(CONVERT_TZ(close_at, "+00:00", "+07:00")) = CURDATE()';
             }
             const [rows] = await db.query(sql, params);
             return res.json({ count: rows[0].count || 0 });
         }
 
         let sql = `
-            SELECT 
-                b.id,
-                b.bill_name,
-                b.table_name,
-                b.area_name,
-                b.total_price,
-                b.status,
-                b.created_at,
-                b.close_at,
-                DATE_FORMAT(b.close_at, '%H:%i') AS close_time
-            FROM bill_headers b
-            WHERE 1=1
-        `;
+    SELECT 
+        b.id,
+        b.bill_name,
+        b.table_name,
+        b.area_name,
+        b.total_price,
+        b.status,
+        b.created_at,
+        b.close_at,
+        DATE_FORMAT(CONVERT_TZ(b.close_at, '+00:00', '+07:00'), '%H:%i') AS close_time
+    FROM bill_headers b
+    WHERE 1=1
+`;
         const params = [];
         if (search && search.length > 7) {
             sql += ' AND b.bill_name LIKE ?';
@@ -177,10 +177,10 @@ export const getBillsChart = async (req, res) => {
 
         if (group_by === 'hour') {
             sql = `
-        SELECT HOUR(close_at) AS label, IFNULL(SUM(total_price),0) AS value
+        SELECT HOUR(CONVERT_TZ(close_at, '+00:00', '+07:00')) AS label, IFNULL(SUM(total_price),0) AS value
         FROM bill_headers
         WHERE status = 'completed'
-        AND DATE(close_at) = ?
+        AND DATE(CONVERT_TZ(close_at, '+00:00', '+07:00')) = ?
         GROUP BY label
         ORDER BY label
     `;
@@ -188,21 +188,21 @@ export const getBillsChart = async (req, res) => {
         }
         else if (group_by === 'month') {
             sql = `
-                SELECT DATE_FORMAT(close_at, '%Y-%m') AS label, IFNULL(SUM(total_price),0) AS value
-                FROM bill_headers
-                WHERE status = 'completed'
-                AND close_at BETWEEN ? AND ?
-                GROUP BY label
-                ORDER BY label
-            `;
+        SELECT DATE_FORMAT(CONVERT_TZ(close_at, '+00:00', '+07:00'), '%Y-%m') AS label, IFNULL(SUM(total_price),0) AS value
+        FROM bill_headers
+        WHERE status = 'completed'
+        AND CONVERT_TZ(close_at, '+00:00', '+07:00') BETWEEN ? AND ?
+        GROUP BY label
+        ORDER BY label
+    `;
             params = [start_date, end_date];
         }
         else { // default: group by day
             sql = `
-        SELECT DATE_FORMAT(close_at, '%Y-%m-%d') AS label, IFNULL(SUM(total_price),0) AS value
+        SELECT DATE_FORMAT(CONVERT_TZ(close_at, '+00:00', '+07:00'), '%Y-%m-%d') AS label, IFNULL(SUM(total_price),0) AS value
         FROM bill_headers
         WHERE status = 'completed'
-        AND DATE(close_at) BETWEEN ? AND ?
+        AND DATE(CONVERT_TZ(close_at, '+00:00', '+07:00')) BETWEEN ? AND ?
         GROUP BY label
         ORDER BY label
     `;
@@ -226,32 +226,32 @@ export const getBillsPieChart = async (req, res) => {
         if (start_date === end_date) {
             // วันเดียว
             sql = `
-                SELECT 
-                    bi.menu_name AS label, 
-                    SUM(bi.total_price) AS value
-                FROM bill_items bi
-                JOIN bill_headers bh ON bi.bill_id = bh.id
-                WHERE bh.status = 'completed'
-                AND DATE(bh.close_at) = ?
-                GROUP BY bi.menu_id, bi.menu_name
-                ORDER BY value DESC
-            `;
+        SELECT 
+            bi.menu_name AS label, 
+            SUM(bi.total_price) AS value
+        FROM bill_items bi
+        JOIN bill_headers bh ON bi.bill_id = bh.id
+        WHERE bh.status = 'completed'
+        AND DATE(CONVERT_TZ(bh.close_at, '+00:00', '+07:00')) = ?
+        GROUP BY bi.menu_id, bi.menu_name
+        ORDER BY value DESC
+    `;
             params = [start_date];
         } else {
             // หลายวัน
             const startDateTime = start_date + " 00:00:00";
             const endDateTime = end_date + " 23:59:59";
             sql = `
-                SELECT 
-                    bi.menu_name AS label, 
-                    SUM(bi.total_price) AS value
-                FROM bill_items bi
-                JOIN bill_headers bh ON bi.bill_id = bh.id
-                WHERE bh.status = 'completed'
-                AND bh.close_at BETWEEN ? AND ?
-                GROUP BY bi.menu_id, bi.menu_name
-                ORDER BY value DESC
-            `;
+        SELECT 
+            bi.menu_name AS label, 
+            SUM(bi.total_price) AS value
+        FROM bill_items bi
+        JOIN bill_headers bh ON bi.bill_id = bh.id
+        WHERE bh.status = 'completed'
+        AND CONVERT_TZ(bh.close_at, '+00:00', '+07:00') BETWEEN ? AND ?
+        GROUP BY bi.menu_id, bi.menu_name
+        ORDER BY value DESC
+    `;
             params = [startDateTime, endDateTime];
         }
 
@@ -265,22 +265,18 @@ export const getBillsPieChart = async (req, res) => {
 
 export const getTodayAndYesterdaySales = async (req, res) => {
     try {
-        // ใช้ NOW() ของ MySQL (time zone ไทยอยู่แล้ว)
-        // - TODAY: วันที่วันนี้ 00:00:00 ถึง 23:59:59
-        // - YESTERDAY: วันที่เมื่อวาน 00:00:00 ถึง 23:59:59
-
-        // สรุปยอดขายวันนี้
+        // สรุปยอดขายวันนี้ (เวลาไทย)
         const [todayRows] = await db.query(`
             SELECT IFNULL(SUM(total_price),0) as today_total
             FROM bill_headers
-            WHERE DATE(created_at) = CURDATE()
+            WHERE DATE(CONVERT_TZ(created_at, '+00:00', '+07:00')) = CURDATE()
         `);
 
-        // สรุปยอดขายเมื่อวาน
+        // สรุปยอดขายเมื่อวาน (เวลาไทย)
         const [yesterdayRows] = await db.query(`
             SELECT IFNULL(SUM(total_price),0) as yesterday_total
             FROM bill_headers
-            WHERE DATE(created_at) = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+            WHERE DATE(CONVERT_TZ(created_at, '+00:00', '+07:00')) = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
         `);
 
         res.json({

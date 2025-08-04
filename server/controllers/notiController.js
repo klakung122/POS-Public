@@ -12,12 +12,12 @@ export const createNotification = async (req, res) => {
         if (!table_id || !table_name || !area || !note) {
             return res.status(400).json({ error: "ข้อมูลไม่ครบ" });
         }
-        // เวลาไทย
-        const nowInThailand = dayjs().tz('Asia/Bangkok').format('YYYY-MM-DD HH:mm:ss');
+        // เก็บเวลาเป็น UTC
+        const nowUtc = dayjs().utc().format('YYYY-MM-DD HH:mm:ss');
         const [result] = await db.query(
             `INSERT INTO notification (table_id, table_name, area, note, created_at) 
        VALUES (?, ?, ?, ?, ?)`,
-            [table_id, table_name, area, note, nowInThailand]
+            [table_id, table_name, area, note, nowUtc]
         );
         const io = req.app.get('io');
         io.emit('notification:new');

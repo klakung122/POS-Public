@@ -4,6 +4,7 @@ import { AiOutlineFullscreenExit } from "react-icons/ai";
 import { useNavigate } from "react-router-dom";
 import { socket } from '../../../socket.js';
 import axios from 'axios';
+import { toTime } from '../../../utils/dateUtils.js';
 
 function FullDoingContent() {
     const [orders, setOrders] = useState([]);
@@ -83,7 +84,7 @@ function FullDoingContent() {
                                 <div className="order-head">
                                     <span className="order-id">{order.order_number}</span>||
                                     <span className="order-table">{order.table_name}</span>||
-                                    <span className="order-time">{new Date(order.created_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}</span>
+                                    <span className="order-time">{toTime(order.created_at)}</span>
                                 </div>
                                 <ul className="order-items">
                                     {order.items?.map(item =>

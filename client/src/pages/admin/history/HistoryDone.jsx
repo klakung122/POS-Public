@@ -6,6 +6,7 @@ import TableSort from '../../../components/table/TableSort';
 import DateSlide from '../../../components/functionslide/DateSlide';
 import SearchSlide from '../../../components/functionslide/SearchSlide';
 import { FaEye } from "react-icons/fa";
+import { toThaiTime } from '../../../utils/dateUtils';
 
 function HistoryDone() {
     const [bills, setBills] = useState([]);
@@ -51,6 +52,7 @@ function HistoryDone() {
     const columns = [
         { key: 'bill_name', label: 'เลขใบเสร็จ', sortable: true },
         { key: 'table_name', label: 'โต๊ะที่', sortable: false },
+        { key: 'created_time', label: 'เวลาเปิดโต๊ะ', sortable: true },
         { key: 'close_time', label: 'เวลาเช็คบิล', sortable: true },
         { key: 'total_price', label: 'ยอด', sortable: true },
         { key: 'status', label: 'สถานะ', sortable: false },
@@ -79,6 +81,11 @@ function HistoryDone() {
                 ? a.total_price - b.total_price
                 : b.total_price - a.total_price;
         }
+        if (sortBy === 'created_time') {
+            return sortDir === 'asc'
+                ? new Date(a.created_at) - new Date(b.created_at)
+                : new Date(b.created_at) - new Date(a.created_at);
+        }
         if (sortBy === 'close_time') {
             return sortDir === 'asc'
                 ? new Date(a.close_at) - new Date(b.close_at)
@@ -93,10 +100,11 @@ function HistoryDone() {
         .map(bill => [
             bill.bill_name,
             bill.table_name,
-            bill.close_time || '-',
+            toThaiTime(bill.created_at, "HH:mm"),
+            toThaiTime(bill.close_at, "HH:mm") || '-',
             `${Number(bill.total_price).toLocaleString()} THB`,
-            <div className={`status no-select fi`}>
-                สำเร็จ
+            <div className={`status no-select ${bill.status === 'completed' ? 'fi' : ''}`}>
+                {bill.status === 'completed' ? 'สำเร็จ' : 'กำลังรอ'}
             </div>,
             <div className='btn-con'>
                 <button className='btn-check' onClick={() => handleViewBill(bill.id)}>

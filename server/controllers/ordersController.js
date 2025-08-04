@@ -12,14 +12,15 @@ export const createOrderFromCart = async (req, res) => {
     try {
         await conn.beginTransaction();
 
-        const created_at = dayjs().tz('Asia/Bangkok').format('YYYY-MM-DD HH:mm:ss');
-        const todayStr = dayjs().tz('Asia/Bangkok').format('DDMMYY');
+        const created_at = dayjs().utc().format('YYYY-MM-DD HH:mm:ss');
+        const todayStr = dayjs().tz('Asia/Bangkok').format('YYYY-MM-DD');
+        const todayOrderNumStr = dayjs().tz('Asia/Bangkok').format('DDMMYY');
 
         const [todayOrders] = await conn.query(
             `SELECT COUNT(*) as count 
-            FROM orders 
-            WHERE DATE(created_at) = DATE(?)`,
-            [created_at]
+     FROM orders 
+     WHERE DATE(CONVERT_TZ(created_at, '+00:00', '+07:00')) = ?`,
+            [todayStr]
         );
         const orderSuffix = String(todayOrders[0].count + 1).padStart(2, '0');
 
@@ -52,7 +53,7 @@ export const createOrderFromCart = async (req, res) => {
         );
         const order_id = orderResult.insertId;
 
-        const order_number = `ORD${todayStr}${orderSuffix}`;
+        const order_number = `ORD${todayOrderNumStr}${orderSuffix}`;
 
         await conn.query(
             `UPDATE orders SET order_number = ? WHERE id = ?`,
@@ -229,11 +230,13 @@ export const getOrders = async (req, res) => {
         limitSql = ` LIMIT ${limit} OFFSET ${offset}`;
 
         const [orders] = await db.query(
-            `SELECT o.id, o.order_number, o.table_id, o.table_name, o.area_name, o.status, o.total_price, o.created_at, o.round_number
-             FROM orders o
-             ${whereSql}
-             ORDER BY o.created_at DESC
-             ${limitSql}`,
+            `SELECT o.id, o.order_number, o.table_id, o.table_name, o.area_name, o.status, o.total_price, 
+            CONVERT_TZ(o.created_at, '+00:00', '+07:00') AS created_at, 
+            o.round_number
+     FROM orders o
+     ${whereSql}
+     ORDER BY o.created_at DESC
+     ${limitSql}`,
             params
         );
 

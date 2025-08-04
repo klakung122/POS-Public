@@ -2,6 +2,7 @@ const API_BASE = import.meta.env.VITE_API_BASE;
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { socket } from "../../../socket.js";
+import { toThaiTime } from "../../../utils/dateUtils.js";
 
 function Notification() {
     const [notifications, setNotifications] = useState([]);
@@ -43,7 +44,7 @@ function Notification() {
                     <div className="popalert" key={n.id}>
                         <span>{n.table_name}</span>
                         <span className='time'>
-                            {new Date(n.created_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}
+                            {toThaiTime(n.created_at, "HH:mm")}
                         </span>
                         <span>{n.area}</span>
                         <span>{n.note}</span>

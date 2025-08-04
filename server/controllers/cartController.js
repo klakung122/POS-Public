@@ -93,7 +93,7 @@ export const addToCart = async (req, res) => {
             await conn.commit();
             return res.json({ success: true, cart_item_id: foundItem.id, total_price: newTotalPrice });
         } else {
-            const created_at = dayjs().tz('Asia/Bangkok').format('YYYY-MM-DD HH:mm:ss');
+            const created_at = dayjs().utc().format('YYYY-MM-DD HH:mm:ss');
             // 5. ถ้าไม่มี → insert ใหม่
             const [result] = await conn.query(
                 `INSERT INTO cart_items (table_id, menu_id, quantity, note, total_price, created_at) VALUES (?, ?, ?, ?, ?, ?)`,

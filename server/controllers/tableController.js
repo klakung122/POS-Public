@@ -34,7 +34,6 @@ export const getTableStats = async (req, res) => {
     }
 };
 
-
 export const openTable = async (req, res) => {
     try {
         const { table_id, customer_count, user_id, username, user_name, buffets = [] } = req.body;
@@ -46,10 +45,10 @@ export const openTable = async (req, res) => {
         );
         const round_number = (rows[0].max_round || 0) + 1;
 
-        // เวลาไทย
-        const openedAt = dayjs().tz('Asia/Bangkok');
-        const openedAtStr = openedAt.format('YYYY-MM-DD HH:mm:ss');
-        const todayStr = openedAt.format('YYYY-MM-DD');
+        const openedAtUtc = dayjs().utc();
+        const openedAtStr = openedAtUtc.format('YYYY-MM-DD HH:mm:ss');
+        const openedAtBkk = openedAtUtc.tz('Asia/Bangkok');
+        const todayStr = openedAtBkk.format('YYYY-MM-DD');
 
         // ดึงข้อมูลโต๊ะและโซน
         const [tableRows] = await db.query(
@@ -63,8 +62,8 @@ export const openTable = async (req, res) => {
         // ดึงจำนวนบิลของวันนี้
         const [billTodayRows] = await db.query(
             `SELECT COUNT(*) as bill_count
-            FROM bill_headers
-            WHERE DATE(created_at) = ?`,
+     FROM bill_headers
+     WHERE DATE(CONVERT_TZ(created_at, '+00:00', '+07:00')) = ?`,
             [todayStr]
         );
         const billCountToday = billTodayRows[0].bill_count + 1;
@@ -76,7 +75,7 @@ export const openTable = async (req, res) => {
         );
 
         // format bill_name (ตามที่ถาม ถ้าเอา BLL16/07/24 01)
-        const billName = `BLL${openedAt.format('DDMMYY')}${billCountToday.toString().padStart(2, '0')}`;
+        const billName = `BLL${openedAtBkk.format('DDMMYY')}${billCountToday.toString().padStart(2, '0')}`;
         // ถ้าอยากได้ BLL16072401 ก็ใช้ .format('DDMMYY') ได้เหมือนเดิม
 
         // เช็คบิลค้าง
@@ -284,7 +283,7 @@ export const closeTable = async (req, res) => {
             [table_id, currentRound]
         );
 
-        const closeAt = dayjs().tz('Asia/Bangkok').format('YYYY-MM-DD HH:mm:ss');
+        const closeAt = dayjs().utc().format('YYYY-MM-DD HH:mm:ss');
 
         await db.query(
             `UPDATE bill_headers

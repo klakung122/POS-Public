@@ -10,6 +10,7 @@ import { BsThreeDotsVertical } from "react-icons/bs";
 import { AiOutlineFullscreen } from "react-icons/ai";
 import { FaEye } from "react-icons/fa";
 import ModalWrapper from '../../../components/ModalWrapper';
+import { toTime } from '../../../utils/dateUtils.js';
 
 function DoneContent() {
     const [orders, setOrders] = useState([]);
@@ -66,7 +67,7 @@ function DoneContent() {
     const tableData = sortedOrders.map(order => [
         order.order_number,
         order.table_name,
-        new Date(order.created_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }),
+        toTime(order.created_at),
         order.items.map(i => i.menu_name).join(','),
         order.total_price + ' THB',
         <div className='status fi no-select'>สำเร็จ</div>,

@@ -13,6 +13,7 @@ import SearchSlide from '../../../components/functionslide/SearchSlide';
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { AiOutlineFullscreen } from "react-icons/ai";
 import { FaEye } from "react-icons/fa";
+import { toThaiTime } from '../../../utils/dateUtils.js';
 
 function History() {
     const [activeComponent, setActiveComponent] = useState(() => {
@@ -107,6 +108,7 @@ function MainPage() {
     const columns = [
         { key: 'bill_name', label: 'เลขใบเสร็จ', sortable: true },
         { key: 'table_name', label: 'โต๊ะที่', sortable: false },
+        { key: 'created_time', label: 'เวลาเปิดโต๊ะ', sortable: true },
         { key: 'close_time', label: 'เวลาเช็คบิล', sortable: true },
         { key: 'total_price', label: 'ยอด', sortable: true },
         { key: 'status', label: 'สถานะ', sortable: false },
@@ -135,6 +137,11 @@ function MainPage() {
                 ? a.total_price - b.total_price
                 : b.total_price - a.total_price;
         }
+        if (sortBy === 'created_time') {
+            return sortDir === 'asc'
+                ? new Date(a.created_at) - new Date(b.created_at)
+                : new Date(b.created_at) - new Date(a.created_at);
+        }
         if (sortBy === 'close_time') {
             return sortDir === 'asc'
                 ? new Date(a.close_at) - new Date(b.close_at)
@@ -149,7 +156,8 @@ function MainPage() {
         .map(bill => [
             bill.bill_name,
             bill.table_name,
-            bill.close_time || '-',
+            toThaiTime(bill.created_at, "HH:mm"),
+            toThaiTime(bill.close_at, "HH:mm") || '-',
             `${Number(bill.total_price).toLocaleString()} THB`,
             <div className={`status no-select ${bill.status === 'completed' ? 'fi' : ''}`}>
                 {bill.status === 'completed' ? 'สำเร็จ' : 'กำลังรอ'}

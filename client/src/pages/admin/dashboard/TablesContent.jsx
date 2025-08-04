@@ -11,6 +11,7 @@ import ModalWrapper from '../../../components/ModalWrapper';
 import PopupTables from './PopupTables';
 import PopupBuffet from './PopupBuffet';
 import axios from 'axios';
+import { toThaiTime } from '../../../utils/dateUtils';
 
 function TablesContent() {
     const [selectedAreaId, setSelectedAreaId] = useState(null);
@@ -75,7 +76,6 @@ function Tables({ areaId, areaName }) {
                 setSelectedTable(null);
             })
             .catch(err => {
-                // handle error ได้ตามสะดวก
             });
     }, [areaId]);
 
@@ -305,9 +305,7 @@ function Tables({ areaId, areaName }) {
                     <>
                         <span className='sub-head'>โต๊ะ • {selectedTable.table_name}</span>
                         <div className="status-table">
-                            <span><FaRegClock />{selectedTable.opened_at
-                                ? new Date(selectedTable.opened_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false })
-                                : '--:--'}</span>
+                            <span><FaRegClock />{toThaiTime(selectedTable.opened_at, "HH:mm")}</span>
                             <span><FaUser />{selectedTable.customer_count} คน</span>
                         </div>
                         <div className='line' />

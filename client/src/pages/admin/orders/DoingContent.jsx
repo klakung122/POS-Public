@@ -11,6 +11,7 @@ import { AiOutlineFullscreen } from "react-icons/ai";
 import { FaEye } from "react-icons/fa";
 import { alertSwal, confirmSwal } from '../../../utils/MySwal';
 import ModalWrapper from '../../../components/ModalWrapper';
+import { toTime } from '../../../utils/dateUtils.js';
 
 function DoingContent() {
     const [orders, setOrders] = useState([]);
@@ -72,7 +73,7 @@ function DoingContent() {
     const tableData = sortedOrders.map(order => [
         order.order_number,
         order.table_name,
-        new Date(order.created_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }),
+        toTime(order.created_at),
         order.items.map(i => i.menu_name).join(','),
         order.total_price + ' THB',
         <div className='status no-select'>กำลังรอ</div>,
