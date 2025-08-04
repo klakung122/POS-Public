@@ -82,7 +82,7 @@ function TableSetting() {
                             <tr>
                                 <th>ชื่อพื้นที่</th>
                                 <th>จำนวนโต๊ะ</th>
-                                <th></th>
+                                <th>จัดการ</th>
                             </tr>
                         </thead>
                         <tbody>

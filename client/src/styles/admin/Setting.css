@@ -162,3 +162,9 @@
 .no-data-message.img-no-data {
     display: block;
 }
+
+/* user */
+
+.btn-ps.role {
+    min-width: 0;
+}
