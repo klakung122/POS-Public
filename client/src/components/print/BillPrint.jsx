@@ -37,6 +37,40 @@ function BillPrint() {
         };
     }, []);
 
+    const [logoUrl, setLogoUrl] = useState('');
+    const [imgError, setImgError] = useState(false);
+
+    const fetchLogo = () => {
+        axios.get(`${API_BASE}/api/settings/logo`)
+            .then(res => {
+                setLogoUrl(res.data.url + "?t=" + new Date().getTime());
+                setImgError(false);
+            })
+            .catch(err => {
+                setLogoUrl('');
+                setImgError(false);
+                if (err.response?.status === 404) {
+                    setError('ยังไม่มีโลโก้');
+                } else {
+                    setError('เกิดข้อผิดพลาดในการโหลดโลโก้');
+                }
+            });
+    };
+
+    useEffect(() => {
+        fetchLogo();
+
+        // subscribe logo_updated event
+        socket.on('logo_updated', () => {
+            fetchLogo(); // auto-refresh logo from any client
+        });
+
+        // cleanup
+        return () => {
+            socket.off('logo_updated');
+        };
+    }, []);
+
     useEffect(() => {
         const fetchBill = () => {
             axios.get(`${API_BASE}/api/bills/${bill_id}`)
@@ -61,9 +95,15 @@ function BillPrint() {
 
     return (
         <div className="bill-print">
-            {/* เพิ่มโลโก้ ถ้ามี */}
             <div style={{ textAlign: 'center', marginBottom: 8 }}>
-                {/* <img src="/logo.png" alt="LOGO" style={{ height: 48 }} /> */}
+                {logoUrl && !imgError && (
+                    <img
+                        src={logoUrl}
+                        alt="โลโก้ร้าน"
+                        style={{ width: 50, height: 50 }}
+                        onError={() => setImgError(true)}
+                    />
+                )}
                 {info.name && (
                     <div style={{ fontWeight: 'bold', fontSize: 18 }}>{info.name}</div>
                 )}

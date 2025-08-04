@@ -6,6 +6,7 @@ import PopupInfo from './PopupInfo';
 import { alertSwal, confirmSwal } from '../../../utils/MySwal';
 import ModalWrapper from '../../../components/ModalWrapper';
 import axios from 'axios';
+import { socket } from '../../../socket.js';
 
 function Info() {
     const [Popup, setPopup] = useState(false);
@@ -28,18 +29,38 @@ function Info() {
 
     const [file, setFile] = useState(null);
     const [logoUrl, setLogoUrl] = useState('');
+    const [imgError, setImgError] = useState(false);
     const [error, setError] = useState('');
 
-    useEffect(() => {
-        axios.get('/api/settings/logo')
-            .then(res => setLogoUrl(res.data.url))
+    const fetchLogo = () => {
+        axios.get(`${API_BASE}/api/settings/logo`)
+            .then(res => {
+                setLogoUrl(res.data.url + "?t=" + new Date().getTime());
+                setImgError(false);
+            })
             .catch(err => {
+                setLogoUrl('');
+                setImgError(false);
                 if (err.response?.status === 404) {
                     setError('ยังไม่มีโลโก้');
                 } else {
                     setError('เกิดข้อผิดพลาดในการโหลดโลโก้');
                 }
             });
+    };
+
+    useEffect(() => {
+        fetchLogo();
+
+        // subscribe logo_updated event
+        socket.on('logo_updated', () => {
+            fetchLogo(); // auto-refresh logo from any client
+        });
+
+        // cleanup
+        return () => {
+            socket.off('logo_updated');
+        };
     }, []);
 
     const handleChange = (e) => {
@@ -48,7 +69,10 @@ function Info() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!file) return alert('กรุณาเลือกไฟล์');
+        if (!file) {
+            await alertSwal("กรุณาเลือกไฟล์", "", "warning");
+            return;
+        }
 
         const formData = new FormData();
         formData.append('logo', file);
@@ -57,9 +81,21 @@ function Info() {
             await axios.post(`${API_BASE}/api/settings/logo`, formData, {
                 headers: { 'Content-Type': 'multipart/form-data' }
             });
-            alert('อัปโหลดโลโก้เรียบร้อย');
+            await alertSwal("อัปโหลดโลโก้เรียบร้อย", "", "success");
+            // ***ไม่ต้อง fetchLogo();***
         } catch (err) {
-            alert('อัปโหลดไม่สำเร็จ');
+            await alertSwal("อัปโหลดไม่สำเร็จ", "", "error");
+        }
+    };
+
+    const handleDeleteLogo = async () => {
+        try {
+            await axios.delete(`${API_BASE}/api/settings/logo`);
+            await alertSwal("ลบโลโก้เรียบร้อย", "", "success");
+            setLogoUrl(null); // รีเซตโลโก้
+            fetchLogo();      // หรือโหลดโลโก้ใหม่ (ในกรณี backend ให้ url กลับมา)
+        } catch (err) {
+            await alertSwal("ลบโลโก้ไม่สำเร็จ", "", "error");
         }
     };
 
@@ -112,8 +148,17 @@ function Info() {
 
             <span className='sub-head'>โลโก้ร้าน</span>
 
-            {logoUrl && (
-                <img src={logoUrl} alt="โลโก้ร้าน" style={{ maxWidth: 150, maxHeight: 150 }} />
+            {logoUrl && !imgError ? (
+                <img
+                    src={logoUrl}
+                    alt="โลโก้ร้าน"
+                    style={{ width: 150, height: 150 }}
+                    onError={() => setImgError(true)}
+                />
+            ) : (
+                <div className="no-data-message img-no-data">
+                    <span>ยังไม่มีโลโก้ร้าน</span>
+                </div>
             )}
 
             <form onSubmit={handleSubmit}>
@@ -124,7 +169,10 @@ function Info() {
                     name="logo"
                     onChange={handleChange}
                 />
-                <button className='btn-el upload-form' type="submit">บันทึก</button>
+                <div className="btn-con con-form">
+                    <button className='btn-el upload-form' type="submit">บันทึก</button>
+                    <button className='btn-el delete-form' type="button" onClick={handleDeleteLogo}>ลบรูปภาพ</button>
+                </div>
             </form>
 
             <ModalWrapper isOpen={!!editField} onClose={() => setEditField(null)}>

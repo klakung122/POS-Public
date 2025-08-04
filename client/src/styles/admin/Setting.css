@@ -144,3 +144,21 @@
     margin-top: 20px;
     width: 200px;
 }
+
+.btn-el.delete-form {
+    margin-top: 20px;
+    width: 200px;
+    background-color: #ff2d2d;
+}
+
+.btn-el.delete-form:hover {
+    background-color: #f84b4b;
+}
+
+.btn-con.con-form {
+    display: inline-flex;
+}
+
+.no-data-message.img-no-data {
+    display: block;
+}

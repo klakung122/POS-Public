@@ -1,6 +1,6 @@
 import db from '../db.js';
 import path from 'path';
-import fs from 'fs';
+import { promises as fs } from 'fs';
 
 export const getBuffetStatus = async (req, res) => {
     try {
@@ -179,11 +179,27 @@ export const uploadLogo = async (req, res) => {
 
     const fileUrl = `/uploads/logo/${req.file.filename}`;
     try {
+        const [rows] = await db.query("SELECT value FROM settings WHERE name='logo'");
+        const oldLogo = rows[0]?.value;
+        if (oldLogo && oldLogo !== fileUrl) {
+            // สำคัญ! ตรวจสอบ path
+            const oldLogoPath = path.join(process.cwd(), oldLogo.replace(/^\/+/, ''));
+            console.log('Try remove:', oldLogoPath);
+            try {
+                await fs.unlink(oldLogoPath);
+                console.log('File removed:', oldLogoPath);
+            } catch (err) {
+                console.error('Unlink error:', err.code, oldLogoPath);
+            }
+        }
         await db.query(
             `INSERT INTO settings (name, value, status) VALUES (?, ?, 1)
-      ON DUPLICATE KEY UPDATE value=VALUES(value), status=1`,
+             ON DUPLICATE KEY UPDATE value=VALUES(value), status=1`,
             ['logo', fileUrl]
         );
+
+        const io = req.app.get('io');
+        io.emit('logo_updated');
         res.json({ success: true, url: fileUrl });
     } catch (err) {
         res.status(500).json({ error: 'Database error', detail: err.message });
@@ -192,15 +208,47 @@ export const uploadLogo = async (req, res) => {
 
 export const getLogo = async (req, res) => {
     try {
-        const [rows] = await db.query("SELECT value FROM settings WHERE name='logo'");
-        if (!rows[0]?.value) {
-            return res.status(404).json({ error: 'No logo uploaded' });
-        }
-        // gen absolute url อัตโนมัติ
-        const filePath = rows[0].value; // เช่น '/uploads/logo.png'
-        // ถ้าอยู่หลัง proxy จริง ให้แก้ host ให้เหมาะสม
+        const [rows] = await db.query(
+            "SELECT value, status FROM settings WHERE name='logo'"
+        );
+        const logo = rows[0];
         const baseUrl = `${req.protocol}://${req.get('host')}`;
-        res.json({ url: `${baseUrl}${filePath}` });
+
+        // ถ้าไม่มีโลโก้หรือ status != 1
+        if (!logo?.value || logo.status != 1) {
+            // ส่งกลับ url เป็น null และ status = 0
+            return res.json({ url: null, status: 0 });
+        }
+
+        // ถ้ามีโลโก้และ status = 1
+        res.json({
+            url: `${baseUrl}${logo.value}`,
+            status: logo.status
+        });
+    } catch (err) {
+        res.status(500).json({ error: 'Database error', detail: err.message });
+    }
+};
+
+export const deleteLogo = async (req, res) => {
+    try {
+        const [rows] = await db.query("SELECT value FROM settings WHERE name='logo'");
+        const logoPath = rows[0]?.value;
+        if (!logoPath) return res.status(404).json({ error: 'No logo uploaded' });
+
+        const filePath = path.join(process.cwd(), logoPath.replace(/^\//, ''));
+        try {
+            await fs.unlink(filePath);
+        } catch (err) {
+            // อาจใส่ log err ไว้ดู debug
+            // console.error('ลบไฟล์ไม่สำเร็จ', err); 
+        }
+
+        await db.query("UPDATE settings SET value = NULL, status = 0 WHERE name='logo'");
+
+        const io = req.app.get('io');
+        io.emit('logo_updated');
+        res.json({ success: true });
     } catch (err) {
         res.status(500).json({ error: 'Database error', detail: err.message });
     }

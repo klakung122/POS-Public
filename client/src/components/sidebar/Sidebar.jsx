@@ -8,8 +8,9 @@ import { FaClock, FaCircleUser, FaHive } from "react-icons/fa6";
 import { FaCalendarDay } from "react-icons/fa";
 import { MdAnalytics } from "react-icons/md";
 import { HiOutlineLogout } from "react-icons/hi";
-import { socket } from '../../socket';
+import { socket } from '../../socket.js';
 import axios from 'axios';
+import { ClipLoader } from "react-spinners";
 
 function Sidebar() {
     const navItems = [
@@ -36,21 +37,65 @@ function Sidebar() {
         navigate('/');
     };
 
+    const [loading, setLoading] = useState(true);
+
     const [info, setInfo] = useState({
         name: ""
     });
 
     useEffect(() => {
         const fetchData = async () => {
-            const res = await axios.get(`${API_BASE}/api/settings/restaurant-info`);
-            setInfo(res.data);
+            setLoading(true);
+            try {
+                const res = await axios.get(`${API_BASE}/api/settings/restaurant-info`);
+                setInfo(res.data);
+            } catch {
+                setInfo({ name: "" });
+            }
+            setLoading(false);
         };
         fetchData();
 
         socket.on("restaurant_info_updated", fetchData);
+        return () => socket.off("restaurant_info_updated", fetchData);
+    }, []);
 
+    const [logoUrl, setLogoUrl] = useState('');
+    const [imgError, setImgError] = useState(false);
+    const [error, setError] = useState('');
+
+    const fetchLogo = () => {
+        setLoading(true); // เริ่มโหลด
+        axios.get(`${API_BASE}/api/settings/logo`)
+            .then(res => {
+                setLogoUrl(res.data.url + "?t=" + new Date().getTime());
+                setImgError(false);
+                setError('');
+                setLoading(false); // โหลดเสร็จ
+            })
+            .catch(err => {
+                setLogoUrl('');
+                setImgError(false);
+                setLoading(false); // โหลดเสร็จ (แม้ error)
+                if (err.response?.status === 404) {
+                    setError('ยังไม่มีโลโก้');
+                } else {
+                    setError('เกิดข้อผิดพลาดในการโหลดโลโก้');
+                }
+            });
+    };
+
+    useEffect(() => {
+        fetchLogo();
+
+        // subscribe logo_updated event
+        socket.on('logo_updated', () => {
+            fetchLogo(); // auto-refresh logo from any client
+        });
+
+        // cleanup
         return () => {
-            socket.off("restaurant_info_updated", fetchData);
+            socket.off('logo_updated');
         };
     }, []);
 
@@ -58,9 +103,19 @@ function Sidebar() {
         <>
             <nav className='sidebar'>
                 <div className="head-side">
-                    <FaHive className='head-i' />
+                    {loading ? (
+                        <ClipLoader size={20} color="#bdbdbd" />
+                    ) : logoUrl && !imgError ? (
+                        <img src={logoUrl} className="head-i" alt="logo" onError={() => setImgError(true)} />
+                    ) : (
+                        <FaHive className="head-i" />
+                    )}
                     <div className="title-side">
-                        <span>{info.name || "Pos"}</span>
+                        <span>{loading ? (
+                            <ClipLoader size={20} color="#bdbdbd" />
+                        ) : (
+                            info.name || "Pos"
+                        )}</span>
                         <span>
                             {new Date().toLocaleDateString('en-GB', {
                                 weekday: 'short',
