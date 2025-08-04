@@ -100,93 +100,97 @@ function Info() {
     };
 
     return (
-        <div className='con'>
-            <span className='sub-head'>ข้อมูลร้าน</span>
+        <>
+            <div className='con'>
+                <span className='sub-head'>ข้อมูลร้าน</span>
 
-            <table className="area-table">
-                <thead>
-                    <tr>
-                        <th>ชื่อร้าน</th>
-                        <th>เบอร์โทรศัพท์</th>
-                        <th>ชื่อบริษัท</th>
-                        <th>ที่อยู่</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td className='first-child'>
+                <table className="area-table">
+                    <thead>
+                        <tr>
+                            <th>ชื่อร้าน</th>
+                            <th>เบอร์โทรศัพท์</th>
+                            <th>ชื่อบริษัท</th>
+                            <th>ที่อยู่</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td className='first-child'>
 
-                            <button type="button" className='btn-pen' onClick={() => setEditField('name')}>
-                                <span>{info.name || 'Null'}</span>
-                                <FaPen />
-                            </button>
-                        </td>
-                        <td className='first-child'>
+                                <button type="button" className='btn-pen' onClick={() => setEditField('name')}>
+                                    <span>{info.name || 'Null'}</span>
+                                    <FaPen />
+                                </button>
+                            </td>
+                            <td className='first-child'>
 
-                            <button type="button" className='btn-pen' onClick={() => setEditField('phone')}>
-                                <span>{info.phone || 'Null'}</span>
-                                <FaPen />
-                            </button>
-                        </td>
-                        <td className='first-child'>
+                                <button type="button" className='btn-pen' onClick={() => setEditField('phone')}>
+                                    <span>{info.phone || 'Null'}</span>
+                                    <FaPen />
+                                </button>
+                            </td>
+                            <td className='first-child'>
 
-                            <button type="button" className='btn-pen' onClick={() => setEditField('company')}>
-                                <span>{info.company || 'Null'}</span>
-                                <FaPen />
-                            </button>
-                        </td>
-                        <td className='first-child'>
+                                <button type="button" className='btn-pen' onClick={() => setEditField('company')}>
+                                    <span>{info.company || 'Null'}</span>
+                                    <FaPen />
+                                </button>
+                            </td>
+                            <td className='first-child'>
 
-                            <button type="button" className='btn-pen' onClick={() => setEditField('address')}>
-                                <span>{info.address || 'Null'}</span>
-                                <FaPen />
-                            </button>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+                                <button type="button" className='btn-pen' onClick={() => setEditField('address')}>
+                                    <span>{info.address || 'Null'}</span>
+                                    <FaPen />
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
 
-            <span className='sub-head'>โลโก้ร้าน</span>
+                <ModalWrapper isOpen={!!editField} onClose={() => setEditField(null)}>
+                    <PopupInfo
+                        onBack={() => setEditField(null)}
+                        field={editField}
+                        value={info[editField] || ''}
+                        onSaved={newVal => {
+                            setInfo(info => ({ ...info, [editField]: newVal }));
+                            setEditField(null);
+                        }}
+                    />
+                </ModalWrapper>
+            </div>
 
-            {logoUrl && !imgError ? (
-                <img
-                    src={logoUrl}
-                    alt="โลโก้ร้าน"
-                    style={{ width: 150, height: 150 }}
-                    onError={() => setImgError(true)}
-                />
-            ) : (
-                <div className="no-data-message img-no-data">
-                    <span>ยังไม่มีโลโก้ร้าน</span>
-                </div>
-            )}
+            <div className="con">
+                <span className='sub-head'>โลโก้ร้าน</span>
 
-            <form onSubmit={handleSubmit}>
-                <input
-                    className='btn-input'
-                    type="file"
-                    accept="image/*"
-                    name="logo"
-                    onChange={handleChange}
-                />
-                <div className="btn-con con-form">
-                    <button className='btn-el upload-form' type="submit">บันทึก</button>
-                    <button className='btn-el delete-form' type="button" onClick={handleDeleteLogo}>ลบรูปภาพ</button>
-                </div>
-            </form>
+                {logoUrl && !imgError ? (
+                    <img
+                        src={logoUrl}
+                        alt="โลโก้ร้าน"
+                        style={{ width: 150, height: 150 }}
+                        onError={() => setImgError(true)}
+                    />
+                ) : (
+                    <div className="no-data-message img-no-data">
+                        <span>ยังไม่มีโลโก้ร้าน</span>
+                    </div>
+                )}
 
-            <ModalWrapper isOpen={!!editField} onClose={() => setEditField(null)}>
-                <PopupInfo
-                    onBack={() => setEditField(null)}
-                    field={editField}
-                    value={info[editField] || ''}
-                    onSaved={newVal => {
-                        setInfo(info => ({ ...info, [editField]: newVal }));
-                        setEditField(null);
-                    }}
-                />
-            </ModalWrapper>
-        </div>
+                <form onSubmit={handleSubmit}>
+                    <input
+                        className='btn-input'
+                        type="file"
+                        accept="image/*"
+                        name="logo"
+                        onChange={handleChange}
+                    />
+                    <div className="btn-con con-form">
+                        <button className='btn-el upload-form' type="submit">บันทึก</button>
+                        <button className='btn-el delete-form' type="button" onClick={handleDeleteLogo}>ลบรูปภาพ</button>
+                    </div>
+                </form>
+            </div>
+        </>
     )
 }
 

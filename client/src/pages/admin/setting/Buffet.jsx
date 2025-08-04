@@ -91,7 +91,7 @@ function Buffet() {
                                 <th>ชื่อหัวบุฟเฟต์</th>
                                 <th>ราคา</th>
                                 <th>จำนวนรายการอาหาร</th>
-                                <th></th>
+                                <th>จัดการ</th>
                             </tr>
                         </thead>
                         <tbody>

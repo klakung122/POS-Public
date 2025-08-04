@@ -34,6 +34,12 @@ function AddUser({ onBack }) {
                         className="input"
                     />
 
+                    <label>ยืนยันรหัสผ่าน</label>
+                    <input
+                        type="text"
+                        className="input"
+                    />
+
                     <label>ตำแหน่งพนักงาน</label>
                     <button type="button" className='btn-input' onClick={() => { setPopup(true); }}>
                         เลือกตำแหน่งพนักงาน
