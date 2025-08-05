@@ -61,10 +61,22 @@ export const editUser = async (req, res) => {
 
 export const deleteUser = async (req, res) => {
     const { id } = req.params;
-    try {
-        await db.query('DELETE FROM users WHERE id=?', [id]);
-        res.json({ success: true });
-    } catch (err) {
-        res.status(500).json({ error: 'ลบพนักงานไม่สำเร็จ', detail: err.message });
+    // 1. ดึง user นี้ก่อน
+    const [[user]] = await db.query('SELECT * FROM users WHERE id=?', [id]);
+    if (!user) return res.status(404).json({ error: 'ไม่พบผู้ใช้' });
+
+    if (user.role_id) {
+        // 2. ถ้า user นี้เป็น admin ให้เช็คจำนวน admin ทั้งระบบ
+        const [[{ count }]] = await db.query(
+            `SELECT COUNT(*) as count FROM users WHERE role_id = (
+                SELECT id FROM roles WHERE name='admin'
+            )`
+        );
+        if (user.role_id === (await db.query("SELECT id FROM roles WHERE name='admin'"))[0][0].id && count <= 1) {
+            return res.status(400).json({ error: 'ต้องมี admin อย่างน้อย 1 คน' });
+        }
     }
+
+    await db.query('DELETE FROM users WHERE id=?', [id]);
+    res.json({ success: true });
 };

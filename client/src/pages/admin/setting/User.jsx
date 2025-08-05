@@ -108,9 +108,16 @@ function User() {
             await alertSwal('ลบสำเร็จ', '', 'success');
             setRefreshKey(k => k + 1); // reload รายการผู้ใช้
         } catch (err) {
-            await alertSwal('ลบไม่สำเร็จ', '', 'error');
+            // ถ้ามี error message จาก backend
+            if (err.response?.data?.error === 'ต้องมี admin อย่างน้อย 1 คน') {
+                await alertSwal('ลบไม่สำเร็จ', 'ต้องมี admin อย่างน้อย 1 คนในระบบ', 'warning');
+            } else {
+                await alertSwal('ลบไม่สำเร็จ', '', 'error');
+            }
         }
     };
+
+    const adminCount = users.filter(u => u.role_name === 'Admin').length;
 
     return (
         <>
@@ -173,21 +180,34 @@ function User() {
                         </tr>
                     </thead>
                     <tbody>
-                        {users.map(user => (
-                            <tr key={user.id}>
-                                <td><span>{user.name}</span></td>
-                                <td>{user.role_name}</td>
-                                <td>
-                                    <div className="btn-con">
-                                        <button type="button" className='btn-pen' onClick={() => handleEditUser(user)}><FaPen /></button>
-                                        <div className="line-hi" />
-                                        <button type="button" className="btn-de" onClick={() => handleDeleteUser(user)}>
-                                            <FaTrash />
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        ))}
+                        {users.map(user => {
+                            const isLastAdmin = user.role_name === 'admin' && adminCount === 1;
+                            return (
+                                <tr key={user.id}>
+                                    <td><span>{user.name}</span></td>
+                                    <td>{user.role_name}</td>
+                                    <td>
+                                        <div className="btn-con">
+                                            <button
+                                                type="button"
+                                                className='btn-pen'
+                                                onClick={() => handleEditUser(user)}
+                                            ><FaPen /></button>
+                                            <div className="line-hi" />
+                                            <button
+                                                type="button"
+                                                className="btn-de"
+                                                onClick={() => handleDeleteUser(user)}
+                                                disabled={isLastAdmin}
+                                                title={isLastAdmin ? "ต้องมี admin อย่างน้อย 1 คน" : ""}
+                                            >
+                                                <FaTrash />
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            )
+                        })}
                     </tbody>
                 </table>
             </div>
