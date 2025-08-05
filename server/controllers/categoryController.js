@@ -2,18 +2,34 @@ import db from '../db.js';
 
 export const createCategory = async (req, res) => {
     try {
-        const { name } = req.body;
+        const { name, translations } = req.body; // translations: [{ lang_code, name }]
 
         if (!name) {
             return res.status(400).json({ error: 'Missing category name' });
         }
 
+        // 1. Insert หมวดหมู่หลัก (ภาษาไทย)
         const [result] = await db.query(
             'INSERT INTO menu_categories (name) VALUES (?)',
             [name]
         );
+        const categoryId = result.insertId;
 
-        return res.status(201).json({ message: 'Category created', id: result.insertId });
+        // 2. Insert translations ถ้ามี
+        if (Array.isArray(translations)) {
+            for (const t of translations) {
+                // name = คำแปล, lang_code = ภาษา (เช่น 'en')
+                if (t.name && t.lang_code) {
+                    await db.query(
+                        `INSERT INTO menu_category_translations (category_id, lang_code, name)
+                         VALUES (?, ?, ?)`,
+                        [categoryId, t.lang_code, t.name]
+                    );
+                }
+            }
+        }
+
+        return res.status(201).json({ message: 'Category created', id: categoryId });
     } catch (err) {
         console.error('❌ Error creating category:', err);
         return res.status(500).json({ error: 'Internal Server Error' });
@@ -57,14 +73,44 @@ export const deleteCategory = async (req, res) => {
 
 export const updateCategory = async (req, res) => {
     const { id } = req.params;
-    const { name } = req.body;
+    const { name, translations } = req.body; // translations: [{ lang_code, name }]
 
+    const conn = await db.getConnection(); // กรณีอยากใช้ transaction (optional)
     try {
-        await db.query('UPDATE menu_categories SET name = ? WHERE id = ?', [name, id]);
+        await conn.beginTransaction();
+
+        // 1. อัปเดตชื่อไทย
+        await conn.query('UPDATE menu_categories SET name = ? WHERE id = ?', [name, id]);
+
+        // 2. วนอัปเดต translations
+        if (Array.isArray(translations)) {
+            for (const t of translations) {
+                if (t.name && t.lang_code) {
+                    // ลอง update ถ้าไม่มีแถวนี้อยู่ insert ใหม่
+                    const [rows] = await conn.query(
+                        `UPDATE menu_category_translations SET name = ? WHERE category_id = ? AND lang_code = ?`,
+                        [t.name, id, t.lang_code]
+                    );
+                    if (rows.affectedRows === 0) {
+                        // ถ้ายังไม่มี translation ให้ insert
+                        await conn.query(
+                            `INSERT INTO menu_category_translations (category_id, lang_code, name)
+                             VALUES (?, ?, ?)`,
+                            [id, t.lang_code, t.name]
+                        );
+                    }
+                }
+            }
+        }
+
+        await conn.commit();
         res.json({ message: 'Category updated' });
     } catch (err) {
+        if (conn) await conn.rollback();
         console.error('❌ Update error:', err);
         res.status(500).json({ error: 'Database error' });
+    } finally {
+        if (conn) conn.release();
     }
 };
 
@@ -91,5 +137,27 @@ export const updateSortOrder = async (req, res) => {
         res.status(500).json({ error: 'Database error' });
     } finally {
         conn.release();
+    }
+};
+
+export const getCategoryTranslations = async (req, res) => {
+    const { id } = req.params;
+    try {
+        // ดึง translation ทุกภาษา ของ category นี้
+        const [rows] = await db.query(
+            'SELECT lang_code, name FROM menu_category_translations WHERE category_id = ?',
+            [id]
+        );
+
+        // แปลงเป็น object { en: "...", zh: "...", ... }
+        const translations = {};
+        for (const row of rows) {
+            translations[row.lang_code] = row.name;
+        }
+
+        res.json(translations);
+    } catch (err) {
+        console.error('❌ GET category translations error:', err);
+        res.status(500).json({ error: 'Database error' });
     }
 };

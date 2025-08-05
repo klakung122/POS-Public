@@ -253,3 +253,39 @@ export const deleteLogo = async (req, res) => {
         res.status(500).json({ error: 'Database error', detail: err.message });
     }
 };
+
+export const getMultiLangMode = async (req, res) => {
+    try {
+        const [rows] = await db.query(
+            "SELECT status FROM settings WHERE name = 'multilang_mode' LIMIT 1"
+        );
+        if (rows.length === 0) {
+            // ยังไม่มีใน db สร้างใหม่ status = 0
+            await db.query(
+                "INSERT INTO settings (name, value, status) VALUES ('multilang_mode', '', 0)"
+            );
+            return res.json({ status: 0 });
+        }
+        return res.json({ status: rows[0].status });
+    } catch (err) {
+        res.status(500).json({ error: 'Server error', detail: err.message });
+    }
+};
+
+export const updateMultiLangMode = async (req, res) => {
+    try {
+        let { status } = req.body;
+        status = Number(status);
+        if (status !== 0 && status !== 1) {
+            return res.status(400).json({ error: 'status must be 0 or 1' });
+        }
+        await db.query(
+            `INSERT INTO settings (name, value, status) VALUES ('multilang_mode', '', ?)
+             ON DUPLICATE KEY UPDATE status=VALUES(status)`,
+            [status]
+        );
+        res.json({ success: true, status });
+    } catch (err) {
+        res.status(500).json({ error: 'Server error', detail: err.message });
+    }
+};

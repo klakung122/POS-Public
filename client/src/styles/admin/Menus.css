@@ -257,6 +257,11 @@ input:checked+.slider.ch:before {
     font-size: 18px;
 }
 
+.form-input {
+    display: flex;
+    flex-direction: column;
+}
+
 .input {
     width: 50vh;
     font-size: 16px;
@@ -376,6 +381,13 @@ input:checked+.slider.ch:before {
 .head-ch {
     display: flex;
     gap: 5px;
+}
+
+.choice-input {
+    display: flex;
+    flex: 1;
+    gap: 10px;
+    flex-direction: column;
 }
 
 .head-ch input {

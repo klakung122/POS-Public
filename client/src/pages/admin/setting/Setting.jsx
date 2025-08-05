@@ -7,6 +7,7 @@ import Buffet from './Buffet';
 import Purchase from './Purchase';
 import Info from './Info';
 import User from './User';
+import Language from './Language';
 
 function Setting() {
     const [activeComponent, setActiveComponent] = useState(() => {
@@ -34,6 +35,13 @@ function Setting() {
                         title="จัดการโต๊ะ"
                         onClick={() => handleBoxClick('tables')}
                         isActive={activeComponent === 'tables'}
+                    />
+
+                    <Box
+                        className='box box-ms'
+                        title="ภาษา"
+                        onClick={() => handleBoxClick('lang')}
+                        isActive={activeComponent === 'lang'}
                     />
 
                     <Box
@@ -66,6 +74,7 @@ function Setting() {
                 </div>
 
                 {activeComponent === 'tables' && <TableSetting />}
+                {activeComponent === 'lang' && <Language />}
                 {activeComponent === 'purchase' && <Purchase />}
                 {activeComponent === 'buffet' && <Buffet />}
                 {activeComponent === 'user' && <User />}

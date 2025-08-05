@@ -1,11 +1,11 @@
 const API_BASE = import.meta.env.VITE_API_BASE;
-import React, { useState, useEffect } from 'react'
+import React, { useEffect, useState, useRef } from 'react';
 import { FaAngleLeft, FaMinus, FaPlus } from "react-icons/fa";
 import { IoClose } from "react-icons/io5";
 import { alertSwal, confirmSwal } from '../../../utils/MySwal';
 import axios from 'axios';
 
-function AddChoice({ onBack, editData = null }) {
+function AddChoice({ onBack, editData = null, defaultTranslations = {} }) {
     const [groupName, setGroupName] = useState('');
     const [isRequired, setIsRequired] = useState(false);
     const [choiceMode, setChoiceMode] = useState('one');
@@ -15,6 +15,30 @@ function AddChoice({ onBack, editData = null }) {
     ]);
     const [choiceErrors, setChoiceErrors] = useState([]);
     const [groupNameError, setGroupNameError] = useState(false);
+    const [langs, setLangs] = useState([]);
+    const [translations, setTranslations] = useState(defaultTranslations);
+    const [multiLangMode, setMultiLangMode] = useState(false);
+
+    useEffect(() => {
+        axios.get(`${API_BASE}/api/languages`)
+            .then(res => {
+                const activeLangs = res.data.filter(lang => lang.code !== 'th');
+                setLangs(activeLangs);
+            })
+            .catch(err => console.error('โหลดภาษาไม่สำเร็จ:', err));
+    }, []);
+
+    useEffect(() => {
+        axios.get(`${API_BASE}/api/settings/multilang_mode`)
+            .then(res => setMultiLangMode(!!Number(res.data.status))); // <<== เปลี่ยน value เป็น status
+    }, []);
+
+    const createNewChoice = (langs) => ({
+        id: Date.now(),
+        label: Object.fromEntries([['th', ''], ...langs.map(l => [l.code, ''])]),
+        priceMode: 'default',
+        extraPrice: 0,
+    });
 
     const handleIncrement = () => {
         setMaxChoices(prev => prev + 1);
@@ -32,13 +56,8 @@ function AddChoice({ onBack, editData = null }) {
         );
     };
 
-    const addChoice = () => {
-        setChoices([...choices, {
-            id: Date.now(),
-            label: '',
-            priceMode: 'default',
-            extraPrice: 0,
-        }]);
+    const addChoice = (langs) => {
+        setChoices([...choices, createNewChoice(langs)]);
     };
 
     const removeChoice = (id) => {
@@ -141,6 +160,23 @@ function AddChoice({ onBack, editData = null }) {
                         if (groupNameError) setGroupNameError(false);
                     }}
                 />
+
+                {multiLangMode && (
+                    <>
+                        {langs.map(lang => (
+                            <div className='form-input' key={lang.code}>
+                                <label>ชื่อตัวเลือก {lang.name}</label>
+                                <input
+                                    className={`input ${groupNameError ? 'input-error' : ''}`}
+                                    type="text"
+                                    value={translations[lang.code] || ''}
+                                    onChange={e => handleTranslationChange(lang.code, e.target.value)}
+                                />
+                            </div>
+                        ))}
+                    </>
+                )}
+
                 <label className="essential no-select">
                     <span>ลูกค้าจำเป็นต้องเลือกไหม</span>
                     <label className="switch ch">
@@ -202,8 +238,10 @@ function AddChoice({ onBack, editData = null }) {
                     choices={choices}
                     onChange={handleChoiceChange}
                     onRemove={removeChoice}
-                    onAdd={addChoice}
+                    onAdd={() => addChoice(langs)}
                     choiceErrors={choiceErrors}
+                    langs={langs}
+                    multiLangMode={multiLangMode}
                 />
 
                 <button className='btn-el' type="submit">บันทึก</button>
@@ -212,9 +250,12 @@ function AddChoice({ onBack, editData = null }) {
     )
 }
 
-function ChoiceItem({ id, data, onChange, onRemove, hasError }) {
-    const handleLabelChange = (e) => {
-        onChange(id, { ...data, label: e.target.value });
+function ChoiceItem({ id, data, onChange, onRemove, hasError, langs = [], multiLangMode }) {
+    const handleLabelChange = (lang, value) => {
+        onChange(id, {
+            ...data,
+            label: { ...data.label, [lang]: value },
+        });
     };
 
     const handlePriceModeChange = (value) => {
@@ -228,14 +269,32 @@ function ChoiceItem({ id, data, onChange, onRemove, hasError }) {
     return (
         <div className="choice-item">
             <div className='head-ch'>
-                <input
-                    type="text"
-                    placeholder="กรอกชื่อช้อยส์"
-                    maxLength={100}
-                    value={data.label}
-                    onChange={handleLabelChange}
-                    className={hasError ? 'input-error' : ''}
-                />
+                <div className='choice-input'>
+                    <input
+                        type="text"
+                        placeholder="กรอกชื่อช้อยส์"
+                        maxLength={100}
+                        value={data.label}
+                        onChange={handleLabelChange}
+                        className={hasError ? 'input-error' : ''}
+                    />
+
+                    {multiLangMode && (
+                        <>
+                            {[...langs.map(l => l.code)].map(lang => (
+                                <input
+                                    key={lang}
+                                    type="text"
+                                    placeholder={`ชื่อช้อยส์ (${lang})`}
+                                    maxLength={100}
+                                    value={data.label?.[lang] ?? ''}
+                                    onChange={e => handleLabelChange(lang, e.target.value)}
+                                    className={hasError && (!data.label?.[lang] || data.label[lang].trim() === '') ? 'input-error' : ''}
+                                />
+                            ))}
+                        </>
+                    )}
+                </div>
                 <button type="button" onClick={onRemove}><IoClose /></button>
             </div>
 
@@ -276,7 +335,7 @@ function ChoiceItem({ id, data, onChange, onRemove, hasError }) {
     );
 }
 
-function ChoiceList({ choices, onChange, onRemove, onAdd, choiceErrors = [] }) {
+function ChoiceList({ choices, onChange, onRemove, onAdd, choiceErrors = [], langs = [], multiLangMode }) {
     return (
         <>
             {choices.map((choice, index) => (
@@ -287,14 +346,11 @@ function ChoiceList({ choices, onChange, onRemove, onAdd, choiceErrors = [] }) {
                     hasError={choiceErrors[index] || false}
                     onChange={onChange}
                     onRemove={() => onRemove(choice.id)}
+                    langs={langs}
+                    multiLangMode={multiLangMode}
                 />
             ))}
-
-            <button
-                className='btn-choice'
-                type="button"
-                onClick={onAdd}
-            >
+            <button className='btn-choice' type="button" onClick={onAdd}>
                 เพิ่มช้อยส์
             </button>
         </>

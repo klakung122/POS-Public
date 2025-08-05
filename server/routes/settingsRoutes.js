@@ -2,7 +2,7 @@ import express from "express";
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
-import { getBuffetStatus, getSvcStatus, getVatStatus, getRoundingMode, getRestaurantInfo, getLogo, updateBuffetStatus, updateSvcStatus, updateVatStatus, updateRoundingMode, updateRestaurantInfo, uploadLogo, deleteLogo } from "../controllers/settingsController.js";
+import { getBuffetStatus, getSvcStatus, getVatStatus, getRoundingMode, getRestaurantInfo, getLogo, getMultiLangMode, updateBuffetStatus, updateSvcStatus, updateVatStatus, updateRoundingMode, updateRestaurantInfo, uploadLogo, updateMultiLangMode, deleteLogo } from "../controllers/settingsController.js";
 
 const router = express.Router();
 
@@ -24,11 +24,13 @@ router.get("/svc", getSvcStatus);
 router.get("/vat", getVatStatus);
 router.get("/rounding", getRoundingMode);
 router.get("/restaurant-info", getRestaurantInfo);
+router.get('/multilang_mode', getMultiLangMode);
 router.post("/restaurant-info", updateRestaurantInfo);
 router.post("/rounding", updateRoundingMode);
 router.post("/svc", updateSvcStatus);
 router.post("/vat", updateVatStatus);
 router.post("/buffet", updateBuffetStatus);
+router.put('/multilang_mode', updateMultiLangMode);
 
 router.post('/logo', upload.single('logo'), uploadLogo);
 router.get('/logo', getLogo);

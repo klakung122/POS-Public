@@ -168,3 +168,9 @@
 .btn-ps.role {
     min-width: 0;
 }
+
+/* language */
+
+.add form.lang-form {
+    align-self: stretch;
+}
