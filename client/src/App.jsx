@@ -29,11 +29,11 @@ function AppWrapper() {
     <Routes>
       <Route path="/" element={<Login />} />
       <Route path="/admin" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
-      <Route path="/admin/menus" element={<PrivateRoute><Menus /></PrivateRoute>} />
       <Route path="/admin/orders" element={<PrivateRoute><Orders /></PrivateRoute>} />
       <Route path="/admin/orders/full" element={<PrivateRoute><FullDoingContent /></PrivateRoute>} />
       <Route path="/admin/history" element={<PrivateRoute><History /></PrivateRoute>} />
       <Route path="/admin/analytic" element={<PrivateRoute><AnalyticPage /></PrivateRoute>} />
+      <Route path="/admin/menus" element={<PrivateRoute><Menus /></PrivateRoute>} />
       <Route path="/admin/setting" element={<PrivateRoute><Setting /></PrivateRoute>} />
       <Route path="/order/:order_token" element={<Indexlayout />}>
         <Route index element={<Index_cus />} />

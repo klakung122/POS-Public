@@ -15,6 +15,8 @@ import buffetRoutes from './routes/buffetRoutes.js';
 import buffetMenuItemsRoutes from './routes/buffetMenuItemsRoutes.js';
 import billbuffetsRoutes from './routes/billbuffetsRoutes.js';
 import notiRoutes from './routes/notiRoutes.js';
+import rolesRoutes from './routes/rolesRoutes.js';
+import usersRoutes from './routes/usersRoutes.js';
 import path from 'path';
 import { Server } from 'socket.io';
 import http from 'http';
@@ -37,6 +39,10 @@ app.get('/', (req, res) => {
 });
 
 app.use('/api', authRoutes);
+
+app.use('/api/roles', rolesRoutes);
+
+app.use('/api/users', usersRoutes);
 
 app.use('/api/notifications', notiRoutes);
 

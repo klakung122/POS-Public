@@ -99,6 +99,8 @@ function Sidebar() {
         };
     }, []);
 
+    const allowedMenu = ['Admin', 'Owner'];
+
     return (
         <>
             <nav className='sidebar'>
@@ -141,6 +143,11 @@ function Sidebar() {
 
                 <ul className='ul-sidebar'>
                     {navItems.map((item, index) => {
+                        if (
+                            (item.label === 'Menus' || item.label === 'Setting') &&
+                            !allowedMenu.includes(role)
+                        ) return null;
+
                         const isActive = location.pathname === item.to;
                         return (
                             <li key={index} className="no-select nav-item">
