@@ -19,6 +19,8 @@ function AddChoice({ onBack, editData = null, defaultTranslations = {} }) {
     const [translations, setTranslations] = useState(defaultTranslations);
     const [multiLangMode, setMultiLangMode] = useState(false);
 
+    const debounceTimer = useRef();
+
     useEffect(() => {
         axios.get(`${API_BASE}/api/languages`)
             .then(res => {
@@ -33,9 +35,37 @@ function AddChoice({ onBack, editData = null, defaultTranslations = {} }) {
             .then(res => setMultiLangMode(!!Number(res.data.status))); // <<== เปลี่ยน value เป็น status
     }, []);
 
+    const handleTranslationChange = (lang, value) => {
+        setTranslations(prev => ({
+            ...prev,
+            [lang]: value
+        }));
+    };
+
+    useEffect(() => {
+        if (!multiLangMode) return; // <== ถ้าไม่ได้เปิด multiLangMode ไม่ต้องแปล
+
+        if (debounceTimer.current) clearTimeout(debounceTimer.current);
+
+        if (groupName.trim()) {
+            debounceTimer.current = setTimeout(async () => {
+                const results = await Promise.all(
+                    langs.map(async lang => {
+                        const { code } = lang;
+                        const res = await axios.post(`${API_BASE}/api/languages/translate`, { text: groupName, target: code });
+                        return { code, text: res.data.translation };
+                    })
+                );
+                setTranslations(results.reduce((obj, item) => ({ ...obj, [item.code]: item.text }), {}));
+            }, 700);
+        }
+        // eslint-disable-next-line
+    }, [groupName, langs, multiLangMode]);
+
     const createNewChoice = (langs) => ({
         id: Date.now(),
-        label: Object.fromEntries([['th', ''], ...langs.map(l => [l.code, ''])]),
+        label: '', // <-- ต้องเป็น '' (string) เสมอ!
+        translations: Object.fromEntries(langs.map(l => [l.code, ''])),
         priceMode: 'default',
         extraPrice: 0,
     });
@@ -56,7 +86,7 @@ function AddChoice({ onBack, editData = null, defaultTranslations = {} }) {
         );
     };
 
-    const addChoice = (langs) => {
+    const addChoice = () => {
         setChoices([...choices, createNewChoice(langs)]);
     };
 
@@ -91,12 +121,14 @@ function AddChoice({ onBack, editData = null, defaultTranslations = {} }) {
 
         const payload = {
             groupName,
+            groupTranslations: translations, // object {en: ..., ja: ...}
             isRequired,
             multipleChoice: choiceMode === 'multiple',
             maxChoices: choiceMode === 'multiple' ? maxChoices : 1,
-            choices: validChoices.map(({ id, label, priceMode, extraPrice }) => ({
+            choices: validChoices.map(({ id, label, translations, priceMode, extraPrice }) => ({
                 id,
-                label,
+                label,              // ไทย
+                translations,       // ภาษาอื่น (object)
                 priceMode,
                 extraPrice
             }))
@@ -134,14 +166,35 @@ function AddChoice({ onBack, editData = null, defaultTranslations = {} }) {
             setIsRequired(Boolean(editData.is_required));
             setChoiceMode(editData.is_multiple ? 'multiple' : 'one');
             setMaxChoices(editData.max_choices || 1);
+            setTranslations(editData.translations || {});
             setChoices(editData.choices.map(c => ({
                 id: c.id,
                 label: c.label,
                 priceMode: c.price_mode,
                 extraPrice: c.extra_price || 0,
+                translations: c.translations || {}
             })));
         }
     }, [editData]);
+
+    useEffect(() => {
+        if (editData?.id) {
+            axios.get(`${API_BASE}/api/choices/${editData.id}/translate`)
+                .then(res => {
+                    setGroupName(res.data.name);
+                    setTranslations(res.data.translations || {});
+                    setChoices(res.data.choices.map(c => ({
+                        id: c.id,
+                        label: c.label,
+                        priceMode: c.priceMode,
+                        extraPrice: c.extraPrice,
+                        translations: c.translations || {},
+                    })));
+                    // set isRequired, choiceMode, maxChoices ด้วยถ้าต้องใช้
+                });
+        }
+    }, [editData]);
+
 
     return (
         <div className='add'>
@@ -161,21 +214,17 @@ function AddChoice({ onBack, editData = null, defaultTranslations = {} }) {
                     }}
                 />
 
-                {multiLangMode && (
-                    <>
-                        {langs.map(lang => (
-                            <div className='form-input' key={lang.code}>
-                                <label>ชื่อตัวเลือก {lang.name}</label>
-                                <input
-                                    className={`input ${groupNameError ? 'input-error' : ''}`}
-                                    type="text"
-                                    value={translations[lang.code] || ''}
-                                    onChange={e => handleTranslationChange(lang.code, e.target.value)}
-                                />
-                            </div>
-                        ))}
-                    </>
-                )}
+                {multiLangMode && langs.map(lang => (
+                    <div className='form-input' key={lang.code}>
+                        <label>ชื่อตัวเลือก {lang.name}</label>
+                        <input
+                            className={`input ${groupNameError ? 'input-error' : ''}`}
+                            type="text"
+                            value={translations[lang.code] || ''}
+                            onChange={e => handleTranslationChange(lang.code, e.target.value)}
+                        />
+                    </div>
+                ))}
 
                 <label className="essential no-select">
                     <span>ลูกค้าจำเป็นต้องเลือกไหม</span>
@@ -251,10 +300,11 @@ function AddChoice({ onBack, editData = null, defaultTranslations = {} }) {
 }
 
 function ChoiceItem({ id, data, onChange, onRemove, hasError, langs = [], multiLangMode }) {
-    const handleLabelChange = (lang, value) => {
+    const handleLabelChange = (val) => {
         onChange(id, {
             ...data,
-            label: { ...data.label, [lang]: value },
+            label: val,
+            translations: Object.fromEntries(langs.map(l => [l.code, ''])),
         });
     };
 
@@ -266,6 +316,45 @@ function ChoiceItem({ id, data, onChange, onRemove, hasError, langs = [], multiL
         onChange(id, { ...data, extraPrice: parseFloat(e.target.value) || 0 });
     };
 
+    const handleTranslationChange = (lang, val) => {
+        onChange(id, {
+            ...data,
+            translations: { ...data.translations, [lang]: val },
+        });
+    };
+
+    const debounceTimer = useRef();
+
+    useEffect(() => {
+        if (!multiLangMode) return;
+        if (debounceTimer.current) clearTimeout(debounceTimer.current);
+        if (data.label && data.label.trim()) {
+            debounceTimer.current = setTimeout(async () => {
+                const results = await Promise.all(
+                    langs.map(async lang => {
+                        const { code } = lang;
+                        // แปลเฉพาะช่องที่ยังว่าง หรือไม่มีข้อความเท่านั้น
+                        if (data.translations?.[code]) return { code, text: data.translations[code] };
+                        try {
+                            const res = await axios.post(`${API_BASE}/api/languages/translate`, { text: data.label, target: code });
+                            return { code, text: res.data.translation };
+                        } catch (e) {
+                            return { code, text: '' };
+                        }
+                    })
+                );
+                // รวมผลกับของเดิม (ไม่ทับ manual)
+                const newTranslations = { ...data.translations };
+                results.forEach(({ code, text }) => {
+                    // แปลเฉพาะช่องที่ว่างเท่านั้น
+                    if (!newTranslations[code]) newTranslations[code] = text;
+                });
+                onChange(id, { ...data, translations: newTranslations });
+            }, 700);
+        }
+        // eslint-disable-next-line
+    }, [data.label, langs, multiLangMode]);
+
     return (
         <div className="choice-item">
             <div className='head-ch'>
@@ -275,25 +364,22 @@ function ChoiceItem({ id, data, onChange, onRemove, hasError, langs = [], multiL
                         placeholder="กรอกชื่อช้อยส์"
                         maxLength={100}
                         value={data.label}
-                        onChange={handleLabelChange}
+                        onChange={e => handleLabelChange(e.target.value)} // handleLabelChange = (val) => onChange(id, { ...data, label: val })
                         className={hasError ? 'input-error' : ''}
                     />
 
-                    {multiLangMode && (
-                        <>
-                            {[...langs.map(l => l.code)].map(lang => (
-                                <input
-                                    key={lang}
-                                    type="text"
-                                    placeholder={`ชื่อช้อยส์ (${lang})`}
-                                    maxLength={100}
-                                    value={data.label?.[lang] ?? ''}
-                                    onChange={e => handleLabelChange(lang, e.target.value)}
-                                    className={hasError && (!data.label?.[lang] || data.label[lang].trim() === '') ? 'input-error' : ''}
-                                />
-                            ))}
-                        </>
-                    )}
+                    {multiLangMode && langs.map(lang => (
+                        <input
+                            key={lang.code}
+                            type="text"
+                            placeholder={`ชื่อช้อยส์ ${lang.name}`}
+                            maxLength={100}
+                            value={data.translations?.[lang.code] ?? ''}
+                            onChange={e => handleTranslationChange(lang.code, e.target.value)}
+                            className="input"
+                        />
+                    ))}
+
                 </div>
                 <button type="button" onClick={onRemove}><IoClose /></button>
             </div>

@@ -1,27 +1,58 @@
 import db from '../db.js';
 
 export const createChoiceGroup = async (req, res) => {
-    const { groupName, isRequired, multipleChoice, maxChoices, choices } = req.body;
+    const { groupName, groupTranslations = {}, isRequired, multipleChoice, maxChoices, choices = [] } = req.body;
 
     const conn = await db.getConnection();
     try {
         await conn.beginTransaction();
 
+        // 1. Insert group
         const [groupResult] = await conn.query(
             `INSERT INTO choice_groups (name, is_required, is_multiple, max_choices) VALUES (?, ?, ?, ?)`,
             [groupName, isRequired, multipleChoice, maxChoices]
         );
-
         const groupId = groupResult.insertId;
 
-        const choiceInsertPromises = choices.map(choice => {
-            return conn.query(
+        // 2. Insert group translations
+        const groupTranslationPromises = Object.entries(groupTranslations)
+            .filter(([lang, val]) => val && val.trim() !== '')
+            .map(([lang, val]) =>
+                conn.query(
+                    `INSERT INTO choice_group_translations (group_id, lang_code, name) VALUES (?, ?, ?)`,
+                    [groupId, lang, val]
+                )
+            );
+        await Promise.all(groupTranslationPromises);
+
+        // 3. Insert choices
+        const choiceIds = [];
+        for (const choice of choices) {
+            const [choiceResult] = await conn.query(
                 `INSERT INTO choices (group_id, label, price_mode, extra_price) VALUES (?, ?, ?, ?)`,
                 [groupId, choice.label, choice.priceMode, choice.extraPrice || 0]
             );
-        });
+            choiceIds.push({ id: choiceResult.insertId, translations: choice.translations });
+        }
 
-        await Promise.all(choiceInsertPromises);
+        // 4. Insert choice translations
+        const choiceTranslationPromises = [];
+        for (let i = 0; i < choices.length; i++) {
+            const translations = choices[i].translations || {};
+            const choiceId = choiceIds[i].id;
+            Object.entries(translations)
+                .filter(([lang, val]) => val && val.trim() !== '')
+                .forEach(([lang, val]) => {
+                    choiceTranslationPromises.push(
+                        conn.query(
+                            `INSERT INTO choice_translations (choice_id, lang_code, label) VALUES (?, ?, ?)`,
+                            [choiceId, lang, val]
+                        )
+                    );
+                });
+        }
+        await Promise.all(choiceTranslationPromises);
+
         await conn.commit();
 
         res.status(201).json({ message: 'สร้างตัวเลือกสำเร็จ' });
@@ -55,6 +86,62 @@ export const getAllChoices = async (req, res) => {
         console.error('❌ Get all choices error:', err);
         res.status(500).json({ error: 'Database error' });
     }
+};
+
+export const getChoiceGroupWithTranslations = async (req, res) => {
+    const groupId = req.params.groupId;
+
+    // ดึง group + translate
+    const [groupRows] = await db.query(`
+        SELECT g.id, g.name,
+          gt.lang_code, gt.name as trans_name
+        FROM choice_groups g
+        LEFT JOIN choice_group_translations gt ON g.id = gt.group_id
+        WHERE g.id = ?
+    `, [groupId]);
+
+    if (!groupRows.length) return res.status(404).json({ error: "ไม่พบกลุ่มตัวเลือก" });
+
+    // เอา group ไทยและ translate มารวม object
+    const groupName = groupRows[0].name;
+    const groupTranslations = {};
+    groupRows.forEach(r => {
+        if (r.lang_code) groupTranslations[r.lang_code] = r.trans_name;
+    });
+
+    // ดึง choices + translate
+    const [choiceRows] = await db.query(`
+        SELECT c.id, c.label, c.price_mode, c.extra_price,
+            ct.lang_code, ct.label as trans_label
+        FROM choices c
+        LEFT JOIN choice_translations ct ON c.id = ct.choice_id
+        WHERE c.group_id = ?
+        ORDER BY c.id
+    `, [groupId]);
+
+    // แปลง choice ให้อยู่ในรูปแบบ { id, label, priceMode, extraPrice, translations }
+    const choiceMap = {};
+    choiceRows.forEach(row => {
+        if (!choiceMap[row.id]) {
+            choiceMap[row.id] = {
+                id: row.id,
+                label: row.label,
+                priceMode: row.price_mode,
+                extraPrice: row.extra_price,
+                translations: {}
+            };
+        }
+        if (row.lang_code) {
+            choiceMap[row.id].translations[row.lang_code] = row.trans_label;
+        }
+    });
+
+    res.json({
+        id: groupId,
+        name: groupName,
+        translations: groupTranslations,
+        choices: Object.values(choiceMap)
+    });
 };
 
 export const updateChoiceStatus = async (req, res) => {

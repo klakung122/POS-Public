@@ -410,6 +410,7 @@ input:checked+.slider.ch:before {
     font-size: 26px;
     cursor: pointer;
     padding-top: 5px;
+    height: fit-content;
 }
 
 .bottom-ch {
