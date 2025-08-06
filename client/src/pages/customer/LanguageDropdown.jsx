@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import "../../styles/customer/LanguageDropdown.css";
+import { FaCaretDown } from "react-icons/fa";
 
 export default function LanguageDropdown({ langs = [], current, onChange }) {
     const [open, setOpen] = useState(false);
@@ -20,7 +21,7 @@ export default function LanguageDropdown({ langs = [], current, onChange }) {
         <div className="lang-dropdown" ref={dropdownRef}>
             <button className="lang-btn" onClick={() => setOpen(v => !v)}>
                 <span className="lang-label">{langs.find(l => l.code === current)?.name || current}</span>
-                <span className="lang-arrow">▼</span>
+                <span ><FaCaretDown className="lang-arrow" /></span>
             </button>
             {open && (
                 <div className="lang-menu">

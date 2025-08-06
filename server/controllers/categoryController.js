@@ -37,8 +37,15 @@ export const createCategory = async (req, res) => {
 };
 
 export const getAllCategories = async (req, res) => {
+    const lang = req.query.lang || 'th'; // default th
     try {
-        const [rows] = await db.query('SELECT * FROM menu_categories ORDER BY sort_order ASC');
+        const [rows] = await db.query(`
+      SELECT c.id, COALESCE(t.name, c.name) AS name
+      FROM menu_categories c
+      LEFT JOIN menu_category_translations t
+        ON c.id = t.category_id AND t.lang_code = ?
+      ORDER BY c.sort_order ASC
+    `, [lang]);
         res.json(rows);
     } catch (err) {
         console.error('❌ GET categories error:', err);

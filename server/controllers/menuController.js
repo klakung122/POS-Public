@@ -180,23 +180,25 @@ export const getMenuWithTranslations = async (req, res) => {
 
 export const getMenusByCustomer = async (req, res) => {
     try {
+        const lang = req.query.lang || 'th'; // default 'th'
         const [rows] = await db.query(`
-            SELECT 
-                m.id,
-                m.name,
-                m.description,
-                m.price,
-                m.image_url,
-                m.is_active,
-                m.category_id,
-                c.name AS category_name,
-                c.sort_order
-            FROM menus m
-            JOIN menu_categories c ON m.category_id = c.id
-            WHERE m.is_active = 1
-            ORDER BY m.id DESC
-        `);
-
+      SELECT 
+        m.id,
+        COALESCE(t.name, m.name) AS name,
+        COALESCE(t.description, m.description) AS description,
+        m.price,
+        m.image_url,
+        m.is_active,
+        m.category_id,
+        c.name AS category_name,
+        c.sort_order
+      FROM menus m
+      JOIN menu_categories c ON m.category_id = c.id
+      LEFT JOIN menu_translations t
+        ON m.id = t.menu_id AND t.lang_code = ?
+      WHERE m.is_active = 1
+      ORDER BY m.id DESC
+    `, [lang]);
         res.json(rows);
     } catch (err) {
         console.error('❌ ดึงเมนูล้มเหลว:', err);

@@ -109,7 +109,10 @@ function ChoicePopup({ menu, choiceGroups, onClose, onConfirm, apiBase, buffetEn
             </div>
             <div className="popup-con">
                 <div className="popup-header">
-                    <span className='sub-head'>เลือกตัวเลือกสำหรับ {menu.name}</span>
+                    <div className="header-info">
+                        <span className='sub-head'>เลือกตัวเลือกสำหรับ {menu.name}</span>
+                        <span>{menu.description}</span>
+                    </div>
                     {!hidePrice && (
                         <div className="price-de">
                             <span>

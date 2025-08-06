@@ -10,8 +10,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import Head_cus from './Head_cus';
 
 function Index_cus() {
-  const [categories, setCategories] = useState(['All']);
-  const [activeCategory, setActiveCategory] = useState('All');
+  const [categories, setCategories] = useState([{ id: 'all', name: 'All' }]);
+  const [activeCategory, setActiveCategory] = useState('all');
   const [menus, setMenus] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const isSearch = searchTerm.trim() !== '';
@@ -27,7 +27,11 @@ function Index_cus() {
   const [buffetEnabled, setBuffetEnabled] = useState(false);
   const [buffetMenus, setBuffetMenus] = useState([]);
   const [buffets, setBuffets] = useState([]);
-  const [lang, setLang] = useState("th");
+  const [lang, setLang] = useState(() => localStorage.getItem('pos_lang') || 'th');
+
+  useEffect(() => {
+    localStorage.setItem('pos_lang', lang);
+  }, [lang]);
 
   useEffect(() => {
     axios.get(`${API_BASE}/api/settings/buffet`)
@@ -36,7 +40,7 @@ function Index_cus() {
 
   useEffect(() => {
     if (!buffetEnabled || !table) return;
-    axios.get(`${API_BASE}/api/buffets/menus?table_id=${table.id}`)
+    axios.get(`${API_BASE}/api/buffets/menus?table_id=${table.id}&lang=${lang}`)
       .then(res => {
         // สมมติ res.data เป็น [{menu_id: 12, is_buffet_included: 1, ...เมนู...}]
         const menus = res.data.map(menu => ({
@@ -47,7 +51,7 @@ function Index_cus() {
         }));
         setBuffetMenus(menus);
       });
-  }, [buffetEnabled, table]);
+  }, [buffetEnabled, table, lang]);
 
   useEffect(() => {
     if (buffetEnabled && table) {
@@ -192,11 +196,9 @@ function Index_cus() {
   };
 
   const filteredMenus = isSearch
-    ? menus.filter(menu =>
-      menu.name.toLowerCase().includes(searchTerm.toLowerCase())
-    )
+    ? menus.filter(menu => menu.name.toLowerCase().includes(searchTerm.toLowerCase()))
     : menus.filter(menu =>
-      activeCategory === 'All' ? true : menu.category_name === activeCategory
+      activeCategory === 'all' ? true : menu.category_id === activeCategory
     );
 
   const filteredBuffetMenus = isSearch
@@ -204,7 +206,7 @@ function Index_cus() {
       menu.name.toLowerCase().includes(searchTerm.toLowerCase())
     )
     : buffetMenus.filter(menu =>
-      activeCategory === 'All' ? true : menu.category_name === activeCategory
+      activeCategory === 'all' ? true : menu.category_id === activeCategory
     );
 
   const noMenusAtAll = menus.length === 0;
@@ -221,27 +223,46 @@ function Index_cus() {
     setSearchTerm('');
   }, [activeCategory]);
 
+  const allLabel = {
+    th: 'ทั้งหมด',
+    en: 'All',
+    zh: '全部',
+    ja: 'すべて',
+    ko: '전체',
+    fr: 'Tous',
+    de: 'Alle',
+    ru: 'Все',
+    es: 'Todo',
+    vi: 'Tất cả',
+  };
+
+  const currencyLabelByLang = {
+    th: "บาท",
+    default: "Baht"
+  };
+
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const res = await axios.get(`${API_BASE}/api/categories`);
-        const categoryNames = res.data.map(cat => cat.name);
-        setCategories(['All', ...categoryNames]);
+        const res = await axios.get(`${API_BASE}/api/categories?lang=${lang}`);
+        setCategories([
+          { id: 'all', name: allLabel[lang] || allLabel['en'] },
+          ...res.data,
+        ]);
       } catch (err) {
         console.error('Error fetching categories:', err);
       }
     };
-
     fetchCategories();
-  }, []);
+  }, [lang]);
 
   useEffect(() => {
     const fetchMenus = async () => {
-      const res = await axios.get(`${API_BASE}/api/menus/customer`);
+      const res = await axios.get(`${API_BASE}/api/menus/customer?lang=${lang}`);
       setMenus(res.data);
     };
     fetchMenus();
-  }, []);
+  }, [lang]);
 
   const openChoicePopup = async (menu) => {
     try {
@@ -260,7 +281,7 @@ function Index_cus() {
       {error ? (
         <div className="no-data-message"><span>⛔ {error}</span></div>
       ) : !table ? (
-        <div className='loading-message'>กำลังโหลด...</div>
+        <div className='loading-message'>Loading...</div>
       ) : (
 
         <>
@@ -279,12 +300,12 @@ function Index_cus() {
             <div className="nav">
               {categories.map((cat) => (
                 <div
-                  key={cat}
-                  className={`nav-cat ${activeCategory === cat ? 'active-cat' : ''}`}
-                  onClick={() => setActiveCategory(cat)}
+                  key={cat.id}
+                  className={`nav-cat ${activeCategory === cat.id ? 'active-cat' : ''}`}
+                  onClick={() => setActiveCategory(cat.id)}
                 >
-                  <span>{cat}</span>
-                  {activeCategory === cat && <div className="line-nav" />}
+                  <span>{cat.name}</span>
+                  {activeCategory === cat.id && <div className="line-nav" />}
                 </div>
               ))}
             </div>
@@ -292,7 +313,10 @@ function Index_cus() {
             {buffetEnabled ? (
               <div className="menu-con">
                 <span className='sub-head'>
-                  {searchTerm ? `ค้นหา: "${searchTerm}"` : activeCategory}
+                  {searchTerm
+                    ? `ค้นหา: "${searchTerm}"`
+                    : (categories.find(cat => cat.id === activeCategory)?.name || '')
+                  }
                 </span>
 
                 {buffetMenus.length === 0 ? (
@@ -323,10 +347,10 @@ function Index_cus() {
                           <span className='menu-name'>{menu.name}</span>
                           <span>
                             {menu.is_buffet_included === 1
-                              ? '0 บาท'
+                              ? `0 ${currencyLabelByLang[lang] || currencyLabelByLang.default}`
                               : (parseFloat(menu.price) % 1 === 0
                                 ? parseInt(menu.price)
-                                : parseFloat(menu.price).toFixed(2)) + ' บาท'}
+                                : parseFloat(menu.price).toFixed(2)) + ` ${currencyLabelByLang[lang] || currencyLabelByLang.default}`}
                           </span>
                         </div>
                         <div className="add-menu no-select">
@@ -367,7 +391,10 @@ function Index_cus() {
             ) : (
               <div className="menu-con">
                 <span className='sub-head'>
-                  {searchTerm ? `ค้นหา: "${searchTerm}"` : activeCategory}
+                  {searchTerm
+                    ? `ค้นหา: "${searchTerm}"`
+                    : (categories.find(cat => cat.id === activeCategory)?.name || '')
+                  }
                 </span>
 
                 {noMenusAtAll ? (
@@ -398,7 +425,7 @@ function Index_cus() {
                             `${parseFloat(menu.price) % 1 === 0
                               ? parseInt(menu.price)
                               : parseFloat(menu.price).toFixed(2)}`
-                          } บาท</span>
+                          } {currencyLabelByLang[lang] || currencyLabelByLang.default}</span>
                         </div>
                         <div className="add-menu">
                           {getMenuQuantity(menu.id) > 0 ? (
@@ -444,9 +471,9 @@ function Index_cus() {
                 onClose={() => setShowChoicePopup(false)}
                 onConfirm={async (selectedChoices, note) => {
                   await addToCart(menuWithChoice, selectedChoices, note);
-                  await updateCart(); // ✅ อัปเดต cart
+                  await updateCart();
                 }}
-                apiBase={API_BASE} // ✅ ส่งเข้าไปตรงนี้
+                apiBase={API_BASE}
                 buffetEnabled={buffetEnabled}
               />
             )}
