@@ -6,15 +6,16 @@ import {
     deleteCategory,
     updateCategory,
     updateSortOrder,
-    getCategoryTranslations
+    getCategoryWithTranslations
 } from '../controllers/categoryController.js';
 
 const router = express.Router();
 
 router.post('/', createCategory);
 
-router.get('/:id/translations', getCategoryTranslations);
 router.get('/', getAllCategories);
+
+router.get('/:id', getCategoryWithTranslations);
 
 router.delete('/:id', deleteCategory);
 

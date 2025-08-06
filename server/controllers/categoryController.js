@@ -140,24 +140,37 @@ export const updateSortOrder = async (req, res) => {
     }
 };
 
-export const getCategoryTranslations = async (req, res) => {
+export const getCategoryWithTranslations = async (req, res) => {
     const { id } = req.params;
     try {
-        // ดึง translation ทุกภาษา ของ category นี้
+        // 1. category หลัก
+        const [[cat]] = await db.query(
+            'SELECT * FROM menu_categories WHERE id = ?',
+            [id]
+        );
+        if (!cat) return res.status(404).json({ error: 'ไม่พบหมวดหมู่' });
+
+        // 2. translations
         const [rows] = await db.query(
             'SELECT lang_code, name FROM menu_category_translations WHERE category_id = ?',
             [id]
         );
-
-        // แปลงเป็น object { en: "...", zh: "...", ... }
         const translations = {};
         for (const row of rows) {
             translations[row.lang_code] = row.name;
         }
 
-        res.json(translations);
+        // 3. รวม
+        res.json({
+            id: cat.id,
+            name: cat.name,
+            sort_order: cat.sort_order,
+            status: cat.status,
+            // เพิ่ม field อื่นถ้ามี
+            translations
+        });
     } catch (err) {
-        console.error('❌ GET category translations error:', err);
+        console.error('❌ GET category error:', err);
         res.status(500).json({ error: 'Database error' });
     }
 };

@@ -18,6 +18,12 @@ function AddChoice({ onBack, editData = null, defaultTranslations = {} }) {
     const [langs, setLangs] = useState([]);
     const [translations, setTranslations] = useState(defaultTranslations);
     const [multiLangMode, setMultiLangMode] = useState(false);
+    const [isGroupNameDirty, setIsGroupNameDirty] = useState(false);
+
+    const handleGroupNameChange = (val) => {
+        setGroupName(val);
+        setIsGroupNameDirty(true); // user พิมพ์แล้ว
+    };
 
     const debounceTimer = useRef();
 
@@ -43,24 +49,36 @@ function AddChoice({ onBack, editData = null, defaultTranslations = {} }) {
     };
 
     useEffect(() => {
-        if (!multiLangMode) return; // <== ถ้าไม่ได้เปิด multiLangMode ไม่ต้องแปล
+
+        if (!multiLangMode) return;
+        if (!isGroupNameDirty) return;
 
         if (debounceTimer.current) clearTimeout(debounceTimer.current);
-
-        if (groupName.trim()) {
+        if (groupName && groupName.trim()) {
             debounceTimer.current = setTimeout(async () => {
                 const results = await Promise.all(
                     langs.map(async lang => {
                         const { code } = lang;
-                        const res = await axios.post(`${API_BASE}/api/languages/translate`, { text: groupName, target: code });
-                        return { code, text: res.data.translation };
+                        if (translations[code]) {
+                            return { code, text: translations[code] };
+                        }
+                        try {
+                            const res = await axios.post(`${API_BASE}/api/languages/translate`, { text: groupName, target: code });
+                            return { code, text: res.data.translation };
+                        } catch {
+                            return { code, text: '' };
+                        }
                     })
                 );
-                setTranslations(results.reduce((obj, item) => ({ ...obj, [item.code]: item.text }), {}));
+                const newTranslations = { ...translations };
+                results.forEach(({ code, text }) => {
+                    if (!newTranslations[code]) newTranslations[code] = text;
+                });
+                setTranslations(newTranslations);
             }, 700);
         }
         // eslint-disable-next-line
-    }, [groupName, langs, multiLangMode]);
+    }, [groupName, langs, multiLangMode, isGroupNameDirty]);
 
     const createNewChoice = (langs) => ({
         id: Date.now(),
@@ -174,12 +192,13 @@ function AddChoice({ onBack, editData = null, defaultTranslations = {} }) {
                 extraPrice: c.extra_price || 0,
                 translations: c.translations || {}
             })));
+            setIsGroupNameDirty(false);
         }
     }, [editData]);
 
     useEffect(() => {
         if (editData?.id) {
-            axios.get(`${API_BASE}/api/choices/${editData.id}/translate`)
+            axios.get(`${API_BASE}/api/choices/${editData.id}/translations`)
                 .then(res => {
                     setGroupName(res.data.name);
                     setTranslations(res.data.translations || {});
@@ -191,6 +210,7 @@ function AddChoice({ onBack, editData = null, defaultTranslations = {} }) {
                         translations: c.translations || {},
                     })));
                     // set isRequired, choiceMode, maxChoices ด้วยถ้าต้องใช้
+                    setIsGroupNameDirty(false);
                 });
         }
     }, [editData]);
@@ -208,8 +228,16 @@ function AddChoice({ onBack, editData = null, defaultTranslations = {} }) {
                     type="text"
                     className={`input ${groupNameError ? 'input-error' : ''}`}
                     value={groupName}
-                    onChange={(e) => {
+                    onChange={e => {
                         setGroupName(e.target.value);
+                        setIsGroupNameDirty(true);
+
+                        setTranslations(prev => {
+                            const newObj = {};
+                            langs.forEach(l => { newObj[l.code] = ''; });
+                            return newObj;
+                        });
+
                         if (groupNameError) setGroupNameError(false);
                     }}
                 />
@@ -218,7 +246,7 @@ function AddChoice({ onBack, editData = null, defaultTranslations = {} }) {
                     <div className='form-input' key={lang.code}>
                         <label>ชื่อตัวเลือก {lang.name}</label>
                         <input
-                            className={`input ${groupNameError ? 'input-error' : ''}`}
+                            className='input'
                             type="text"
                             value={translations[lang.code] || ''}
                             onChange={e => handleTranslationChange(lang.code, e.target.value)}

@@ -195,7 +195,7 @@ export const deleteChoiceGroup = async (req, res) => {
 
 export const updateChoiceGroup = async (req, res) => {
     const { id } = req.params;
-    const { groupName, isRequired, multipleChoice, maxChoices, choices } = req.body;
+    const { groupName, groupTranslations, isRequired, multipleChoice, maxChoices, choices } = req.body;
 
     const conn = await db.getConnection();
     try {
@@ -207,19 +207,52 @@ export const updateChoiceGroup = async (req, res) => {
             [groupName, isRequired, multipleChoice, maxChoices, id]
         );
 
+        // ดึง choice_id เก่าทั้งหมด เพื่อลบ translations
+        const [oldChoices] = await conn.query(`SELECT id FROM choices WHERE group_id = ?`, [id]);
+        const oldChoiceIds = oldChoices.map(c => c.id);
+
+        // ลบ translations เดิมทั้งหมดของ choices
+        if (oldChoiceIds.length > 0) {
+            await conn.query(
+                `DELETE FROM choice_translations WHERE choice_id IN (${oldChoiceIds.map(() => '?').join(',')})`,
+                oldChoiceIds
+            );
+        }
+
         // ลบ choices เดิมทั้งหมดก่อน แล้วเพิ่มใหม่
         await conn.query(`DELETE FROM choices WHERE group_id = ?`, [id]);
 
-        const insertPromises = choices.map(choice =>
-            conn.query(
+        // ลบ group translations เก่า
+        await conn.query(`DELETE FROM choice_group_translations WHERE group_id = ?`, [id]);
+
+        // เพิ่ม group translations ใหม่
+        if (groupTranslations && typeof groupTranslations === 'object') {
+            for (const [lang, name] of Object.entries(groupTranslations)) {
+                await conn.query(
+                    `INSERT INTO choice_group_translations (group_id, lang_code, name) VALUES (?, ?, ?)`,
+                    [id, lang, name]
+                );
+            }
+        }
+
+        // เพิ่ม choices และ translations ใหม่
+        for (const choice of choices) {
+            const [result] = await conn.query(
                 `INSERT INTO choices (group_id, label, price_mode, extra_price) VALUES (?, ?, ?, ?)`,
                 [id, choice.label, choice.priceMode, choice.extraPrice || 0]
-            )
-        );
+            );
+            const choiceId = result.insertId;
+            if (choice.translations && typeof choice.translations === 'object') {
+                for (const [lang, labelTrans] of Object.entries(choice.translations)) {
+                    await conn.query(
+                        `INSERT INTO choice_translations (choice_id, lang_code, label) VALUES (?, ?, ?)`,
+                        [choiceId, lang, labelTrans]
+                    );
+                }
+            }
+        }
 
-        await Promise.all(insertPromises);
         await conn.commit();
-
         res.json({ message: 'อัปเดตกลุ่มตัวเลือกสำเร็จ' });
     } catch (err) {
         await conn.rollback();

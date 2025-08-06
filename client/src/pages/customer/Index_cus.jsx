@@ -27,6 +27,7 @@ function Index_cus() {
   const [buffetEnabled, setBuffetEnabled] = useState(false);
   const [buffetMenus, setBuffetMenus] = useState([]);
   const [buffets, setBuffets] = useState([]);
+  const [lang, setLang] = useState("th");
 
   useEffect(() => {
     axios.get(`${API_BASE}/api/settings/buffet`)
@@ -271,6 +272,8 @@ function Index_cus() {
               order_token={order_token}
               label={'Food'}
               showBack={false}
+              lang={lang}
+              setLang={setLang}
             />
 
             <div className="nav">

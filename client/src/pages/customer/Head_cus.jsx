@@ -7,6 +7,7 @@ import ModalWrapper from '../../components/ModalWrapper';
 import { alertSwal, confirmSwal } from '../../utils/MySwal';
 import axios from 'axios';
 import '../../styles/customer/Index_cus.css';
+import LanguageDropdown from './LanguageDropdown';
 
 function Head_cus({
     table,
@@ -16,10 +17,18 @@ function Head_cus({
     label,
     showBack = true,
     showSearch = true,
+    lang,
+    setLang
 }) {
     const [popup, setpopup] = useState(false);
-
+    const [multiLangMode, setMultiLangMode] = useState(false);
     const navigate = useNavigate();
+    const [langs, setLangs] = useState([]);
+
+    useEffect(() => {
+        axios.get(`${API_BASE}/api/languages`)
+            .then(res => setLangs(res.data))
+    }, []);
 
     const handleNavigate = (path) => {
         navigate(path);
@@ -49,6 +58,11 @@ function Head_cus({
         }
     };
 
+    useEffect(() => {
+        axios.get(`${API_BASE}/api/settings/multilang_mode`)
+            .then(res => setMultiLangMode(!!Number(res.data.status)));
+    }, []);
+
     return (
         <div className="header">
             <div className="header-ul">
@@ -61,6 +75,13 @@ function Head_cus({
                     โต๊ะ : {table.table_name}
                 </span>
                 <div className="btn-con">
+                    {(multiLangMode &&
+                        <LanguageDropdown
+                            langs={langs}
+                            current={lang}
+                            onChange={setLang}
+                        />
+                    )}
                     <FaConciergeBell className='ul-i' onClick={() => setpopup(true)} />
                     <IoNewspaper className='ul-i' onClick={() => handleNavigate(`/order/${order_token}/history`)} />
                 </div>

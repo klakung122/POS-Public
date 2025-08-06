@@ -10,6 +10,7 @@ function AddCatagory({ onBack, editId = null, defaultName = '', defaultTranslati
     const [langs, setLangs] = useState([]);
     const [translations, setTranslations] = useState(defaultTranslations);
     const [multiLangMode, setMultiLangMode] = useState(false);
+    const [isNameDirty, setIsNameDirty] = useState(false);
 
     const debounceTimer = useRef();
 
@@ -28,8 +29,8 @@ function AddCatagory({ onBack, editId = null, defaultName = '', defaultTranslati
     }, []);
 
     useEffect(() => {
-        if (!multiLangMode) return; // <== ถ้าไม่ได้เปิด multiLangMode ไม่ต้องแปล
-
+        if (!multiLangMode) return;
+        if (!isNameDirty) return; // <== สำคัญ!
         if (debounceTimer.current) clearTimeout(debounceTimer.current);
 
         if (name.trim()) {
@@ -37,22 +38,35 @@ function AddCatagory({ onBack, editId = null, defaultName = '', defaultTranslati
                 const results = await Promise.all(
                     langs.map(async lang => {
                         const { code } = lang;
-                        const res = await axios.post(`${API_BASE}/api/languages/translate`, { text: name, target: code });
-                        return { code, text: res.data.translation };
+                        if (translations[code]) return { code, text: translations[code] };
+                        try {
+                            const res = await axios.post(`${API_BASE}/api/languages/translate`, { text: name, target: code });
+                            return { code, text: res.data.translation };
+                        } catch {
+                            return { code, text: '' };
+                        }
                     })
                 );
                 setTranslations(results.reduce((obj, item) => ({ ...obj, [item.code]: item.text }), {}));
             }, 700);
         }
         // eslint-disable-next-line
-    }, [name, langs, multiLangMode]);
+    }, [name, langs, multiLangMode, isNameDirty]);
 
     useEffect(() => {
-        if (editId) {
-            axios.get(`${API_BASE}/api/categories/${editId}/translations`)
-                .then(res => setTranslations(res.data)) // { en: "Dessert", zh: "甜点" }
-                .catch(err => setTranslations({}));
-        }
+        if (!editId) return;
+
+        axios.get(`${API_BASE}/api/categories/${editId}`)
+            .then(res => {
+                setName(res.data.name || '');
+                setTranslations(res.data.translations || {});
+                setIsNameDirty(false);
+            })
+            .catch(err => {
+                setName('');
+                setTranslations({});
+                setIsNameDirty(false);
+            });
     }, [editId]);
 
     const handleSubmit = async (e) => {
@@ -128,6 +142,12 @@ function AddCatagory({ onBack, editId = null, defaultName = '', defaultTranslati
                     value={name}
                     onChange={(e) => {
                         setName(e.target.value);
+                        setIsNameDirty(true);
+                        setTranslations(prev => {
+                            const newObj = {};
+                            langs.forEach(l => { newObj[l.code] = ''; });
+                            return newObj;
+                        });
                         if (nameError) setNameError(false);
                     }}
                 />
@@ -138,7 +158,7 @@ function AddCatagory({ onBack, editId = null, defaultName = '', defaultTranslati
                             <div className='form-input' key={lang.code}>
                                 <label>ชื่อหมวดหมู่ {lang.name}</label>
                                 <input
-                                    className={`input ${nameError ? 'input-error' : ''}`}
+                                    className='input'
                                     type="text"
                                     value={translations[lang.code] || ''}
                                     onChange={e => handleTranslationChange(lang.code, e.target.value)}

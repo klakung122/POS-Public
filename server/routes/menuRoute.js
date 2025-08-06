@@ -1,6 +1,6 @@
 import express from 'express';
 import upload from '../config/multer.js';
-import { createMenu, getMenus, toggleMenuStatus, getMenuChoices, updateMenu, deleteMenu, getMenuStats, getMenuBuffets, getMenusByCustomer } from '../controllers/menuController.js';
+import { createMenu, getMenus, toggleMenuStatus, getMenuChoices, updateMenu, deleteMenu, getMenuStats, getMenuBuffets, getMenusByCustomer, getMenuWithTranslations } from '../controllers/menuController.js';
 import multer from 'multer';
 
 const router = express.Router();
@@ -41,6 +41,7 @@ router.get('/:id/buffets', getMenuBuffets);
 router.get('/stats', getMenuStats);
 router.get('/', getMenus);
 router.get('/customer', getMenusByCustomer);
+router.get('/:id', getMenuWithTranslations);
 router.get('/:id/choices', getMenuChoices);
 router.patch('/:id/toggle', toggleMenuStatus);
 router.delete('/:id', deleteMenu);

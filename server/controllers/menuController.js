@@ -10,6 +10,7 @@ const __dirname = dirname(__filename);
 export const createMenu = async (req, res) => {
     const { name, description, price, category_id, choice_groups } = req.body;
     const image = req.file?.filename || null;
+    const translations = req.body.translations ? JSON.parse(req.body.translations) : null;
 
     if (!name || price == null || !category_id) {
         return res.status(400).json({ error: 'กรุณากรอกข้อมูลให้ครบ' });
@@ -22,6 +23,15 @@ export const createMenu = async (req, res) => {
         );
 
         const menuId = result.insertId;
+
+        if (translations && typeof translations === 'object') {
+            for (const [lang, { name: transName, description: transDesc }] of Object.entries(translations)) {
+                await db.query(
+                    `INSERT INTO menu_translations (menu_id, lang_code, name, description) VALUES (?, ?, ?, ?)`,
+                    [menuId, lang, transName || '', transDesc || '']
+                );
+            }
+        }
 
         const parsedGroups = JSON.parse(choice_groups || '[]');
 
@@ -129,6 +139,45 @@ export const getMenus = async (req, res) => {
     }
 };
 
+export const getMenuWithTranslations = async (req, res) => {
+    const menuId = req.params.id;
+    try {
+        // 1. ข้อมูลหลักเมนู
+        const [[menu]] = await db.query(
+            'SELECT * FROM menus WHERE id = ?', [menuId]
+        );
+        if (!menu) return res.status(404).json({ error: 'ไม่พบเมนู' });
+
+        // 2. translations
+        const [transRows] = await db.query(
+            'SELECT lang_code, name, description FROM menu_translations WHERE menu_id = ?',
+            [menuId]
+        );
+        const translations = {};
+        for (const row of transRows) {
+            translations[row.lang_code] = {
+                name: row.name || '',
+                description: row.description || ''
+            };
+        }
+
+        // 3. ส่งออก
+        res.json({
+            id: menu.id,
+            name: menu.name,
+            description: menu.description,
+            price: menu.price,
+            category_id: menu.category_id,
+            image_url: menu.image_url,
+            translations // <-- multi-language
+            // เพิ่ม field อื่นๆ ได้
+        });
+    } catch (err) {
+        console.error('❌ GET menu error:', err);
+        res.status(500).json({ error: 'Database error' });
+    }
+};
+
 export const getMenusByCustomer = async (req, res) => {
     try {
         const [rows] = await db.query(`
@@ -183,44 +232,73 @@ export const toggleMenuStatus = async (req, res) => {
 
 export const updateMenu = async (req, res) => {
     const { id } = req.params;
-    const { name, description, price, category_id, choice_groups } = req.body;
+    const { name, description, price, category_id, choice_groups, translations } = req.body;
     const image = req.file?.filename;
 
     if (!name || price == null || !category_id) {
         return res.status(400).json({ error: 'กรุณากรอกข้อมูลให้ครบ' });
     }
 
+    // แปลง translations ให้เป็น object ถ้ามาจาก FormData
+    let parsedTranslations = {};
+    if (typeof translations === "string") {
+        try {
+            parsedTranslations = JSON.parse(translations);
+        } catch {
+            parsedTranslations = {};
+        }
+    } else if (typeof translations === "object" && translations !== null) {
+        parsedTranslations = translations;
+    }
+
+    const conn = await db.getConnection();
     try {
-        // อัปเดตรูปภาพถ้ามี
+        await conn.beginTransaction();
+
+        // 1. อัปเดต menu หลัก
         if (image) {
-            await db.query(
+            await conn.query(
                 'UPDATE menus SET name=?, description=?, price=?, category_id=?, image_url=? WHERE id=?',
                 [name, description || '', price, category_id, image, id]
             );
         } else {
-            await db.query(
+            await conn.query(
                 'UPDATE menus SET name=?, description=?, price=?, category_id=? WHERE id=?',
                 [name, description || '', price, category_id, id]
             );
         }
 
-        // ลบ choice group เดิม แล้วเพิ่มใหม่
-        await db.query('DELETE FROM menu_choice_groups WHERE menu_id = ?', [id]);
+        // 2. อัปเดต translations (ลบของเก่าทิ้ง เพิ่มใหม่)
+        await conn.query('DELETE FROM menu_translations WHERE menu_id=?', [id]);
+        for (const [lang, obj] of Object.entries(parsedTranslations)) {
+            if (obj.name || obj.description) {
+                await conn.query(
+                    'INSERT INTO menu_translations (menu_id, lang_code, name, description) VALUES (?, ?, ?, ?)',
+                    [id, lang, obj.name || '', obj.description || '']
+                );
+            }
+        }
 
+        // 3. อัปเดต choice groups
+        await conn.query('DELETE FROM menu_choice_groups WHERE menu_id = ?', [id]);
         const parsedGroups = JSON.parse(choice_groups || '[]');
         for (const group of parsedGroups) {
             if (group.id) {
-                await db.query(
+                await conn.query(
                     'INSERT INTO menu_choice_groups (menu_id, choice_group_id) VALUES (?, ?)',
                     [id, group.id]
                 );
             }
         }
 
+        await conn.commit();
         res.json({ message: 'อัปเดตเมนูสำเร็จ', id });
     } catch (err) {
+        await conn.rollback();
         console.error('❌ อัปเดตเมนูล้มเหลว:', err);
         res.status(500).json({ error: 'Database error', detail: err.message });
+    } finally {
+        conn.release();
     }
 };
 

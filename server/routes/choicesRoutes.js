@@ -17,7 +17,7 @@ router.get('/', getAllChoices);
 
 router.get('/:menuId', getChoiceGroupsByMenuId);
 
-router.get('/:groupId/translate', getChoiceGroupWithTranslations);
+router.get('/:groupId/translations', getChoiceGroupWithTranslations);
 
 router.patch('/:id/status', updateChoiceStatus);
 

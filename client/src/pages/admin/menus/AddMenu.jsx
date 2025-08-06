@@ -5,7 +5,7 @@ import { FaAngleLeft, FaAngleRight, FaTrash } from "react-icons/fa";
 import { alertSwal, confirmSwal } from '../../../utils/MySwal';
 import ModalWrapper from '../../../components/ModalWrapper';
 
-function AddMenu({ onBack, editData }) {
+function AddMenu({ onBack, editData, defaultTranslations = {} }) {
     const [showPopupCatagory, setShowPopupCatagory] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState('');
     const [categories, setCategories] = useState([]);
@@ -26,6 +26,95 @@ function AddMenu({ onBack, editData }) {
     const [buffetList, setBuffetList] = useState([]);
     const [buffetToDelete, setBuffetToDelete] = useState([]);
     const [buffetOriginal, setBuffetOriginal] = useState([]);
+    const [langs, setLangs] = useState([]);
+    const [translations, setTranslations] = useState(defaultTranslations);
+    const [multiLangMode, setMultiLangMode] = useState(false);
+    const [isNameDirty, setIsNameDirty] = useState(false);
+    const [descTranslations, setDescTranslations] = useState({});
+    const [isDescDirty, setIsDescDirty] = useState(false);
+
+
+    const debounceTimer = useRef();
+    const debounceDescTimer = useRef();
+
+    useEffect(() => {
+        axios.get(`${API_BASE}/api/languages`)
+            .then(res => {
+                const activeLangs = res.data.filter(lang => lang.code !== 'th');
+                setLangs(activeLangs);
+            })
+            .catch(err => console.error('โหลดภาษาไม่สำเร็จ:', err));
+    }, []);
+
+    useEffect(() => {
+        axios.get(`${API_BASE}/api/settings/multilang_mode`)
+            .then(res => setMultiLangMode(!!Number(res.data.status))); // <<== เปลี่ยน value เป็น status
+    }, []);
+
+    useEffect(() => {
+        if (!multiLangMode) return;
+        if (!isNameDirty) return; // <== สำคัญ!
+        if (debounceTimer.current) clearTimeout(debounceTimer.current);
+
+        if (menuName.trim()) {
+            debounceTimer.current = setTimeout(async () => {
+                const results = await Promise.all(
+                    langs.map(async lang => {
+                        const { code } = lang;
+                        if (translations[code]) return { code, text: translations[code] };
+                        try {
+                            const res = await axios.post(`${API_BASE}/api/languages/translate`, { text: menuName, target: code });
+                            return { code, text: res.data.translation };
+                        } catch {
+                            return { code, text: '' };
+                        }
+                    })
+                );
+                setTranslations(results.reduce((obj, item) => ({ ...obj, [item.code]: item.text }), {}));
+            }, 700);
+        }
+        // eslint-disable-next-line
+    }, [menuName, langs, multiLangMode, isNameDirty]);
+
+    useEffect(() => {
+        if (!multiLangMode) return;
+        if (!isDescDirty) return;
+        if (debounceDescTimer.current) clearTimeout(debounceDescTimer.current);
+
+        if (description.trim()) {
+            debounceDescTimer.current = setTimeout(async () => {
+                const results = await Promise.all(
+                    langs.map(async lang => {
+                        const { code } = lang;
+                        if (descTranslations[code]) return { code, text: descTranslations[code] };
+                        try {
+                            const res = await axios.post(`${API_BASE}/api/languages/translate`, { text: description, target: code });
+                            return { code, text: res.data.translation };
+                        } catch {
+                            return { code, text: '' };
+                        }
+                    })
+                );
+                setDescTranslations(results.reduce((obj, item) => ({ ...obj, [item.code]: item.text }), {}));
+            }, 700);
+        }
+        // eslint-disable-next-line
+    }, [description, langs, multiLangMode, isDescDirty]);
+
+    const handleTranslationChange = (langCode, value) => {
+        setTranslations(prev => ({
+            ...prev,
+            [langCode]: value,
+        }));
+    };
+
+    const handleDescTranslationChange = (langCode, value) => {
+        setDescTranslations(prev => ({
+            ...prev,
+            [langCode]: value,
+        }));
+    };
+
     const handleBuffetToggle = (buffetId) => {
         setBuffetOptions(prev => {
             const idx = prev.findIndex(b => b.buffet_id === buffetId);
@@ -62,55 +151,75 @@ function AddMenu({ onBack, editData }) {
     }, []);
 
     useEffect(() => {
-        if (editData) {
-            setMenuName(editData.name);
-            setDescription(editData.description);
-            setPrice(editData.price);
-            setSelectedCategory(editData.category_id);
-            setSelectedFile(null);
-
-            // โหลด choice group ที่เคยเลือกไว้
-            const fetchLinkedChoices = async () => {
-                try {
-                    const res = await axios.get(`${API_BASE}/api/menus/${editData.id}/choices`);
-                    const linked = res.data;
-
-                    const formatted = linked.map(group => ({
-                        id: group.id,
-                        label: group.label,
-                        items: group.choices.map(choice => choice.label)
-                    }));
-
-                    setSelectedChoiceGroups(formatted);
-                } catch (err) {
-                    console.error("❌ โหลด choice groups ที่ผูกไว้ล้มเหลว:", err);
-                }
-            };
-
-            fetchLinkedChoices();
-
-            const fetchLinkedBuffets = async () => {
-                try {
-                    const res = await axios.get(`${API_BASE}/api/menus/${editData.id}/buffets`);
-                    const mapped = (res.data || []).map(b => ({
-                        buffet_id: b.buffet_id,
-                        is_included: b.is_buffet_included
-                    }));
-                    setBuffetOptions(mapped);     // ใช้กับ UI
-                    setBuffetOriginal(mapped);    // backup ไว้เทียบตอน submit
-                } catch (err) {
-                    setBuffetOptions([]);
-                    setBuffetOriginal([]);
-                    console.error("❌ โหลด buffet ที่ผูกไว้ล้มเหลว:", err);
-                }
-            };
-
-            fetchLinkedBuffets();
-
-        } else {
+        if (!editData) {
             setBuffetOptions([]);
+            setMenuName('');
+            setDescription('');
+            setPrice('');
+            setSelectedCategory('');
+            setSelectedChoiceGroups([]);
+            setTranslations({});
+            setDescTranslations({});
+            return;
         }
-    }, [editData]);
+
+        // ดึงข้อมูลหลัก + translations
+        axios.get(`${API_BASE}/api/menus/${editData.id}`)
+            .then(res => {
+                setMenuName(res.data.name || '');
+                setDescription(res.data.description || '');
+                setPrice(res.data.price || '');
+                setSelectedCategory(res.data.category_id || '');
+                setTranslations(
+                    Object.fromEntries(langs.map(lang =>
+                        [lang.code, res.data.translations?.[lang.code]?.name || '']
+                    ))
+                );
+                setDescTranslations(
+                    Object.fromEntries(langs.map(lang =>
+                        [lang.code, res.data.translations?.[lang.code]?.description || '']
+                    ))
+                );
+            });
+
+        setSelectedFile(null);
+
+        // ดึง choice groups ที่ผูกไว้
+        const fetchLinkedChoices = async () => {
+            try {
+                const res = await axios.get(`${API_BASE}/api/menus/${editData.id}/choices`);
+                const linked = res.data;
+                const formatted = linked.map(group => ({
+                    id: group.id,
+                    label: group.label,
+                    items: group.choices.map(choice => choice.label)
+                }));
+                setSelectedChoiceGroups(formatted);
+            } catch (err) {
+                console.error("❌ โหลด choice groups ที่ผูกไว้ล้มเหลว:", err);
+            }
+        };
+        fetchLinkedChoices();
+
+        // ดึง buffet
+        const fetchLinkedBuffets = async () => {
+            try {
+                const res = await axios.get(`${API_BASE}/api/menus/${editData.id}/buffets`);
+                const mapped = (res.data || []).map(b => ({
+                    buffet_id: b.buffet_id,
+                    is_included: b.is_buffet_included
+                }));
+                setBuffetOptions(mapped);
+                setBuffetOriginal(mapped);
+            } catch (err) {
+                setBuffetOptions([]);
+                setBuffetOriginal([]);
+                console.error("❌ โหลด buffet ที่ผูกไว้ล้มเหลว:", err);
+            }
+        };
+        fetchLinkedBuffets();
+
+    }, [editData, langs]);
 
     useEffect(() => {
         axios.get(`${API_BASE}/api/categories`)
@@ -157,12 +266,21 @@ function AddMenu({ onBack, editData }) {
             return;
         }
 
+        const menuTranslations = langs.reduce((obj, lang) => {
+            obj[lang.code] = {
+                name: translations[lang.code] || '',
+                description: descTranslations[lang.code] || ''
+            };
+            return obj;
+        }, {});
+
         const formData = new FormData();
         formData.append('name', menuName);
         formData.append('description', description);
         formData.append('price', price);
         formData.append('category_id', selectedCategory);
         formData.append('choice_groups', JSON.stringify(selectedChoiceGroups));
+        formData.append('translations', JSON.stringify(menuTranslations));
 
         if (selectedFile) {
             if (!selectedFile.type.startsWith('image/')) {
@@ -288,8 +406,32 @@ function AddMenu({ onBack, editData }) {
                     className={`input ${errorFields.includes('menuName') ? 'input-error' : ''}`}
                     type="text"
                     value={menuName}
-                    onChange={(e) => setMenuName(e.target.value)}
+                    onChange={e => {
+                        setMenuName(e.target.value);
+                        setIsNameDirty(true);
+                        setTranslations(prev => {
+                            const newObj = {};
+                            langs.forEach(l => { newObj[l.code] = ''; });
+                            return newObj;
+                        });
+                    }}
                 />
+
+                {multiLangMode && (
+                    <>
+                        {langs.map(lang => (
+                            <div className='form-input' key={lang.code}>
+                                <label>ชื่อหมวดหมู่ {lang.name}</label>
+                                <input
+                                    className='input'
+                                    type="text"
+                                    value={translations[lang.code] || ''}
+                                    onChange={e => handleTranslationChange(lang.code, e.target.value)}
+                                />
+                            </div>
+                        ))}
+                    </>
+                )}
 
                 <label>หมวดหมู่ที่เลือก: <strong className={`selected ${errorFields.includes('category') ? 'selected-error' : ''}`}>
                     {
@@ -426,10 +568,30 @@ function AddMenu({ onBack, editData }) {
                 <label>คำอธิบาย(ถ้ามี)</label>
                 <input
                     type="text"
-                    className='input'
+                    className="input"
                     value={description}
-                    onChange={(e) => setDescription(e.target.value)}
+                    onChange={e => {
+                        setDescription(e.target.value);
+                        setIsDescDirty(true);
+                        setDescTranslations(prev => {
+                            const obj = {};
+                            langs.forEach(l => { obj[l.code] = ''; });
+                            return obj;
+                        });
+                    }}
                 />
+
+                {multiLangMode && langs.map(lang => (
+                    <div className="form-input" key={lang.code}>
+                        <label>คำอธิบาย {lang.name}</label>
+                        <input
+                            className="input"
+                            type="text"
+                            value={descTranslations[lang.code] || ''}
+                            onChange={e => handleDescTranslationChange(lang.code, e.target.value)}
+                        />
+                    </div>
+                ))}
                 <button className='btn-el' type="submit">บันทึก</button>
             </form >
         </div >
