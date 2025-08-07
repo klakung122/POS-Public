@@ -161,3 +161,39 @@
     cursor: pointer;
     background: #ffffff;
 }
+
+.piechart-con {
+    width: 100%;
+    height: 240px;
+    position: relative;
+}
+
+@media (max-width: 1440px) {
+    .curcle {
+        width: 390px;
+    }
+}
+
+@media (max-width: 1130px) {
+    .calendar {
+        top: 60px;
+        right: 50px;
+    }
+}
+
+@media (max-width: 1024px) {
+    .curcle {
+        width: 340px;
+    }
+}
+
+@media (max-width: 890px) {
+    .prop-con {
+        min-width: 300px;
+        min-height: 170px;
+    }
+
+    .curcle {
+        width: 300px;
+    }
+}

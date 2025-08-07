@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { BiSolidDashboard, BiSolidFoodMenu } from "react-icons/bi";
 import { IoFolderOpen, IoSettingsSharp } from "react-icons/io5";
 import { FaClock, FaCircleUser, FaHive } from "react-icons/fa6";
+import { GiHamburgerMenu } from "react-icons/gi";
 import { FaCalendarDay } from "react-icons/fa";
 import { MdAnalytics } from "react-icons/md";
 import { HiOutlineLogout } from "react-icons/hi";
@@ -25,6 +26,13 @@ function Sidebar() {
     const name = localStorage.getItem("name") || "-";
     const username = localStorage.getItem("username") || "-";
     const role = localStorage.getItem("role") || "-";
+    const [isSidebarOpen, setSidebarOpen] = useState(false);
+
+    useEffect(() => {
+        setSidebarOpen(false);
+    }, [location.pathname]);
+
+    const toggleSidebar = () => setSidebarOpen(open => !open);
 
     const navigate = useNavigate();
 
@@ -103,7 +111,16 @@ function Sidebar() {
 
     return (
         <>
-            <nav className='sidebar'>
+            <button
+                className={`sidebar-hamburger${isSidebarOpen ? ' open' : ''}`}
+                onClick={toggleSidebar}
+                aria-label="Toggle sidebar"
+            >
+                <GiHamburgerMenu size={24} />
+            </button>
+
+            {isSidebarOpen && <div className="sidebar-backdrop" onClick={toggleSidebar}></div>}
+            <nav className={`sidebar${isSidebarOpen ? " is-open" : ""}`}>
                 <div className="head-side">
                     {loading ? (
                         <ClipLoader size={20} color="#bdbdbd" />

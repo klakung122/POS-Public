@@ -174,3 +174,13 @@
 .add form.lang-form {
     align-self: stretch;
 }
+
+@media (max-width: 460px) {
+
+    .confirm-left,
+    .confirm-right,
+    .line-between {
+        height: 125px;
+        font-size: 20px;
+    }
+}

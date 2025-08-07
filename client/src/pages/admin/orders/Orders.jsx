@@ -39,7 +39,7 @@ function Orders() {
             <main className='container'>
                 <span className='head'>Orders</span>
 
-                <div className='box-con box-overflow no-select'>
+                <div className='box-con no-select'>
                     <Box
                         className='box box-ms'
                         title="ทั้งหมด"

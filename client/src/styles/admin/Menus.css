@@ -489,3 +489,10 @@ input:checked+.slider.ch:before {
     font-style: italic;
     font-size: 16px;
 }
+
+@media (max-width: 460px) {
+    .popup-content {
+        min-width: 250px;
+        padding: 10px;
+    }
+}

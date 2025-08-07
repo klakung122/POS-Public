@@ -139,7 +139,7 @@
 }
 
 .tablecontent .con {
-    height: 63.96825vh;
+    height: 62vh;
     box-sizing: border-box;
 }
 
@@ -186,8 +186,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 180px;
-    height: 150px;
+    width: 140px;
+    height: 140px;
     position: relative;
     cursor: pointer;
 }
@@ -195,6 +195,7 @@
 .table-i {
     position: absolute;
     z-index: 1;
+    font-size: 140px;
     color: #696969;
 }
 
@@ -346,4 +347,17 @@
     background-color: #007bff;
     cursor: pointer;
     color: #fff;
+}
+
+@media (max-width: 1299px) {
+
+    .btn-move,
+    .btn-bill {
+        font-size: 16px;
+        padding: 10px 0;
+    }
+
+    .tablecontent .con:nth-child(2) {
+        width: 310px;
+    }
 }

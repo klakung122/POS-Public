@@ -29,6 +29,25 @@ function Index_cus() {
   const [buffets, setBuffets] = useState([]);
   const [lang, setLang] = useState(() => localStorage.getItem('pos_lang') || 'th');
 
+  const [info, setInfo] = useState({
+    name: ""
+  });
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const res = await axios.get(`${API_BASE}/api/settings/restaurant-info`);
+        setInfo(res.data);
+      } catch {
+        setInfo({ name: "" });
+      }
+    };
+    fetchData();
+
+    socket.on("restaurant_info_updated", fetchData);
+    return () => socket.off("restaurant_info_updated", fetchData);
+  }, []);
+
   useEffect(() => {
     localStorage.setItem('pos_lang', lang);
   }, [lang]);
@@ -291,7 +310,9 @@ function Index_cus() {
               searchTerm={searchTerm}
               setSearchTerm={setSearchTerm}
               order_token={order_token}
-              label={'Food'}
+              label={(
+                info.name || "Food"
+              )}
               showBack={false}
               lang={lang}
               setLang={setLang}

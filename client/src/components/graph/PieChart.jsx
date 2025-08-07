@@ -81,7 +81,7 @@ function PieChart({ dateRange }) {
                 labels: { font: { size: 14 } }
             },
             datalabels: {
-                color: "#fff",
+                color: "#213547",
                 font: { weight: 'bold', size: 16 },
                 formatter: (value, ctx) => {
                     const total = ctx.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
@@ -104,7 +104,7 @@ function PieChart({ dateRange }) {
     };
 
     return (
-        <div style={{ width: '100%', height: 260, position: 'relative' }}>
+        <div className='piechart-con'>
             <Pie data={chartData} options={options} plugins={[ChartDataLabels]} />
         </div>
     );
