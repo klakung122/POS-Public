@@ -139,6 +139,7 @@ export const getCartCountByTableId = async (req, res) => {
 
 export const getCartByTableId = async (req, res) => {
     const { table_id } = req.params;
+    const { lang = 'th' } = req.query;
 
     try {
         const [items] = await db.query(`
@@ -147,30 +148,34 @@ export const getCartByTableId = async (req, res) => {
                 ci.menu_id, 
                 ci.quantity, 
                 ci.note, 
-                ci.total_price,         -- เพิ่ม
-                m.name AS menu_name, 
-                m.image_url             -- เพิ่ม
+                ci.total_price, 
+                COALESCE(mt.name, m.name) AS menu_name, 
+                m.image_url
             FROM cart_items ci
             JOIN menus m ON ci.menu_id = m.id
+            LEFT JOIN menu_translations mt ON mt.menu_id = m.id AND mt.lang_code = ?
             WHERE ci.table_id = ?
-        `, [table_id]);
+        `, [lang, table_id]);
 
-        // ดึง choices ของแต่ละรายการ
         const cartItemIds = items.map(item => item.cart_item_id);
         let choiceMap = {};
 
         if (cartItemIds.length > 0) {
             const [choices] = await db.query(`
-    SELECT cic.cart_item_id, c.id AS choice_id, c.label
-    FROM cart_item_choices cic
-    JOIN choices c ON cic.choice_id = c.id
-    WHERE cic.cart_item_id IN (?)
-`, [cartItemIds]);
+                SELECT 
+                    cic.cart_item_id, 
+                    c.id AS choice_id, 
+                    COALESCE(ct.label, c.label) AS label
+                FROM cart_item_choices cic
+                JOIN choices c ON cic.choice_id = c.id
+                LEFT JOIN choice_translations ct ON ct.choice_id = c.id AND ct.lang_code = ?
+                WHERE cic.cart_item_id IN (?)
+            `, [lang, cartItemIds]);
 
             choiceMap = cartItemIds.reduce((acc, id) => {
                 acc[id] = choices
                     .filter(c => c.cart_item_id === id)
-                    .map(c => ({ id: c.choice_id, label: c.label })); // เพิ่ม label
+                    .map(c => ({ id: c.choice_id, label: c.label }));
                 return acc;
             }, {});
         }

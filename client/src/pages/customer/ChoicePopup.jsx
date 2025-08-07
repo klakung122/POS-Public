@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { IoClose } from "react-icons/io5";
 import '../../styles/customer/ChoicePopup.css';
 
-function ChoicePopup({ menu, choiceGroups, onClose, onConfirm, apiBase, buffetEnabled }) {
+function ChoicePopup({ menu, choiceGroups, onClose, onConfirm, apiBase, buffetEnabled, lang }) {
     const popupRef = useRef(null);
     const [scrolledPastHeader, setScrolledPastHeader] = useState(false);
     const [selectedChoices, setSelectedChoices] = useState({});
@@ -88,6 +88,97 @@ function ChoicePopup({ menu, choiceGroups, onClose, onConfirm, apiBase, buffetEn
         setIsVisible(false);
     };
 
+    const labelByLang = {
+        th: "ราคาเริ่มต้น",
+        en: "From",
+        ja: "～から",
+        zh: "起",
+        ko: "부터",
+        fr: "Dès",
+        de: "Ab",
+        ru: "От",
+        es: "Desde",
+        vi: "Từ",
+    };
+
+    const selectOptionLabelByLang = {
+        th: `เลือกตัวเลือกสำหรับ`,
+        en: `Select options for`,
+        ja: `オプション選択：`,
+        zh: `选择选项：`,
+        ko: `옵션 선택:`,
+        fr: `Choisir pour`,
+        de: `Option wählen für`,
+        ru: `Выбрать опции для`,
+        es: `Elegir opciones para`,
+        vi: `Chọn tuỳ chọn cho`,
+    };
+
+    const requiredLabelByLang = {
+        th: "จำเป็นต้องระบุ",
+        en: "Required",
+        ja: "必須",
+        zh: "必填",
+        ko: "필수",
+        fr: "Obligatoire",
+        de: "Erforderlich",
+        ru: "Обязательно",
+        es: "Obligatorio",
+        vi: "Bắt buộc",
+    };
+
+    const pleaseSelectRequiredByLang = {
+        th: "* กรุณาเลือกตัวเลือกที่จำเป็น",
+        en: "* Please select required options",
+        ja: "* 必須のオプションを選択してください",
+        zh: "* 请选择必填项",
+        ko: "* 필수 옵션을 선택해 주세요",
+        fr: "* Veuillez sélectionner les options obligatoires",
+        de: "* Bitte wählen Sie die erforderlichen Optionen",
+        ru: "* Пожалуйста, выберите обязательные опции",
+        es: "* Por favor seleccione las opciones obligatorias",
+        vi: "* Vui lòng chọn các tuỳ chọn bắt buộc",
+    };
+
+    const noteLabelByLang = {
+        th: "หมายเหตุถึงร้าน:",
+        en: "Note to restaurant:",
+        ja: "お店へのメモ：",
+        zh: "给餐厅备注：",
+        ko: "매장에 전달사항:",
+        fr: "Remarque au restaurant :",
+        de: "Hinweis an das Restaurant:",
+        ru: "Комментарий для ресторана:",
+        es: "Nota para el restaurante:",
+        vi: "Ghi chú cho nhà hàng:",
+    };
+
+    const notePlaceholderByLang = {
+        th: "เช่น ไม่เผ็ด, แยกน้ำ, ไม่ใส่ผัก",
+        en: "e.g. Not spicy, separate soup, no veggies",
+        ja: "例：辛くしない、スープ別、野菜抜き",
+        zh: "如：不要辣，分汤，不加蔬菜",
+        ko: "예: 맵지 않게, 국물 따로, 채소 빼고",
+        fr: "ex: pas épicé, soupe séparée, sans légumes",
+        de: "z.B. nicht scharf, Suppe separat, ohne Gemüse",
+        ru: "например: не остро, суп отдельно, без овощей",
+        es: "ej: sin picante, sopa aparte, sin verduras",
+        vi: "VD: không cay, tách nước, không rau",
+    };
+
+    const addToCartLabelByLang = {
+        th: "เพิ่มไปยังตะกร้า",
+        en: "Add to cart",
+        ja: "カートに追加",
+        zh: "加入购物车",
+        ko: "장바구니에 추가",
+        fr: "Ajouter au panier",
+        de: "In den Warenkorb",
+        ru: "Добавить в корзину",
+        es: "Agregar al carrito",
+        vi: "Thêm vào giỏ hàng",
+    };
+
     return (
         <div
             className={`choice-slideup ${isVisible ? 'slide-up' : 'slide-out'}`}
@@ -110,7 +201,7 @@ function ChoicePopup({ menu, choiceGroups, onClose, onConfirm, apiBase, buffetEn
             <div className="popup-con">
                 <div className="popup-header">
                     <div className="header-info">
-                        <span className='sub-head'>เลือกตัวเลือกสำหรับ {menu.name}</span>
+                        <span className='sub-head'>{selectOptionLabelByLang[lang]} {menu.name}</span>
                         <span>{menu.description}</span>
                     </div>
                     {!hidePrice && (
@@ -122,7 +213,7 @@ function ChoicePopup({ menu, choiceGroups, onClose, onConfirm, apiBase, buffetEn
                                         : parseFloat(menu.price).toFixed(2)}`
                                 }
                             </span>
-                            <span>ราคาเริ่มต้น</span>
+                            <span>{labelByLang[lang]}</span>
                         </div>
                     )}
                 </div>
@@ -141,7 +232,7 @@ function ChoicePopup({ menu, choiceGroups, onClose, onConfirm, apiBase, buffetEn
                             <div key={group.id} className="choice-group">
                                 <div className='name-choice'>
                                     <span>{group.name}</span>
-                                    {group.is_required === 1 && <span className='is-req'>จำเป็นต้องระบุ</span>}
+                                    {group.is_required === 1 && <span className='is-req'>{requiredLabelByLang[lang]}</span>}
                                 </div>
                                 <div className="choices-list">
                                     {group.choices.map(choice => (
@@ -184,7 +275,7 @@ function ChoicePopup({ menu, choiceGroups, onClose, onConfirm, apiBase, buffetEn
                                 </div>
                                 {requiredError && (
                                     <div style={{ color: "red", fontSize: "14px", margin: "4px 0 0 0" }}>
-                                        * กรุณาเลือกตัวเลือกที่จำเป็น
+                                        {pleaseSelectRequiredByLang[lang]}
                                     </div>
                                 )}
                                 <div className="line-pop" />
@@ -192,9 +283,9 @@ function ChoicePopup({ menu, choiceGroups, onClose, onConfirm, apiBase, buffetEn
                         );
                     })}
                 <div className="note-box">
-                    <label>หมายเหตุถึงร้าน:</label>
+                    <label>{noteLabelByLang[lang]}</label>
                     <textarea
-                        placeholder="เช่น ไม่เผ็ด, แยกน้ำ, ไม่ใส่ผัก"
+                        placeholder={notePlaceholderByLang[lang]}
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
                     />
@@ -205,7 +296,7 @@ function ChoicePopup({ menu, choiceGroups, onClose, onConfirm, apiBase, buffetEn
                     className='btn-el'
                     onClick={handleAddToCart}
                 >
-                    เพิ่มไปยังตะกร้า
+                    {addToCartLabelByLang[lang]}
                     {!hidePrice &&
                         <> - {totalPrice % 1 === 0 ? parseInt(totalPrice) : totalPrice.toFixed(2)}</>
                     }

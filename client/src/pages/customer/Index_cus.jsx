@@ -1,7 +1,7 @@
 const API_BASE = import.meta.env.VITE_API_BASE;
 import '../../styles/customer/Index_cus.css';
 import React, { useEffect, useState, useRef } from 'react';
-import ChoicePopup from './Choicepopup';
+import ChoicePopup from './ChoicePopup.jsx';
 import { IoSearch, IoNewspaper, IoClose } from "react-icons/io5";
 import { FaConciergeBell, FaPlus, FaMinus, FaShoppingCart } from "react-icons/fa";
 import axios from 'axios';
@@ -134,7 +134,7 @@ function Index_cus() {
     const fetchChoices = async () => {
       if (!menuWithChoice) return;
       try {
-        const res = await axios.get(`${API_BASE}/api/choices/${menuWithChoice.id}`);
+        const res = await axios.get(`${API_BASE}/api/choices/${menuWithChoice.id}?lang=${lang}`);
         setChoiceGroups(res.data);
       } catch (err) {
         console.error('โหลด choices ล้มเหลว', err);
@@ -475,6 +475,7 @@ function Index_cus() {
                 }}
                 apiBase={API_BASE}
                 buffetEnabled={buffetEnabled}
+                lang={lang}
               />
             )}
 

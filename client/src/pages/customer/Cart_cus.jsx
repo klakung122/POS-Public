@@ -38,13 +38,18 @@ function Cart_cus() {
     const [cartItems, setCartItems] = useState([]);
     const groupedCartItems = groupCartItems(cartItems);
     const cartTotal = groupedCartItems.reduce((sum, item) => sum + Number(item.total_price), 0);
+    const [lang, setLang] = useState(() => localStorage.getItem('pos_lang') || 'th');
+
+    useEffect(() => {
+        localStorage.setItem('pos_lang', lang);
+    }, [lang]);
 
     useEffect(() => {
         if (!table) return;
-        axios.get(`${API_BASE}/api/cart/${table.id}`)
+        axios.get(`${API_BASE}/api/cart/${table.id}?lang=${lang}`)
             .then(res => setCartItems(res.data))
             .catch(err => setError('โหลดตะกร้าไม่สำเร็จ'));
-    }, [table]);
+    }, [table, lang]);
 
     useEffect(() => {
         const fetchTable = async () => {
@@ -79,7 +84,7 @@ function Cart_cus() {
     };
 
     const updateCart = async () => {
-        const res = await axios.get(`${API_BASE}/api/cart/${table.id}`);
+        const res = await axios.get(`${API_BASE}/api/cart/${table.id}?lang=${lang}`);
         setCartItems(res.data); // หรือ setCartItemsFromDB ถ้าใช้ชื่ออื่น
     };
 
@@ -94,19 +99,118 @@ function Cart_cus() {
         await updateCart();
     };
 
+    const orderAlertByLang = {
+        th: {
+            success: "สั่งอาหารเรียบร้อย!",
+            error: "สั่งอาหารไม่สำเร็จ",
+        },
+        en: {
+            success: "Order placed!",
+            error: "Order failed",
+        },
+        ja: {
+            success: "注文が完了しました！",
+            error: "注文に失敗しました",
+        },
+        zh: {
+            success: "下单成功！",
+            error: "下单失败",
+        },
+        ko: {
+            success: "주문이 완료되었습니다!",
+            error: "주문 실패",
+        },
+        fr: {
+            success: "Commande réussie !",
+            error: "Échec de la commande",
+        },
+        de: {
+            success: "Bestellung erfolgreich!",
+            error: "Bestellung fehlgeschlagen",
+        },
+        ru: {
+            success: "Заказ оформлен!",
+            error: "Не удалось оформить заказ",
+        },
+        es: {
+            success: "¡Pedido realizado!",
+            error: "Error al realizar el pedido",
+        },
+        vi: {
+            success: "Đặt món thành công!",
+            error: "Đặt món thất bại",
+        },
+    };
+
     const handleOrder = async () => {
         try {
             const res = await axios.post(`${API_BASE}/api/order/create`, {
                 table_id: table.id,
             });
 
-            // ถ้าสำเร็จ แนะนำให้ refresh cart หรือ redirect ไปหน้าประวัติ/รออาหาร
             setCartItems([]);
-            await alertSwal('สั่งอาหารเรียบร้อย!', '', 'success');
+            await alertSwal(orderAlertByLang[lang].success, '', 'success');
         } catch (err) {
-            await alertSwal('สั่งอาหารไม่สำเร็จ', '', 'error');
+            await alertSwal(orderAlertByLang[lang].error, '', 'error');
             console.error('order error:', err);
         }
+    };
+
+    const emptyCartLabelByLang = {
+        th: "ยังไม่มีสินค้าในตะกร้า",
+        en: "No items in cart",
+        ja: "カートに商品がありません",
+        zh: "购物车中暂无商品",
+        ko: "장바구니에 상품이 없습니다",
+        fr: "Aucun article dans le panier",
+        de: "Keine Artikel im Warenkorb",
+        ru: "Корзина пуста",
+        es: "No hay productos en el carrito",
+        vi: "Chưa có sản phẩm trong giỏ hàng",
+    };
+
+    const currencyLabelByLang = {
+        th: "บาท",
+        default: "Baht"
+    };
+
+    const notePrefixByLang = {
+        th: "หมายเหตุ:",
+        en: "Note:",
+        ja: "メモ：",
+        zh: "备注：",
+        ko: "비고:",
+        fr: "Remarque :",
+        de: "Hinweis:",
+        ru: "Примечание:",
+        es: "Nota:",
+        vi: "Ghi chú:",
+    };
+
+    const totalLabelByLang = {
+        th: "รวมทั้งสิ้น :",
+        en: "Total:",
+        ja: "合計：",
+        zh: "合计：",
+        ko: "총액:",
+        fr: "Total :",
+        de: "Summe:",
+        ru: "Итого:",
+        es: "Total:",
+        vi: "Tổng cộng:",
+    };
+
+    const orderFoodLabelByLang = {
+        th: "สั่งอาหาร",
+        en: "Order food",
+        ja: "注文する",
+        zh: "下单",
+        ko: "주문하기",
+        fr: "Commander",
+        de: "Bestellen",
+        ru: "Заказать еду",
+        es: "Pedir comida",
+        vi: "Đặt món",
     };
 
     return (
@@ -114,7 +218,7 @@ function Cart_cus() {
             {error ? (
                 <div className="no-data-message"><span>⛔ {error}</span></div>
             ) : !table ? (
-                <div className='loading-message'>กำลังโหลด...</div>
+                <div className='loading-message'>Loading...</div>
             ) : (
                 <main>
                     <Head_cus
@@ -122,11 +226,13 @@ function Cart_cus() {
                         order_token={order_token}
                         label="Cart"
                         showSearch={false}
+                        lang={lang}
+                        setLang={setLang}
                     />
 
                     <div className="menu-con">
                         {groupedCartItems.length === 0 ? (
-                            <div className="no-data-message"><span>ยังไม่มีสินค้าในตะกร้า</span></div>
+                            <div className="no-data-message"><span>{emptyCartLabelByLang[lang]}</span></div>
                         ) : (
                             groupedCartItems.map(item => (
                                 <div key={item.cart_item_id + '-' + (item.choices?.map(c => c.id).join(',') || '')}>
@@ -139,7 +245,11 @@ function Cart_cus() {
                                         />
                                         <div className="menus-span">
                                             <span className='menu-name'>{item.menu_name}</span>
-                                            <span>{item.total_price} บาท</span>
+                                            <span>{parseFloat(item.total_price) > 0 &&
+                                                `${parseFloat(item.total_price) % 1 === 0
+                                                    ? parseInt(item.total_price)
+                                                    : parseFloat(item.total_price).toFixed(2)}`
+                                            } {currencyLabelByLang[lang] || currencyLabelByLang.default}</span>
                                             {item.choices && item.choices.length > 0 && (
                                                 <div className='choice-list'>
                                                     {item.choices.map(choice => (
@@ -151,7 +261,7 @@ function Cart_cus() {
                                             )}
                                             {item.note && item.note.trim() !== '' && (
                                                 <div className="cart-note">
-                                                    <span>หมายเหตุ: {item.note}</span>
+                                                    <span>{notePrefixByLang[lang]} {item.note}</span>
                                                 </div>
                                             )}
                                         </div>
@@ -166,8 +276,8 @@ function Cart_cus() {
                             ))
                         )}
                         <div className="cart-total">
-                            <span>รวมทั้งสิ้น : </span>
-                            <span>{cartTotal.toLocaleString()} บาท</span>
+                            <span>{totalLabelByLang[lang]} </span>
+                            <span>{cartTotal.toLocaleString()} {currencyLabelByLang[lang] || currencyLabelByLang.default}</span>
                         </div>
                     </div>
                     <div className="btnel-con">
@@ -176,7 +286,7 @@ function Cart_cus() {
                             onClick={handleOrder}
                             disabled={groupedCartItems.length === 0}
                         >
-                            สั่งอาหาร
+                            {orderFoodLabelByLang[lang]}
                         </button>
                     </div>
                 </main>

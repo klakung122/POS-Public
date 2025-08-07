@@ -132,7 +132,7 @@ export const createOrderFromCart = async (req, res) => {
 };
 
 export const getCurrentOrderByTable = async (req, res) => {
-    const { table_id } = req.query;
+    const { table_id, lang = 'th' } = req.query;
 
     try {
         // 1. หาค่า current_round
@@ -152,30 +152,32 @@ export const getCurrentOrderByTable = async (req, res) => {
 
         const orderIds = orders.map(o => o.id);
 
-        // 3. ดึง order_items ทั้งหมดใน orders พวกนี้
+        // 3. ดึง order_items ทั้งหมดใน orders พวกนี้ (multi-lang menu name)
         let items = [];
         if (orderIds.length > 0) {
             const [orderItems] = await db.query(
-                `SELECT oi.*, m.name AS menu_name, m.image_url, o.status as status
-         FROM order_items oi
-         JOIN menus m ON oi.menu_id = m.id
-         JOIN orders o ON oi.order_id = o.id
-         WHERE oi.order_id IN (?)`,
-                [orderIds]
+                `SELECT oi.*, COALESCE(mt.name, m.name) AS menu_name, m.image_url, o.status as status
+                 FROM order_items oi
+                 JOIN menus m ON oi.menu_id = m.id
+                 LEFT JOIN menu_translations mt ON mt.menu_id = m.id AND mt.lang_code = ?
+                 JOIN orders o ON oi.order_id = o.id
+                 WHERE oi.order_id IN (?)`,
+                [lang, orderIds]
             );
             items = orderItems;
         }
 
-        // 4. choices ของแต่ละ item
+        // 4. choices ของแต่ละ item (multi-lang label)
         const orderItemIds = items.map(i => i.id);
         let choiceMap = {};
         if (orderItemIds.length > 0) {
             const [choices] = await db.query(
-                `SELECT oic.order_item_id, c.id AS choice_id, c.label
+                `SELECT oic.order_item_id, c.id AS choice_id, COALESCE(ct.label, c.label) AS label
                  FROM order_item_choices oic
                  JOIN choices c ON oic.choice_id = c.id
+                 LEFT JOIN choice_translations ct ON ct.choice_id = c.id AND ct.lang_code = ?
                  WHERE oic.order_item_id IN (?)`,
-                [orderItemIds]
+                [lang, orderItemIds]
             );
             choiceMap = orderItemIds.reduce((acc, id) => {
                 acc[id] = choices.filter(c => c.order_item_id === id).map(c => ({

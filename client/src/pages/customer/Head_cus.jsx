@@ -63,19 +63,6 @@ function Head_cus({
             .then(res => setMultiLangMode(!!Number(res.data.status)));
     }, []);
 
-    const tableLabelByLang = {
-        th: "โต๊ะ",
-        en: "Table",
-        zh: "桌號",
-        ja: "テーブル",
-        ko: "테이블",
-        fr: "Table",
-        de: "Tisch",
-        ru: "Стол",
-        es: "Mesa",
-        vi: "Bàn",
-    };
-
     return (
         <div className="header">
             <div className="header-ul">
@@ -85,7 +72,7 @@ function Head_cus({
                             <FaAngleLeft />
                         </button>
                     )}
-                    {tableLabelByLang[lang]} : {table.table_name}
+                    {table.table_name}
                 </span>
                 <div className="btn-con">
                     {(multiLangMode &&

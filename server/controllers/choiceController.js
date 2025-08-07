@@ -266,28 +266,49 @@ export const updateChoiceGroup = async (req, res) => {
 // ดึง choice group + choices ของเมนูนี้
 export const getChoiceGroupsByMenuId = async (req, res) => {
     const { menuId } = req.params;
+    const { lang = 'th' } = req.query;
+
     try {
+        // 1. ดึงกลุ่ม
         const [groups] = await db.query(`
-    SELECT cg.*, mg.menu_id
-    FROM menu_choice_groups mg
-    JOIN choice_groups cg ON mg.choice_group_id = cg.id
-    WHERE mg.menu_id = ?
-    `, [menuId]);
+            SELECT 
+                cg.*,
+                mg.menu_id,
+                COALESCE(cgt.name, cg.name) AS name
+            FROM menu_choice_groups mg
+            JOIN choice_groups cg ON mg.choice_group_id = cg.id
+            LEFT JOIN choice_group_translations cgt ON cgt.group_id = cg.id AND cgt.lang_code = ?
+            WHERE mg.menu_id = ?
+        `, [lang, menuId]);
 
         if (groups.length === 0) return res.json([]);
 
         const groupIds = groups.map(g => g.id);
-        const [choices] = await db.query(`
-      SELECT * FROM choices
-      WHERE group_id IN (?)
-    `, [groupIds]);
 
+        // 2. ดึง choices ในกลุ่ม พร้อม label ภาษา
+        let choices = [];
+        if (groupIds.length) {
+            // *** ต้อง join ทีละกลุ่ม ***
+            [choices] = await db.query(`
+                SELECT 
+                    c.*,
+                    COALESCE(ct.label, c.label) AS label
+                FROM choices c
+                LEFT JOIN choice_translations ct ON ct.choice_id = c.id AND ct.lang_code = ?
+                WHERE c.group_id IN (?)
+            `, [lang, groupIds]);
+        }
+
+        // 3. Map กลับไปใส่ choices ในแต่ละ group
         const result = groups.map(group => ({
             ...group,
-            choices: choices.filter(c => c.group_id === group.id).map(c => ({
-                ...c,
-                available: Boolean(c.available)
-            }))
+            choices: choices
+                .filter(c => c.group_id === group.id)
+                .map(c => ({
+                    ...c,
+                    available: Boolean(c.available),
+                    label: c.label
+                }))
         }));
 
         res.json(result);
