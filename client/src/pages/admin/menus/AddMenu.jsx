@@ -280,7 +280,17 @@ function AddMenu({ onBack, editData, defaultTranslations = {} }) {
         formData.append('price', price);
         formData.append('category_id', selectedCategory);
         formData.append('choice_groups', JSON.stringify(selectedChoiceGroups));
-        formData.append('translations', JSON.stringify(menuTranslations));
+
+        if (multiLangMode) {
+            const menuTranslations = langs.reduce((obj, lang) => {
+                obj[lang.code] = {
+                    name: translations[lang.code] || '',
+                    description: descTranslations[lang.code] || ''
+                };
+                return obj;
+            }, {});
+            formData.append('translations', JSON.stringify(menuTranslations));
+        }
 
         if (selectedFile) {
             if (!selectedFile.type.startsWith('image/')) {

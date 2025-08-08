@@ -18,6 +18,11 @@
     transition: all 0.3s ease;
 }
 
+.box-overflow {
+    overflow-x: auto;
+    padding: 5px;
+}
+
 .icon-box {
     display: flex;
     padding: 20px;
@@ -79,6 +84,7 @@
 
 @media (max-width: 1439px) {
     .box-con {
-        overflow-y: auto;
+        overflow-x: auto;
+        padding: 5px 0;
     }
 }

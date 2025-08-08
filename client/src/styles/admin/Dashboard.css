@@ -136,16 +136,21 @@
 .tablecontent {
     display: flex;
     gap: 10px;
+    height: calc(100vh - 310px);
+    max-height: 100vh;
+    overflow: hidden;
 }
 
 .tablecontent .con {
-    height: 62vh;
     box-sizing: border-box;
+    height: 100%;
+    /* <== เพิ่มบรรทัดนี้!! */
 }
 
 .tablecontent .con:first-child {
     overflow-y: auto;
     flex: 1;
+    min-height: 0;
 }
 
 .tablecontent .con:nth-child(2) {
@@ -349,6 +354,12 @@
     color: #fff;
 }
 
+@media (max-width: 1439px) {
+    .tablecontent {
+        height: calc(100vh - 325px);
+    }
+}
+
 @media (max-width: 1299px) {
 
     .btn-move,
@@ -359,5 +370,11 @@
 
     .tablecontent .con:nth-child(2) {
         width: 310px;
+    }
+}
+
+@media (max-width: 1239px) {
+    .tablecontent {
+        height: calc(100vh - 345px);
     }
 }

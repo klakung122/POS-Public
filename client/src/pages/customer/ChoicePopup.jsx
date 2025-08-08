@@ -11,6 +11,13 @@ function ChoicePopup({ menu, choiceGroups, onClose, onConfirm, apiBase, buffetEn
     const [error, setError] = useState(null);
     const hidePrice = buffetEnabled && menu.is_buffet_included === 1;
 
+    const isGroupMaxed = (group) => {
+        const groupId = group.id.toString();
+        if (!group.is_multiple) return false;
+        const selected = selectedChoices[groupId] || [];
+        return selected.length >= group.max_choices;
+    };
+
     const isAllRequiredChosen = () => {
         for (const group of choiceGroups) {
             if (group.is_required === 1) {
@@ -232,46 +239,67 @@ function ChoicePopup({ menu, choiceGroups, onClose, onConfirm, apiBase, buffetEn
                             <div key={group.id} className="choice-group">
                                 <div className='name-choice'>
                                     <span>{group.name}</span>
-                                    {group.is_required === 1 && <span className='is-req'>{requiredLabelByLang[lang]}</span>}
+                                    <div style={{ display: "flex", gap: 5 }}>
+                                        {group.max_choices > 1 && (
+                                            <span style={{ fontSize: 12, color: "#999", marginLeft: 4 }}>
+                                                (เลือกได้สูงสุด {group.max_choices} ตัวเลือก)
+                                            </span>
+                                        )}
+                                        {group.is_required === 1 && <span className='is-req'>{requiredLabelByLang[lang]}</span>}
+                                    </div>
                                 </div>
                                 <div className="choices-list">
-                                    {group.choices.map(choice => (
-                                        <div key={choice.id} className="choice">
-                                            <label className='radio-row no-select'>
-                                                <input
-                                                    className='radio-input'
-                                                    type={group.is_multiple ? 'checkbox' : 'radio'}
-                                                    name={`group-${group.id}`}
-                                                    value={choice.id}
-                                                    onChange={(e) => {
-                                                        const { checked, value } = e.target;
-                                                        setSelectedChoices((prev) => {
-                                                            const groupId = group.id.toString();
-                                                            if (group.is_multiple) {
-                                                                const existing = prev[groupId] || [];
-                                                                const updated = checked
-                                                                    ? [...existing, value]
-                                                                    : existing.filter((v) => v !== value);
-                                                                return { ...prev, [groupId]: updated };
-                                                            } else {
-                                                                return { ...prev, [groupId]: value };
+                                    {group.choices.map(choice => {
+                                        const groupId = group.id.toString();
+                                        const selected = selectedChoices[groupId] || [];
+                                        const checked = group.is_multiple ? selected.includes(choice.id.toString()) : selectedChoices[groupId] === choice.id.toString();
+                                        // ถ้าเลือกครบ max แล้ว && อันนี้ยังไม่ได้เลือก ให้ disabled
+                                        const disabled = group.is_multiple && !checked && isGroupMaxed(group);
+
+                                        return (
+                                            <div key={choice.id} className="choice">
+                                                <label className='radio-row no-select'>
+                                                    <input
+                                                        className='radio-input'
+                                                        type={group.is_multiple ? 'checkbox' : 'radio'}
+                                                        name={`group-${group.id}`}
+                                                        value={choice.id}
+                                                        checked={checked}
+                                                        disabled={disabled}
+                                                        onChange={(e) => {
+                                                            const { checked, value } = e.target;
+                                                            setSelectedChoices((prev) => {
+                                                                if (group.is_multiple) {
+                                                                    const existing = prev[groupId] || [];
+                                                                    let updated;
+                                                                    if (checked) {
+                                                                        // ถ้าเกิน limit ก็ไม่ให้เพิ่ม
+                                                                        if (existing.length >= group.max_choices) return prev;
+                                                                        updated = [...existing, value];
+                                                                    } else {
+                                                                        updated = existing.filter((v) => v !== value);
+                                                                    }
+                                                                    return { ...prev, [groupId]: updated };
+                                                                } else {
+                                                                    return { ...prev, [groupId]: value };
+                                                                }
+                                                            });
+                                                        }}
+                                                    />
+                                                    <div className="extra-price">
+                                                        <span>{choice.label}</span>
+                                                        <span>
+                                                            {!hidePrice && parseFloat(choice.extra_price) > 0 &&
+                                                                `+${parseFloat(choice.extra_price) % 1 === 0
+                                                                    ? parseInt(choice.extra_price)
+                                                                    : parseFloat(choice.extra_price).toFixed(2)}`
                                                             }
-                                                        });
-                                                    }}
-                                                />
-                                                <div className="extra-price">
-                                                    <span>{choice.label}</span>
-                                                    <span>
-                                                        {!hidePrice && parseFloat(choice.extra_price) > 0 &&
-                                                            `+${parseFloat(choice.extra_price) % 1 === 0
-                                                                ? parseInt(choice.extra_price)
-                                                                : parseFloat(choice.extra_price).toFixed(2)}`
-                                                        }
-                                                    </span>
-                                                </div>
-                                            </label>
-                                        </div>
-                                    ))}
+                                                        </span>
+                                                    </div>
+                                                </label>
+                                            </div>
+                                        );
+                                    })}
                                 </div>
                                 {requiredError && (
                                     <div style={{ color: "red", fontSize: "14px", margin: "4px 0 0 0" }}>

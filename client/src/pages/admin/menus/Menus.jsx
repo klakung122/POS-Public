@@ -6,7 +6,6 @@ import DropdownMenu from '../../../components/dropdown/DropdownMenu';
 import AddMenu from './AddMenu';
 import ChoiceContent from './ChoiceContent';
 import CatagoryContent from './CatagoryContent';
-import SearchSlide from '../../../components/functionslide/SearchSlide';
 import { FaPlus, FaTable, FaCaretUp, FaCaretDown, FaAngleRight } from "react-icons/fa";
 import ModalWrapper from '../../../components/ModalWrapper';
 
@@ -87,7 +86,6 @@ function MainPage() {
                 <div className="title-con">
                     <span className='sub-head'>เมนูอาหาร</span>
                     <div className="btn-con">
-                        <SearchSlide onSearchChange={(value) => setSearchTerm(value)} />
                         <button className='btn-ps' onClick={handleBackFromAdd}><FaPlus />เพิ่มเมนู</button>
                     </div>
                 </div>
