@@ -135,6 +135,7 @@
 
 .tablecontent {
     display: flex;
+    align-self: stretch;
     gap: 10px;
     height: calc(100vh - 310px);
     max-height: 100vh;
@@ -144,12 +145,11 @@
 .tablecontent .con {
     box-sizing: border-box;
     height: 100%;
-    /* <== เพิ่มบรรทัดนี้!! */
 }
 
 .tablecontent .con:first-child {
-    overflow-y: auto;
     flex: 1;
+    overflow-y: auto;
     min-height: 0;
 }
 

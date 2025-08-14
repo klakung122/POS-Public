@@ -2,7 +2,6 @@ const API_BASE = import.meta.env.VITE_API_BASE;
 import '../../../styles/admin/History.css';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import Sidebar from '../../../components/sidebar/Sidebar';
 import Table from '../../../components/table/Table';
 import TableSort from '../../../components/table/TableSort';
 import Box from '../../../components/box/Box';
@@ -14,6 +13,7 @@ import { BsThreeDotsVertical } from "react-icons/bs";
 import { AiOutlineFullscreen } from "react-icons/ai";
 import { FaEye } from "react-icons/fa";
 import { toThaiTime } from '../../../utils/dateUtils.js';
+import DragScroll from '../../../components/DragScroll.jsx';
 
 function History() {
     const [activeComponent, setActiveComponent] = useState(() => {
@@ -30,31 +30,31 @@ function History() {
 
     return (
         <>
-            <Sidebar />
-
             <main className='container'>
                 <span className='head'>History</span>
 
-                <div className='box-con no-select'>
-                    <Box
-                        className='box box-ms'
-                        title="ทั้งหมด"
-                        onClick={() => handleBoxClick('all')}
-                        isActive={activeComponent === 'all'}
-                    />
-                    <Box
-                        className='box box-ms'
-                        title="สำเร็จ"
-                        onClick={() => handleBoxClick('done')}
-                        isActive={activeComponent === 'done'}
-                    />
-                    <Box
-                        className='box box-ms'
-                        title="กำลังรอ"
-                        onClick={() => handleBoxClick('doing')}
-                        isActive={activeComponent === 'doing'}
-                    />
-                </div>
+                <DragScroll className="drag-scroll-parent">
+                    <div className='box-row no-select'>
+                        <Box
+                            className='box box-ms'
+                            title="ทั้งหมด"
+                            onClick={() => handleBoxClick('all')}
+                            isActive={activeComponent === 'all'}
+                        />
+                        <Box
+                            className='box box-ms'
+                            title="สำเร็จ"
+                            onClick={() => handleBoxClick('done')}
+                            isActive={activeComponent === 'done'}
+                        />
+                        <Box
+                            className='box box-ms'
+                            title="กำลังรอ"
+                            onClick={() => handleBoxClick('doing')}
+                            isActive={activeComponent === 'doing'}
+                        />
+                    </div>
+                </DragScroll>
 
                 {activeComponent === 'all' && <MainPage />}
                 {activeComponent === 'doing' && <HistoryPending />}

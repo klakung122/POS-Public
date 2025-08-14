@@ -32,6 +32,7 @@ ul {
 
 .no-select {
   user-select: none;
+  -webkit-user-select: none;
 }
 
 @media (prefers-color-scheme: light) {

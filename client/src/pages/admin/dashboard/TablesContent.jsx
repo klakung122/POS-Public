@@ -12,6 +12,7 @@ import PopupTables from './PopupTables';
 import PopupBuffet from './PopupBuffet';
 import axios from 'axios';
 import { toThaiTime } from '../../../utils/dateUtils';
+import DragScroll from '../../../components/DragScroll';
 
 function TablesContent() {
     const [selectedAreaId, setSelectedAreaId] = useState(null);
@@ -34,17 +35,19 @@ function TablesContent() {
 
     return (
         <>
-            <div className='box-con no-select'>
-                {areas.map(area => (
-                    <Box
-                        key={area.id}
-                        className='box box-ms'
-                        title={area.name}
-                        onClick={() => setSelectedAreaId(area.id)}
-                        isActive={selectedAreaId === area.id}
-                    />
-                ))}
-            </div>
+            <DragScroll className="drag-scroll-parent">
+                <div className='box-row no-select'>
+                    {areas.map(area => (
+                        <Box
+                            key={area.id}
+                            className='box box-ms'
+                            title={area.name}
+                            onClick={() => setSelectedAreaId(area.id)}
+                            isActive={selectedAreaId === area.id}
+                        />
+                    ))}
+                </div>
+            </DragScroll>
 
             {selectedAreaId && <Tables areaId={selectedAreaId} areaName={selectedArea?.name} />}
         </>

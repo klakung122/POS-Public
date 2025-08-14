@@ -1,13 +1,13 @@
 import '../../../styles/admin/Menus.css';
 import React, { useState, useEffect } from 'react';
 import Box from '../../../components/box/Box';
-import Sidebar from '../../../components/sidebar/Sidebar';
 import DropdownMenu from '../../../components/dropdown/DropdownMenu';
 import AddMenu from './AddMenu';
 import ChoiceContent from './ChoiceContent';
 import CatagoryContent from './CatagoryContent';
 import { FaPlus, FaTable, FaCaretUp, FaCaretDown, FaAngleRight } from "react-icons/fa";
 import ModalWrapper from '../../../components/ModalWrapper';
+import DragScroll from '../../../components/DragScroll';
 
 function Menus() {
     const [activeComponent, setActiveComponent] = useState(() => {
@@ -24,31 +24,32 @@ function Menus() {
 
     return (
         <>
-            <Sidebar />
-
             <main className='container'>
                 <span className='head'>Menus</span>
 
-                <div className='box-con no-select'>
-                    <Box
-                        className='box-ms'
-                        title="เมนูอาหาร"
-                        onClick={() => handleBoxClick('menus')}
-                        isActive={activeComponent === 'menus'}
-                    />
-                    <Box
-                        className='box-ms'
-                        title="ตัวเลือก"
-                        onClick={() => handleBoxClick('choice')}
-                        isActive={activeComponent === 'choice'}
-                    />
-                    <Box
-                        className='box-ms'
-                        title="หมวดหมู่"
-                        onClick={() => handleBoxClick('category')}
-                        isActive={activeComponent === 'category'}
-                    />
-                </div>
+                <DragScroll className="drag-scroll-parent">
+
+                    <div className='box-row no-select'>
+                        <Box
+                            className='box-ms'
+                            title="เมนูอาหาร"
+                            onClick={() => handleBoxClick('menus')}
+                            isActive={activeComponent === 'menus'}
+                        />
+                        <Box
+                            className='box-ms'
+                            title="ตัวเลือก"
+                            onClick={() => handleBoxClick('choice')}
+                            isActive={activeComponent === 'choice'}
+                        />
+                        <Box
+                            className='box-ms'
+                            title="หมวดหมู่"
+                            onClick={() => handleBoxClick('category')}
+                            isActive={activeComponent === 'category'}
+                        />
+                    </div>
+                </DragScroll>
 
                 {activeComponent === 'menus' && <MainPage />}
                 {activeComponent === 'choice' && <ChoiceContent />}

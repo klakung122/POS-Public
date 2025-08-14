@@ -1,8 +1,39 @@
-.box-con {
+.drag-scroll {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    cursor: grab;
+    user-select: none;
+    scrollbar-width: none;
+}
+
+.drag-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.drag-scroll.dragging {
+    cursor: grabbing;
+}
+
+.drag-scroll-parent {
+    min-width: 0;
+}
+
+/* แถวการ์ด */
+.box-row {
     display: flex;
-    align-self: stretch;
-    height: fit-content;
     gap: 20px;
+    flex-wrap: nowrap;
+    box-sizing: border-box;
+}
+
+/* สร้าง spacer ขวา ให้การ์ดสุดท้ายไม่โดนตัด */
+.box-row::after {
+    content: "";
+    flex: 0 0 16px;
 }
 
 .box {
@@ -16,11 +47,6 @@
     box-sizing: border-box;
     cursor: pointer;
     transition: all 0.3s ease;
-}
-
-.box-overflow {
-    overflow-x: auto;
-    padding: 5px;
 }
 
 .icon-box {
@@ -79,12 +105,5 @@
     .icon-box {
         font-size: 38px;
         padding: 20px 16px;
-    }
-}
-
-@media (max-width: 1439px) {
-    .box-con {
-        overflow-x: auto;
-        padding: 5px 0;
     }
 }

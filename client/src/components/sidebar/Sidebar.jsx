@@ -1,7 +1,7 @@
 const API_BASE = import.meta.env.VITE_API_BASE;
 import './Sideber.css'
 import React, { useEffect, useState } from "react";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { BiSolidDashboard, BiSolidFoodMenu } from "react-icons/bi";
 import { IoFolderOpen, IoSettingsSharp } from "react-icons/io5";
 import { FaClock, FaCircleUser, FaHive } from "react-icons/fa6";
@@ -26,15 +26,15 @@ function Sidebar() {
     const name = localStorage.getItem("name") || "-";
     const username = localStorage.getItem("username") || "-";
     const role = localStorage.getItem("role") || "-";
-    const [isSidebarOpen, setSidebarOpen] = useState(false);
-
-    useEffect(() => {
-        setSidebarOpen(false);
-    }, [location.pathname]);
 
     const toggleSidebar = () => setSidebarOpen(open => !open);
 
+    const location = useLocation();
     const navigate = useNavigate();
+
+    const [isSidebarOpen, setSidebarOpen] = useState(false);
+
+    useEffect(() => { setSidebarOpen(false); }, [location.pathname]);
 
     const handleNavigate = (path) => {
         navigate(path);

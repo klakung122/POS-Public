@@ -15,6 +15,7 @@ import Indexlayout from './pages/customer/Indexlayout';
 import Order_cus from './pages/customer/Order_cus';
 import BillPrint from './components/print/BillPrint';
 import QrPrint from './components/print/QrPrint';
+import AdminShell from './AdminShell';
 import './styles/App.css'
 
 function AppWrapper() {
@@ -28,13 +29,22 @@ function AppWrapper() {
   return (
     <Routes>
       <Route path="/" element={<Login />} />
-      <Route path="/admin" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
-      <Route path="/admin/orders" element={<PrivateRoute><Orders /></PrivateRoute>} />
-      <Route path="/admin/orders/full" element={<PrivateRoute><FullDoingContent /></PrivateRoute>} />
-      <Route path="/admin/history" element={<PrivateRoute><History /></PrivateRoute>} />
-      <Route path="/admin/analytic" element={<PrivateRoute><AnalyticPage /></PrivateRoute>} />
-      <Route path="/admin/menus" element={<PrivateRoute><Menus /></PrivateRoute>} />
-      <Route path="/admin/setting" element={<PrivateRoute><Setting /></PrivateRoute>} />
+      <Route
+        path="/admin"
+        element={
+          <PrivateRoute>
+            <AdminShell />
+          </PrivateRoute>
+        }
+      >
+        <Route index element={<Dashboard />} />
+        <Route path="orders" element={<Orders />} />
+        <Route path="orders/full" element={<FullDoingContent />} />
+        <Route path="history" element={<History />} />
+        <Route path="analytic" element={<AnalyticPage />} />
+        <Route path="menus" element={<Menus />} />
+        <Route path="setting" element={<Setting />} />
+      </Route>
       <Route path="/order/:order_token" element={<Indexlayout />}>
         <Route index element={<Index_cus />} />
         <Route path="cart" element={<Cart_cus />} />

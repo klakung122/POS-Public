@@ -1,6 +1,5 @@
 import '../../styles/admin/Analytic.css';
 import React from 'react';
-import Sidebar from '../../components/sidebar/Sidebar';
 import Analytic from '../../components/analytic/Analytic';
 import { FaEye } from "react-icons/fa";
 import { BsThreeDotsVertical } from "react-icons/bs";
@@ -18,8 +17,6 @@ function AnalyticPage() {
 
     return (
         <>
-            <Sidebar />
-
             <main className='container'>
                 <span className='head'>Analytic</span>
 

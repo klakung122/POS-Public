@@ -2,10 +2,10 @@ const API_BASE = import.meta.env.VITE_API_BASE;
 import '../../../styles/admin/Dashboard.css';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import Sidebar from '../../../components/sidebar/Sidebar';
 import Table from '../../../components/table/Table';
 import Analytic from '../../../components/analytic/Analytic';
 import DropdownMenu from '../../../components/dropdown/DropdownMenu';
+import DragScroll from '../../../components/DragScroll';
 import Box from '../../../components/box/Box';
 import SalesContent from './SalesContent';
 import StockContent from './StockContent';
@@ -112,53 +112,52 @@ function Dashboard() {
 
     return (
         <>
-            <Sidebar />
-
             <main className='container'>
                 <span className='head'>Dashboard</span>
-
-                <div className='box-con no-select'>
-                    <Box
-                        title="จัดการโต๊ะ"
-                        label1={`${tableStats.available} : โต๊ะว่าง`}
-                        label2={`${tableStats.total} : โต๊ะ`}
-                        icon="table"
-                        onClick={() => handleBoxClick('tables')}
-                        isActive={activeComponent === 'tables'}
-                    />
-                    {((stat['เรียกพนักงาน'] || 0) > 0 || (stat['ขอเช็คบิล'] || 0) > 0) && (
+                <DragScroll className="drag-scroll-parent">
+                    <div className='box-row no-select'>
                         <Box
-                            title="แจ้งเตือน"
-                            label1={`เรียกพนักงาน : ${stat['เรียกพนักงาน'] || 0}`}
-                            label2={`เช็คบิล : ${stat['ขอเช็คบิล'] || 0}`}
-                            icon="noti"
-                            classNameIcon={'alert'}
-                            onClick={() => handleBoxClick('noti')}
-                            isActive={activeComponent === 'noti'}
+                            title="จัดการโต๊ะ"
+                            label1={`${tableStats.available} : โต๊ะว่าง`}
+                            label2={`${tableStats.total} : โต๊ะ`}
+                            icon="table"
+                            onClick={() => handleBoxClick('tables')}
+                            isActive={activeComponent === 'tables'}
                         />
-                    )}
-                    <Box
-                        title="จัดการสต๊อก"
-                        label1={`${menuStats.total} : รายการ`}
-                        icon="alert"
-                        onClick={() => handleBoxClick('stock')}
-                        isActive={activeComponent === 'stock'}
-                    />
-                    <Box
-                        title="ยอดขายวันนี้"
-                        label1={`ยอดรวม : ${formatMoney(todayTotal)}`}
-                        label2={
-                            percent !== null
-                                ? (percent >= 0
-                                    ? `↑ +${percent}% จากเมื่อวาน`
-                                    : `↓ ${Math.abs(percent)}% จากเมื่อวาน`)
-                                : '-'
-                        }
-                        icon="money"
-                        onClick={() => handleBoxClick('sales')}
-                        isActive={activeComponent === 'sales'}
-                    />
-                </div>
+                        {((stat['เรียกพนักงาน'] || 0) > 0 || (stat['ขอเช็คบิล'] || 0) > 0) && (
+                            <Box
+                                title="แจ้งเตือน"
+                                label1={`เรียกพนักงาน : ${stat['เรียกพนักงาน'] || 0}`}
+                                label2={`เช็คบิล : ${stat['ขอเช็คบิล'] || 0}`}
+                                icon="noti"
+                                classNameIcon={'alert'}
+                                onClick={() => handleBoxClick('noti')}
+                                isActive={activeComponent === 'noti'}
+                            />
+                        )}
+                        <Box
+                            title="จัดการสต๊อก"
+                            label1={`${menuStats.total} : รายการ`}
+                            icon="alert"
+                            onClick={() => handleBoxClick('stock')}
+                            isActive={activeComponent === 'stock'}
+                        />
+                        <Box
+                            title="ยอดขายวันนี้"
+                            label1={`ยอดรวม : ${formatMoney(todayTotal)}`}
+                            label2={
+                                percent !== null
+                                    ? (percent >= 0
+                                        ? `↑ +${percent}% จากเมื่อวาน`
+                                        : `↓ ${Math.abs(percent)}% จากเมื่อวาน`)
+                                    : '-'
+                            }
+                            icon="money"
+                            onClick={() => handleBoxClick('sales')}
+                            isActive={activeComponent === 'sales'}
+                        />
+                    </div>
+                </DragScroll>
 
                 {isMainPage && <MainPage />}
 
