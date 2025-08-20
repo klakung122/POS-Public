@@ -1,6 +1,6 @@
 const API_BASE = import.meta.env.VITE_API_BASE;
 import './Sideber.css'
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useNavigate, useLocation } from 'react-router-dom';
 import { BiSolidDashboard, BiSolidFoodMenu } from "react-icons/bi";
 import { IoFolderOpen, IoSettingsSharp } from "react-icons/io5";
@@ -27,6 +27,8 @@ function Sidebar() {
     const username = localStorage.getItem("username") || "-";
     const role = localStorage.getItem("role") || "-";
 
+    const allowedMenu = ['Admin', 'Owner'];
+
     const toggleSidebar = () => setSidebarOpen(open => !open);
 
     const location = useLocation();
@@ -44,6 +46,17 @@ function Sidebar() {
         localStorage.removeItem("loggedIn");
         navigate('/');
     };
+
+    const itemRefs = useRef([]);
+    const [indicatorPos, setIndicatorPos] = useState(0);
+
+    useEffect(() => {
+        const activeIndex = navItems.findIndex(item => location.pathname === item.to);
+        if (activeIndex !== -1 && itemRefs.current[activeIndex]) {
+            const el = itemRefs.current[activeIndex];
+            setIndicatorPos(el.offsetTop + 7); // ปรับ offset ตาม css ที่มึงตั้งไว้
+        }
+    }, [location.pathname]);
 
     const [loading, setLoading] = useState(true);
 
@@ -107,8 +120,6 @@ function Sidebar() {
         };
     }, []);
 
-    const allowedMenu = ['Admin', 'Owner'];
-
     return (
         <>
             <button
@@ -158,33 +169,33 @@ function Sidebar() {
 
                 <div className="line" />
 
-                <ul className='ul-sidebar'>
+                <ul className="ul-sidebar">
                     {navItems.map((item, index) => {
-                        if (
-                            (item.label === 'Menus' || item.label === 'Setting') &&
-                            !allowedMenu.includes(role)
-                        ) return null;
+                        if ((item.label === 'Menus' || item.label === 'Setting') && !allowedMenu.includes(role))
+                            return null;
 
                         const isActive = location.pathname === item.to;
                         return (
-                            <li key={index} className="no-select nav-item">
-                                {isActive && <div className="active-indicator" />}
-                                <div
-                                    className={`nav-link ${isActive ? 'active' : ''}`}
-                                    onClick={() => handleNavigate(item.to)}
-                                >
+                            <li
+                                key={index}
+                                ref={el => (itemRefs.current[index] = el)}
+                                className={`no-select nav-item ${isActive ? "active" : ""}`}
+                                onClick={() => handleNavigate(item.to)}
+                            >
+                                <div className={`nav-link ${isActive ? "active" : ""}`}>
                                     {item.icon}
                                     <span>{item.label}</span>
                                 </div>
                             </li>
                         );
                     })}
+                    <div className="active-indicator" style={{ top: indicatorPos }} />
                 </ul>
                 <div className="line" />
 
                 <ul className='ul-sidebar'>
-                    <li>
-                        <div className="no-select nav-link logout" onClick={handleLogout}>
+                    <li className='no-select nav-item'>
+                        <div className="nav-link logout" onClick={handleLogout}>
                             <HiOutlineLogout className="nav-icon" />
                             <span>Logout</span>
                         </div>
