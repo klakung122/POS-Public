@@ -10,7 +10,7 @@ import { FaCalendarDay } from "react-icons/fa";
 import { MdAnalytics } from "react-icons/md";
 import { HiOutlineLogout } from "react-icons/hi";
 import { socket } from '../../socket.js';
-import axios from 'axios';
+import axios from '../../lib/axios.js';
 import { ClipLoader } from "react-spinners";
 
 function Sidebar() {
@@ -23,9 +23,21 @@ function Sidebar() {
         { icon: <IoSettingsSharp className="nav-icon" />, label: 'Setting', to: '/admin/setting' },
     ];
 
-    const name = localStorage.getItem("name") || "-";
-    const username = localStorage.getItem("username") || "-";
-    const role = localStorage.getItem("role") || "-";
+    const [me, setMe] = useState(null);
+
+    useEffect(() => {
+        let active = true;
+        axios.get('/api/me')
+            .then(res => { if (active) setMe(res.data.user); })
+            .catch(() => { if (active) setMe(null); })
+            .finally(() => { if (active) setLoading(false); });
+        return () => { active = false; };
+    }, []);
+
+    // ✅ นิยาม role ให้มีค่าตลอด
+    const role = me?.role || '-';
+    const name = me?.name || '-';
+    const username = me?.username || '-';
 
     const allowedMenu = ['Admin', 'Owner'];
 
@@ -42,9 +54,15 @@ function Sidebar() {
         navigate(path);
     };
 
-    const handleLogout = () => {
-        localStorage.removeItem("loggedIn");
-        navigate('/');
+    const handleLogout = async () => {
+        try {
+            await axios.post('/api/logout'); // server เคลียร์คุกกี้ HttpOnly ให้
+        } catch (err) {
+            console.error('Logout failed:', err);
+        } finally {
+            // redirect ออกแน่นอน ไม่ต้องมี storage แล้ว
+            navigate('/');
+        }
     };
 
     const itemRefs = useRef([]);

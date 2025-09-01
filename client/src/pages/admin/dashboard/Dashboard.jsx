@@ -23,7 +23,7 @@ import { socket } from '../../../socket.js';
 
 function Dashboard() {
     const [activeComponent, setActiveComponent] = useState(() => {
-        return localStorage.getItem('dashboard_activeComponent') || null;
+        return sessionStorage.getItem('dashboard_activeComponent') || null;
     });
 
     const [tableStats, setTableStats] = useState({ available: 0, total: 0 });
@@ -101,7 +101,7 @@ function Dashboard() {
     const isMainPage = activeComponent === null;
 
     useEffect(() => {
-        localStorage.setItem('dashboard_activeComponent', activeComponent || '');
+        sessionStorage.setItem('dashboard_activeComponent', activeComponent || '');
     }, [activeComponent]);
 
     const handleBoxClick = (component) => {

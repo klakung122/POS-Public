@@ -17,11 +17,11 @@ import DragScroll from '../../../components/DragScroll.jsx';
 
 function History() {
     const [activeComponent, setActiveComponent] = useState(() => {
-        return localStorage.getItem('history_activeComponent') || 'all';
+        return sessionStorage.getItem('history_activeComponent') || 'all';
     });
 
     useEffect(() => {
-        localStorage.setItem('history_activeComponent', activeComponent || '');
+        sessionStorage.setItem('history_activeComponent', activeComponent || '');
     }, [activeComponent]);
 
     const handleBoxClick = (component) => {
@@ -69,8 +69,8 @@ function MainPage() {
     const [loading, setLoading] = useState(true);
     const [orderDate, setOrderDate] = useState('');
     const [orderSearch, setOrderSearch] = useState('');
-    const [sortBy, setSortBy] = useState(() => localStorage.getItem('sortBy') || 'bill_name');
-    const [sortDir, setSortDir] = useState(() => localStorage.getItem('sortDir') || 'asc');
+    const [sortBy, setSortBy] = useState(() => sessionStorage.getItem('sortBy') || 'bill_name');
+    const [sortDir, setSortDir] = useState(() => sessionStorage.getItem('sortDir') || 'asc');
 
     const getTodayStr = () => {
         const d = new Date();
@@ -126,8 +126,8 @@ function MainPage() {
         }
         setSortBy(newSortBy);
         setSortDir(newSortDir);
-        localStorage.setItem('sortBy', newSortBy);
-        localStorage.setItem('sortDir', newSortDir);
+        sessionStorage.setItem('sortBy', newSortBy);
+        sessionStorage.setItem('sortDir', newSortDir);
     };
 
     const sortedBills = [...bills].sort((a, b) => {

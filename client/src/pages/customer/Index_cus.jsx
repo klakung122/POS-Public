@@ -27,7 +27,7 @@ function Index_cus() {
   const [buffetEnabled, setBuffetEnabled] = useState(false);
   const [buffetMenus, setBuffetMenus] = useState([]);
   const [buffets, setBuffets] = useState([]);
-  const [lang, setLang] = useState(() => localStorage.getItem('pos_lang') || 'th');
+  const [lang, setLang] = useState(() => sessionStorage.getItem('pos_lang') || 'th');
 
   const [info, setInfo] = useState({
     name: ""
@@ -49,7 +49,7 @@ function Index_cus() {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem('pos_lang', lang);
+    sessionStorage.setItem('pos_lang', lang);
   }, [lang]);
 
   useEffect(() => {

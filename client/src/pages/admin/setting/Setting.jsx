@@ -11,11 +11,11 @@ import DragScroll from '../../../components/DragScroll';
 
 function Setting() {
     const [activeComponent, setActiveComponent] = useState(() => {
-        return localStorage.getItem('setting_activeComponent') || 'tables';
+        return sessionStorage.getItem('setting_activeComponent') || 'tables';
     });
 
     useEffect(() => {
-        localStorage.setItem('setting_activeComponent', activeComponent || '');
+        sessionStorage.setItem('setting_activeComponent', activeComponent || '');
     }, [activeComponent]);
 
     const handleBoxClick = (component) => {

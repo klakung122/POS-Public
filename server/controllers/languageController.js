@@ -1,7 +1,5 @@
 import db from "../db.js";
 import { Translate } from '@google-cloud/translate/build/src/v2/index.js';
-import dotenv from 'dotenv';
-dotenv.config();
 
 const translate = new Translate({
     key: process.env.GOOGLE_API_KEY

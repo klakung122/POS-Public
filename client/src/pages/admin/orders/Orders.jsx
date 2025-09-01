@@ -21,11 +21,11 @@ import DragScroll from '../../../components/DragScroll.jsx';
 
 function Orders() {
     const [activeComponent, setActiveComponent] = useState(() => {
-        return localStorage.getItem('orders_activeComponent') || 'all';
+        return sessionStorage.getItem('orders_activeComponent') || 'all';
     });
 
     useEffect(() => {
-        localStorage.setItem('orders_activeComponent', activeComponent || '');
+        sessionStorage.setItem('orders_activeComponent', activeComponent || '');
     }, [activeComponent]);
 
     const handleBoxClick = (component) => {

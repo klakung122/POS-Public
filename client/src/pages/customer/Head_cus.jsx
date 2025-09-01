@@ -63,17 +63,6 @@ function Head_cus({
             .then(res => setMultiLangMode(!!Number(res.data.status)));
     }, []);
 
-    useEffect(() => {
-        if (!multiLangMode) {
-            const timeout = setTimeout(() => {
-                setLang('th');
-                localStorage.setItem('pos_lang', 'th');
-            }, 100);
-
-            return () => clearTimeout(timeout);
-        }
-    }, [multiLangMode]);
-
     return (
         <div className="header">
             <div className="header-ul">

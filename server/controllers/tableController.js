@@ -243,7 +243,7 @@ export const openTable = async (req, res) => {
         io.emit('bills:update', { bill_id });
         res.json({
             message: 'เปิดโต๊ะสำเร็จ',
-            order_url: `http://localhost:5173/order/${token}`,
+            order_url: `${process.env.FRONTEND_URL}/order/${token}`,
             bill_id,
             bill_name: billName
         });
@@ -410,7 +410,7 @@ export const getOrderToken = async (req, res) => {
 
         if (rows.length > 0 && rows[0].order_token) {
             res.json({
-                order_url: `http://localhost:5173/order/${rows[0].order_token}`
+                order_url: `${process.env.FRONTEND_URL}/order/${rows[0].order_token}`
             });
         } else {
             res.status(404).json({ message: 'ไม่พบ order_token ของโต๊ะนี้ หรือโต๊ะไม่ได้เปิดใช้งาน' });

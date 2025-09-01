@@ -38,10 +38,10 @@ function Cart_cus() {
     const [cartItems, setCartItems] = useState([]);
     const groupedCartItems = groupCartItems(cartItems);
     const cartTotal = groupedCartItems.reduce((sum, item) => sum + Number(item.total_price), 0);
-    const [lang, setLang] = useState(() => localStorage.getItem('pos_lang') || 'th');
+    const [lang, setLang] = useState(() => sessionStorage.getItem('pos_lang') || 'th');
 
     useEffect(() => {
-        localStorage.setItem('pos_lang', lang);
+        sessionStorage.setItem('pos_lang', lang);
     }, [lang]);
 
     useEffect(() => {

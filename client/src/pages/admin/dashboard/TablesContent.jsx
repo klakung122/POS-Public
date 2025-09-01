@@ -84,84 +84,96 @@ function Tables({ areaId, areaName }) {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        const customerCount = parseInt(pin) || 0;
+        const customerCountNum = Number.parseInt(pin, 10) || 0;
 
-        if (!customerCount || customerCount < 1) {
+        if (!customerCountNum || customerCountNum < 1) {
             await alertSwal('กรุณากรอกจำนวนลูกค้าที่โต๊ะ', '', 'warning');
+            return;
+        }
+        if (!selectedTable?.id) {
+            await alertSwal('ไม่พบหมายเลขโต๊ะ', 'เลือกโต๊ะก่อน', 'warning');
             return;
         }
 
         if (enabled) {
-            setCustomerCount(customerCount);
-            setShowBuffetPopup(true); // เปิด popup เลือกหัวบุฟเฟ่ต์
-            return; // ยังไม่เปิดโต๊ะทันที รอเลือก buffet ก่อน
+            setCustomerCount(customerCountNum);
+            setShowBuffetPopup(true);
+            return;
         }
 
         try {
-            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            // ✅ ดึง user จาก cookie ผ่าน /api/me
+            const { data: meRes } = await axios.get('/api/me');
+            const me = meRes?.user;
+            if (!me?.id) {
+                await alertSwal('ยังไม่ได้ล็อกอิน', 'กรุณาเข้าสู่ระบบก่อนเปิดโต๊ะ', 'warning');
+                return;
+            }
+
             const res = await axios.post(`${API_BASE}/api/tables/open`, {
-                table_id: selectedTable.id,
-                customer_count: customerCount,
-                user_id: user.id,
-                username: user.username,
-                user_name: user.name
+                table_id: Number(selectedTable.id),
+                customer_count: Number(customerCountNum),
+                user_id: Number(me.id),
+                username: me.username || '',
+                user_name: me.name || '',
             });
 
             const result = res.data;
-
-            localStorage.setItem(`qrUrl_table_${selectedTable.id}`, result.order_url);
-            localStorage.setItem(`showQR_table_${selectedTable.id}`, 'true');
             setQrUrl(result.order_url);
 
             const updated = await axios.get(`${API_BASE}/api/tables`, { params: { area_id: areaId } });
             setTables(updated.data);
             const updatedSelected = updated.data.find(t => t.id === selectedTable.id);
-            if (updatedSelected) {
-                setSelectedTable(updatedSelected);
-            }
+            if (updatedSelected) setSelectedTable(updatedSelected);
 
         } catch (err) {
-            await alertSwal('เปิดโต๊ะล้มเหลว', '', 'error');
+            const msg = err?.response?.data?.message || err?.response?.data?.error || err.message || '';
+            console.error('[open] error:', err?.response || err);
+            await alertSwal('เปิดโต๊ะล้มเหลว', msg, 'error');
         }
     };
 
     const openTable = async (customerCount, buffetArray = []) => {
         try {
-            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            if (!selectedTable?.id) {
+                await alertSwal('ไม่พบหมายเลขโต๊ะ', 'เลือกโต๊ะก่อน', 'warning');
+                return;
+            }
+            const { data: meRes } = await axios.get('/api/me');
+            const me = meRes?.user;
+            if (!me?.id) {
+                await alertSwal('ยังไม่ได้ล็อกอิน', 'กรุณาเข้าสู่ระบบก่อนเปิดโต๊ะ', 'warning');
+                return;
+            }
+
             const payload = {
-                table_id: selectedTable.id,
-                customer_count: customerCount,
-                user_id: user.id,
-                username: user.username,
-                user_name: user.name,
+                table_id: Number(selectedTable.id),
+                customer_count: Number(customerCount),
+                user_id: Number(me.id),
+                username: me.username || '',
+                user_name: me.name || '',
             };
-            if (buffetArray && buffetArray.length > 0) {
+            if (Array.isArray(buffetArray) && buffetArray.length > 0) {
                 payload.buffets = buffetArray;
             }
+
             const res = await axios.post(`${API_BASE}/api/tables/open`, payload);
             const result = res.data;
 
-            // 1. set QR ทันที
-            localStorage.setItem(`qrUrl_table_${selectedTable.id}`, result.order_url);
-            localStorage.setItem(`showQR_table_${selectedTable.id}`, 'true');
             setQrUrl(result.order_url);
 
-            // 2. อัพเดตสถานะโต๊ะใน state (ไม่ต้องรีเฟรช)
             const updated = await axios.get(`${API_BASE}/api/tables`, { params: { area_id: areaId } });
             setTables(updated.data);
-
-            // 3. เลือกโต๊ะใหม่ให้เป็น active
             const updatedSelected = updated.data.find(t => t.id === selectedTable.id);
-            if (updatedSelected) {
-                setSelectedTable(updatedSelected);
-            }
+            if (updatedSelected) setSelectedTable(updatedSelected);
 
-            // 4. reset ฟอร์มหรือ popup
             setShowBuffetPopup(false);
             setPin('');
 
         } catch (err) {
-            await alertSwal('เปิดโต๊ะล้มเหลว', '', 'error');
+            const msg = err?.response?.data?.message || err?.response?.data?.error || err.message || '';
+            console.error('[openTable] error:', err?.response || err);
+            await alertSwal('เปิดโต๊ะล้มเหลว', msg, 'error');
         }
     };
 
@@ -171,25 +183,22 @@ function Tables({ areaId, areaName }) {
             return;
         }
 
-        const savedUrl = localStorage.getItem(`qrUrl_table_${selectedTable.id}`);
-        const savedShow = localStorage.getItem(`showQR_table_${selectedTable.id}`) === 'true';
+        let aborted = false;
 
-        if (savedUrl && savedShow) {
-            setQrUrl(savedUrl);
-        } else {
-            axios.get(`${API_BASE}/api/tables/${selectedTable.id}/order_token`)
-                .then(res => {
-                    if (res.data.order_url) {
-                        setQrUrl(res.data.order_url);
-                        localStorage.setItem(`qrUrl_table_${selectedTable.id}`, res.data.order_url);
-                        localStorage.setItem(`showQR_table_${selectedTable.id}`, 'true');
-                    }
-                })
-                .catch(err => {
-                    console.error(err);
-                });
-        }
-    }, [selectedTable]);
+        axios
+            .get(`${API_BASE}/api/tables/${selectedTable.id}/order_token`)
+            .then(res => {
+                if (!aborted && res.data?.order_url) {
+                    setQrUrl(res.data.order_url);
+                }
+            })
+            .catch(err => {
+                if (!aborted) console.error('[order_token] error:', err);
+            });
+
+        return () => { aborted = true; };
+    }, [selectedTable, areaId]);
+
 
     const handleCloseTable = async () => {
         if (!selectedTable) return;
@@ -228,8 +237,6 @@ function Tables({ areaId, areaName }) {
                 });
             }
 
-            localStorage.removeItem(`qrUrl_table_${selectedTable.id}`);
-            localStorage.removeItem(`showQR_table_${selectedTable.id}`);
             setQrUrl('');
             setSelectedTable(null);
 
@@ -363,9 +370,6 @@ function Tables({ areaId, areaName }) {
                     selectedTableId={selectedTable?.id}
                     onBack={() => setpopupmove(false)}
                     onSuccess={async (targetTableCode) => {
-                        // 1. remove cache โต๊ะเดิม
-                        localStorage.removeItem(`qrUrl_table_${selectedTable.id}`);
-                        localStorage.removeItem(`showQR_table_${selectedTable.id}`);
                         setQrUrl('');
 
                         // 2. โหลดโต๊ะใหม่ทั้งหมด

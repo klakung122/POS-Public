@@ -35,10 +35,10 @@ function Order_cus() {
     const [orderItems, setOrderItems] = useState([]);
     const orderTotal = orderItems.reduce((sum, item) => sum + Number(item.total_price), 0);
     const groupedItems = groupByStatusAndDetail(orderItems);
-    const [lang, setLang] = useState(() => localStorage.getItem('pos_lang') || 'th');
+    const [lang, setLang] = useState(() => sessionStorage.getItem('pos_lang') || 'th');
 
     useEffect(() => {
-        localStorage.setItem('pos_lang', lang);
+        sessionStorage.setItem('pos_lang', lang);
     }, [lang]);
 
     useEffect(() => {

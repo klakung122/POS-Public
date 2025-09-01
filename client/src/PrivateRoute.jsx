@@ -1,28 +1,48 @@
 import { Navigate, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import axios from './lib/axios.js';
 import useNotificationSound from './hooks/useNotificationSound.js';
 
 export default function PrivateRoute({ children }) {
     useNotificationSound();
-
-    const isAuthenticated = localStorage.getItem("loggedIn") === "true";
-    const role = localStorage.getItem("role");
     const location = useLocation();
 
-    // กำหนด route ที่จะกัน
+    const [loading, setLoading] = useState(true);
+    const [me, setMe] = useState(null);
+
+    // กำหนด route ที่ต้องการกัน
     const protectedPaths = ["/admin/menus", "/admin/setting"];
     const allowedRoles = ['Admin', 'Owner'];
 
-    // เช็คว่าหน้านี้ต้อง restrict role มั้ย
-    const isProtected = protectedPaths.includes(location.pathname);
+    useEffect(() => {
+        let active = true;
+        axios.get('/api/me')
+            .then(res => {
+                if (active) {
+                    setMe(res.data.user);
+                    setLoading(false);
+                }
+            })
+            .catch(() => {
+                if (active) {
+                    setMe(null);
+                    setLoading(false);
+                }
+            });
+        return () => { active = false };
+    }, []);
 
-    if (!isAuthenticated) {
+    if (loading) {
+        return null;
+    }
+
+    if (!me) {
         return <Navigate to="/" replace />;
     }
 
-    if (isProtected && !allowedRoles.includes(role)) {
-        // redirect หรือ render 403 page ก็ได้
+    const isProtected = protectedPaths.includes(location.pathname);
+    if (isProtected && !allowedRoles.includes(me.role)) {
         return <Navigate to="/admin" replace />;
-        // หรือ <div>403 Forbidden</div>
     }
 
     return children;
