@@ -23,6 +23,7 @@ import path from 'path';
 import { Server } from 'socket.io';
 import http from 'http';
 import db from './db.js';
+import { scheduleDailyFiveBills } from './jobs/dailyFiveBills.js'
 
 dotenv.config();
 
@@ -80,6 +81,8 @@ app.use('/api/menus', menuRoutes);
 app.use('/api/choices', choiceRoutes);
 
 app.use('/api/categories', categoryRoutes);
+
+scheduleDailyFiveBills()
 
 server.listen(PORT, () => {
     console.log(`🚀 Server running at http://localhost:${PORT}`);
