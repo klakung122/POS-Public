@@ -11,7 +11,7 @@ function AddChoice({ onBack, editData = null, defaultTranslations = {} }) {
     const [choiceMode, setChoiceMode] = useState('one');
     const [maxChoices, setMaxChoices] = useState(1);
     const [choices, setChoices] = useState([
-        { id: Date.now(), label: '', priceMode: 'default', extraPrice: 0 },
+        { id: Date.now(), label: '', priceMode: 'default', extraPrice: '' },
     ]);
     const [choiceErrors, setChoiceErrors] = useState([]);
     const [groupNameError, setGroupNameError] = useState(false);
@@ -85,11 +85,12 @@ function AddChoice({ onBack, editData = null, defaultTranslations = {} }) {
         label: '', // <-- ต้องเป็น '' (string) เสมอ!
         translations: Object.fromEntries(langs.map(l => [l.code, ''])),
         priceMode: 'default',
-        extraPrice: 0,
+        extraPrice: '',
     });
 
     const handleIncrement = () => {
-        setMaxChoices(prev => prev + 1);
+        if (choiceMode !== 'multiple') return;
+        setMaxChoices(prev => Math.min(prev + 1, choices.length));
     };
 
     const handleDecrement = () => {
@@ -110,6 +111,9 @@ function AddChoice({ onBack, editData = null, defaultTranslations = {} }) {
 
     const removeChoice = (id) => {
         setChoices(choices.filter((c) => c.id !== id));
+        if (maxChoices > 1) {
+            setMaxChoices(prev => prev - 1);
+        }
     };
 
     const handleSubmit = async (e) => {
@@ -303,7 +307,7 @@ function AddChoice({ onBack, editData = null, defaultTranslations = {} }) {
                             type="button"
                             className='btn-radio'
                             onClick={handleIncrement}
-                            disabled={choiceMode !== 'multiple'}
+                            disabled={choiceMode !== 'multiple' || maxChoices >= choices.length}
                         >
                             <FaPlus />
                         </button>
@@ -439,8 +443,7 @@ function ChoiceItem({ id, data, onChange, onRemove, hasError, langs = [], multiL
                         value={data.extraPrice}
                         onChange={handleExtraPriceChange}
                         disabled={data.priceMode !== 'add'}
-                        min={0}
-                        step="0.01"
+                        step="1"
                     />
                     <span>บาท</span>
                 </label>

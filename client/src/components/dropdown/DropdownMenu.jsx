@@ -7,24 +7,33 @@ import { useLocation } from 'react-router-dom';
 
 function DropdownMenu({ refreshKey, onEdit, searchTerm }) {
     const [openCategories, setOpenCategories] = useState({});
-    const [menuData, setMenuData] = useState([]);
+    const [categories, setCategories] = useState([]);   // ← ลำดับหมวดจาก /api/categories
+    const [menus, setMenus] = useState([]);             // ← เมนูจาก /api/menus
     const [isLoading, setIsLoading] = useState(true);
     const location = useLocation();
 
     useEffect(() => {
-        const fetchMenus = async () => {
+        const fetchAll = async () => {
             try {
                 setIsLoading(true);
-                const res = await axios.get(`${API_BASE}/api/menus`);
-                setMenuData(res.data);
+                const [catRes, menuRes] = await Promise.all([
+                    axios.get(`${API_BASE}/api/categories`),
+                    axios.get(`${API_BASE}/api/menus`)
+                ]);
+
+                // categories ฝั่งนี้ควรเป็นลำดับตาม sort_order อยู่แล้ว (จากหน้า CatagoryContent)
+                // ถ้า backend ไม่การันตีลำดับ จะ sort เพิ่มให้ด้วย
+                const cats = [...catRes.data].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+                setCategories(cats);
+                setMenus(menuRes.data);
             } catch (err) {
-                console.error('Error fetching menus:', err);
+                console.error('Error fetching categories/menus:', err);
             } finally {
                 setIsLoading(false);
             }
         };
 
-        fetchMenus();
+        fetchAll();
     }, [refreshKey]);
 
     const toggleCategory = (catId) => {
@@ -35,78 +44,68 @@ function DropdownMenu({ refreshKey, onEdit, searchTerm }) {
     };
 
     const handleToggle = async (id) => {
-        const updated = [...menuData];
-        const index = updated.findIndex(m => m.id === id);
-        if (index === -1) return;
-
-        const newStatus = updated[index].is_active === 1 ? 0 : 1;
-        updated[index].is_active = newStatus;
-        setMenuData(updated);
+        // optimistic update
+        setMenus(prev => {
+            const updated = [...prev];
+            const idx = updated.findIndex(m => m.id === id);
+            if (idx === -1) return prev;
+            updated[idx] = { ...updated[idx], is_active: updated[idx].is_active === 1 ? 0 : 1 };
+            return updated;
+        });
 
         try {
-            await axios.patch(`${API_BASE}/api/menus/${id}/toggle`, {
-                is_active: newStatus,
-            });
+            const target = menus.find(m => m.id === id);
+            const newStatus = target?.is_active === 1 ? 0 : 1; // note: target ยังเป็นค่าเก่า ถ้าอยากชัวร์ดึงจาก state ใหม่
+            await axios.patch(`${API_BASE}/api/menus/${id}/toggle`, { is_active: newStatus });
         } catch (err) {
             console.error('Error updating menu:', err);
+            // ถ้าอยาก rollback state ให้ refetch อีกครั้งก็ได้
         }
     };
 
-    // กรองเมนูตามคำค้นหา (ถ้ามี)
+    // ── Filter ด้วย searchTerm แต่ “ไม่ยุ่งกับลำดับหมวด” ─────────────────────────────
     const filteredMenus = searchTerm
-        ? menuData.filter(item =>
-            item.name.toLowerCase().includes(searchTerm.toLowerCase())
-        )
-        : menuData;
+        ? menus.filter(item => item.name.toLowerCase().includes(searchTerm.toLowerCase()))
+        : menus;
 
-    // จัดกลุ่มเมนูตาม category_id พร้อมชื่อและ sort_order
-    const groupedByCategory = filteredMenus.reduce((acc, item) => {
-        const existingGroup = acc.find(g => g.category_id === item.category_id);
-        if (existingGroup) {
-            existingGroup.menus.push(item);
-        } else {
-            acc.push({
-                category_id: item.category_id,
-                category_name: item.category_name,
-                sort_order: item.sort_order,
-                menus: [item]
-            });
-        }
-        return acc;
-    }, []);
+    // ทำ map ของเมนูตาม category_id
+    const menusByCatId = new Map();
+    for (const cat of categories) menusByCatId.set(cat.id, []);
+    for (const m of filteredMenus) {
+        if (!menusByCatId.has(m.category_id)) menusByCatId.set(m.category_id, []);
+        menusByCatId.get(m.category_id).push(m);
+    }
 
-    // เรียงตาม sort_order
-    const sortedCategories = [...groupedByCategory].sort((a, b) => a.sort_order - b.sort_order);
+    const visibleCategories = categories.filter(cat => (menusByCatId.get(cat.id) || []).length > 0);
 
     return (
         <div className='menudropdown-con no-select'>
             {isLoading ? (
                 <div className="loading-message">กำลังโหลดข้อมูล...</div>
-            ) : groupedByCategory.length === 0 ? (
+            ) : visibleCategories.length === 0 ? (
                 <div className="no-data-message">
                     <div className="line" />
                     <span>{searchTerm ? 'ไม่พบเมนูที่ค้นหา' : 'ยังไม่มีข้อมูลเมนู'}</span>
                 </div>
             ) : (
-                sortedCategories.map(cat => (
-                    <div className='menu' key={cat.category_id}>
-                        <div onClick={() => toggleCategory(cat.category_id)} className='menutitle'>
-                            <span className='arrow'>
-                                {openCategories[cat.category_id]
-                                    ? <FaCaretUp className='me-i' />
-                                    : <FaCaretDown className='me-i' />}
-                            </span>
-                            <span>{cat.category_name}</span>
-                        </div>
+                visibleCategories.map(cat => {
+                    const items = menusByCatId.get(cat.id) || [];
+                    return (
+                        <div className='menu' key={cat.id}>
+                            <div onClick={() => toggleCategory(cat.id)} className='menutitle'>
+                                <span className='arrow'>
+                                    {openCategories[cat.id]
+                                        ? <FaCaretUp className='me-i' />
+                                        : <FaCaretDown className='me-i' />}
+                                </span>
+                                <span>{cat.name}</span>
+                            </div>
 
-                        {openCategories[cat.category_id] && (
-                            <div className='menuitems'>
-                                {cat.menus.length === 0 ? (
-                                    <div className="no-items">ไม่มีเมนูในหมวดนี้</div>
-                                ) : (
+                            {openCategories[cat.id] && (
+                                <div className='menuitems'>
                                     <table className="menutable">
                                         <tbody>
-                                            {cat.menus.map(item => (
+                                            {items.map(item => (
                                                 <tr key={item.id}>
                                                     <td>
                                                         <img
@@ -137,14 +136,14 @@ function DropdownMenu({ refreshKey, onEdit, searchTerm }) {
                                             ))}
                                         </tbody>
                                     </table>
-                                )}
-                            </div>
-                        )}
-                    </div>
-                ))
+                                </div>
+                            )}
+                        </div>
+                    );
+                })
             )}
         </div>
-    )
+    );
 }
 
-export default DropdownMenu
+export default DropdownMenu;

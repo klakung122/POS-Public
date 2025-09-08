@@ -263,7 +263,7 @@ input:checked+.slider.ch:before {
 }
 
 .input {
-    width: 50vh;
+    min-width: 50vh;
     font-size: 16px;
     padding: 12px 16px;
     border: 2px solid transparent;
