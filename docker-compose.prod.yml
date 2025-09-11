@@ -1,0 +1,62 @@
+version: "3.9"
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: pos_db
+    restart: unless-stopped
+    env_file: .env.prod
+    command: ["mysqld","--mysql-native-password=ON"]
+    volumes:
+      - db_data:/var/lib/mysql
+    networks: [pos_net]
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pos_backend
+    restart: unless-stopped
+    env_file: .env.prod
+    depends_on:
+      - db
+    networks: [pos_net]
+
+    frontend:
+    build:
+      context: ./frontend
+    container_name: pos_frontend
+    command: ["true"] # build-only; ไม่ต้องรันจริง
+    volumes:
+      - ./frontend/dist:/dist
+    networks: [pos_net]
+
+  nginx:
+    image: nginx:alpine
+    container_name: pos_nginx
+    restart: unless-stopped
+    env_file: .env.prod
+    ports:
+      - "80:80"
+      # เปิด 443 ทีหลังเมื่อมี cert
+      # - "443:443"
+    volumes:
+      - ./frontend/dist:/usr/share/nginx/html:ro
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - certbot_www:/var/www/certbot
+      - certs:/etc/letsencrypt
+    depends_on:
+      - frontend
+      - backend
+    networks: [pos_net]
+
+# ใช้โวลุ่มแชร์ไฟล์ build ของ frontend มาที่ nginx
+volumes:
+  db_data:
+  certbot_www:
+  certs:
+  frontend_dist:
+
+networks:
+  pos_net:
+    driver: bridge
