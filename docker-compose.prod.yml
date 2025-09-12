@@ -19,13 +19,20 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: pos_backend
     restart: unless-stopped
     env_file: .env.prod
     depends_on:
       db:
         condition: service_healthy
-    networks: [pos_net]
+    networks: 
+      pos_net:
+        aliases:
+          - backend
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:5000/api/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
 
   frontend:
     build:
@@ -40,21 +47,20 @@ services:
 
   nginx:
     image: nginx:alpine
-    container_name: pos_nginx
-    restart: unless-stopped
-    env_file: .env.prod
-    ports:
-      - "80:80"
-      # - "443:443"  # เปิดหลังออก cert
-    volumes:
-      - ./frontend/dist:/usr/share/nginx/html:ro
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - certbot_www:/var/www/certbot
-      - certs:/etc/letsencrypt
-    depends_on:
-      - frontend
-      - backend
-    networks: [pos_net]
+  restart: unless-stopped
+  env_file: .env.prod
+  ports:
+    - "80:80"
+  volumes:
+    - ./frontend/dist:/usr/share/nginx/html:ro
+    - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    - certbot_www:/var/www/certbot
+    - certs:/etc/letsencrypt
+  depends_on:
+    backend:
+      condition: service_healthy   # 👈 รอ backend health ก่อน
+    # frontend:                    # nginx เสิร์ฟ dist ตรง ๆ ไม่จำเป็นต้องรอ frontend
+  networks: [pos_net]
 
 volumes:
   db_data:

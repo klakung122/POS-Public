@@ -78,6 +78,9 @@ app.get('/api/health', async (req, res) => {
     }
 })
 
+// liveness/ready แบบไม่พึ่ง DB (ใช้กับ Docker healthcheck)
+app.get('/api/healthz', (req, res) => res.status(200).json({ ok: true }))
+
 // root ping
 app.get('/', (req, res) => {
     res.send('✅ Backend is working!')
@@ -121,6 +124,6 @@ if (!process.env.DISABLE_SCHEDULE) {
     scheduleDailyFiveBills()
 }
 
-server.listen(PORT, () => {
+server.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 API running on :${PORT} (mode=${process.env.NODE_ENV || 'dev'})`)
 })
