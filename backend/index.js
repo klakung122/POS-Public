@@ -31,11 +31,19 @@ const app = express();
 const server = http.createServer(app);
 const PORT = process.env.PORT || 5000;
 const io = new Server(server, {
+    // path ไม่ต้องตั้ง ถ้าใช้ Caddy handle_path ตามข้างบน
     cors: {
-        origin: process.env.CORS_ORIGIN,
+        origin: process.env.CORS_ORIGIN, // ต้องเป็น https://pos.watcharakon.info
         methods: ['GET', 'POST'],
         credentials: true,
     },
+});
+
+io.on('connection', (socket) => {
+    console.log('socket connected:', socket.id, 'via', socket.conn.transport.name);
+    socket.conn.on('upgrade', () => {
+        console.log('socket upgraded to', socket.conn.transport.name);
+    });
 });
 
 app.use(cors({

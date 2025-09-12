@@ -1,7 +1,7 @@
 {$APP_DOMAIN} {
   encode gzip
 
-  # ✅ ให้ Socket.IO ทะลุไป API ทั้ง 2 แบบ (ตรง /socket.io และที่อยู่ใต้ /api)
+  # ✅ ส่ง Socket.IO ไป API (สองแบบ เผื่อทั้ง /api/socket.io และ /socket.io)
   handle_path /api/socket.io* {
     reverse_proxy app_api:5000
   }
