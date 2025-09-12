@@ -1,12 +1,12 @@
 {$APP_DOMAIN} {
   encode gzip
 
-  # ไม่ strip /api และชี้ไปชื่อคอนเทนเนอร์จริง
+  # ไม่ strip /api และชี้ชื่อคอนเทนเนอร์จริง
   handle /api* {
     reverse_proxy app_api:5000
   }
 
-  # ถ้ามีอัปโหลด ให้ proxy เส้นนี้ไป backend ด้วย
+  # static upload ที่ backend
   handle /uploads* {
     reverse_proxy app_api:5000
   }
