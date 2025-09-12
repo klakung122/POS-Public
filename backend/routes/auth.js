@@ -11,7 +11,7 @@ function setAuthCookie(res, token) {
         httpOnly: true,
         secure: false,       // 🔒 โปรดตั้ง true บนโปรดักชัน (ต้องเป็น HTTPS)
         sameSite: 'lax',     // ถ้าข้ามโดเมนจริงๆ ใช้ 'none' + ต้อง secure:true
-        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 วัน
+        maxAge: 1 * 24 * 60 * 60 * 1000, // 1 วัน
         path: '/',
     });
 }
@@ -37,7 +37,7 @@ router.post('/login', async (req, res) => {
         const token = jwt.sign(
             { uid: user.id, role: user.role, uname: user.username },
             JWT_SECRET,
-            { expiresIn: '7d' }
+            { expiresIn: '1d' }
         );
 
         setAuthCookie(res, token);
