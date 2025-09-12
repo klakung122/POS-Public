@@ -1,14 +1,14 @@
 {$APP_DOMAIN} {
   encode gzip
 
-  # API: เส้นทาง /api → ไป api:5000
-  handle_path /api* {
-    reverse_proxy api:5000
+  # คง /api ไว้ แล้วส่งเข้า app_api:5000
+  handle /api* {
+    reverse_proxy app_api:5000
   }
 
-  # ที่เหลือ → ไปเว็บ React (nginx ใน container web)
+  # ที่เหลือให้เว็บเสิร์ฟ
   handle {
-    reverse_proxy web:80
+    reverse_proxy app_web:80
   }
 
   tls {$EMAIL_FOR_ACME}
