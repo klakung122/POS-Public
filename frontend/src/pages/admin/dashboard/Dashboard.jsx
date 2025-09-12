@@ -2,9 +2,7 @@ const API_BASE = import.meta.env.VITE_API_BASE;
 import '../../../styles/admin/Dashboard.css';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import Table from '../../../components/table/Table';
 import Analytic from '../../../components/analytic/Analytic';
-import DropdownMenu from '../../../components/dropdown/DropdownMenu';
 import DragScroll from '../../../components/DragScroll';
 import Box from '../../../components/box/Box';
 import SalesContent from './SalesContent';
@@ -23,7 +21,11 @@ import { socket } from '../../../socket.js';
 
 function Dashboard() {
     const [activeComponent, setActiveComponent] = useState(() => {
-        return sessionStorage.getItem('dashboard_activeComponent') || null;
+        try {
+            return sessionStorage.getItem('dashboard_activeComponent') || null;
+        } catch {
+            return null;
+        }
     });
 
     const [tableStats, setTableStats] = useState({ available: 0, total: 0 });
@@ -53,21 +55,15 @@ function Dashboard() {
             .then(res => {
                 setTodayTotal(res.data.today_total || 0);
                 setYesterdayTotal(res.data.yesterday_total || 0);
+            })
+            .catch(() => {
+                setTodayTotal(0);
+                setYesterdayTotal(0);
             });
     };
 
     useEffect(() => {
-        // โหลด table stats
         fetchTableStats();
-
-        axios.get(`${API_BASE}/api/tables/stats`)
-            .then(res => setTableStats(res.data))
-            .catch(() => setTableStats({ available: 0, total: 0 }));
-
-        // โหลด menu stats
-        axios.get(`${API_BASE}/api/menus/stats`)
-            .then(res => setMenuStats(res.data))
-            .catch(() => setMenuStats({ total: 0 }));
 
         // โหลด bills summary
         fetchBillsSummary();
@@ -87,9 +83,8 @@ function Dashboard() {
 
     useEffect(() => {
         if (yesterdayTotal > 0) {
-            setPercent(
-                ((todayTotal - yesterdayTotal) / yesterdayTotal * 100).toFixed(2)
-            );
+            const p = ((todayTotal - yesterdayTotal) / yesterdayTotal) * 100;
+            setPercent(Number(p.toFixed(2))); // เก็บเป็น number
         } else {
             setPercent(null);
         }
@@ -101,7 +96,9 @@ function Dashboard() {
     const isMainPage = activeComponent === null;
 
     useEffect(() => {
-        sessionStorage.setItem('dashboard_activeComponent', activeComponent || '');
+        try {
+            sessionStorage.setItem('dashboard_activeComponent', activeComponent || '');
+        } catch { }
     }, [activeComponent]);
 
     const handleBoxClick = (component) => {
@@ -148,8 +145,8 @@ function Dashboard() {
                             label2={
                                 percent !== null
                                     ? (percent >= 0
-                                        ? `↑ +${percent}% จากเมื่อวาน`
-                                        : `↓ ${Math.abs(percent)}% จากเมื่อวาน`)
+                                        ? `↑ +${percent.toFixed(2)}% จากเมื่อวาน`
+                                        : `↓ ${Math.abs(percent).toFixed(2)}% จากเมื่อวาน`)
                                     : '-'
                             }
                             icon="money"
