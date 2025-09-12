@@ -68,19 +68,6 @@ const io = new Server(server, {
 })
 app.set('io', io)
 
-// health สำหรับ Docker/Caddy เช็ค
-app.get('/api/health', async (req, res) => {
-    try {
-        const [rows] = await db.query('SELECT 1 AS ok')
-        res.json({ ok: rows?.[0]?.ok === 1 })
-    } catch (e) {
-        res.status(500).json({ ok: false, error: e?.message })
-    }
-})
-
-// liveness/ready แบบไม่พึ่ง DB (ใช้กับ Docker healthcheck)
-app.get('/api/healthz', (req, res) => res.status(200).json({ ok: true }))
-
 // root ping
 app.get('/', (req, res) => {
     res.send('✅ Backend is working!')
@@ -124,6 +111,6 @@ if (!process.env.DISABLE_SCHEDULE) {
     scheduleDailyFiveBills()
 }
 
-server.listen(PORT, '0.0.0.0', () => {
+server.listen(PORT, () => {
     console.log(`🚀 API running on :${PORT} (mode=${process.env.NODE_ENV || 'dev'})`)
 })
