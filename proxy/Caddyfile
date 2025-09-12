@@ -1,12 +1,17 @@
 {$APP_DOMAIN} {
   encode gzip
 
-  # คง /api ไว้ แล้วส่งเข้า app_api:5000
+  # คง /api ไว้ แล้วส่งเข้า backend
   handle /api* {
     reverse_proxy app_api:5000
   }
 
-  # ที่เหลือให้เว็บเสิร์ฟ
+  # uploads อยู่ backend ด้วย
+  handle /uploads* {
+    reverse_proxy app_api:5000
+  }
+
+  # ที่เหลือให้ frontend เสิร์ฟ
   handle {
     reverse_proxy app_web:80
   }
