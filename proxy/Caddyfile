@@ -1,25 +1,17 @@
 {$APP_DOMAIN} {
   encode gzip
 
-  # ✅ ส่ง Socket.IO ไป API (สองแบบ เผื่อทั้ง /api/socket.io และ /socket.io)
-  handle_path /api/socket.io* {
-    reverse_proxy app_api:5000
-  }
-  handle /socket.io* {
-    reverse_proxy app_api:5000
-  }
-
-  # REST API ปกติ
+  # ไม่ strip /api และชี้ชื่อคอนเทนเนอร์จริง
   handle /api* {
     reverse_proxy app_api:5000
   }
 
-  # static upload จาก backend
+  # static upload ที่ backend
   handle /uploads* {
     reverse_proxy app_api:5000
   }
 
-  # ที่เหลือเป็น frontend
+  # ที่เหลือคือ frontend
   handle {
     reverse_proxy app_web:80
   }
