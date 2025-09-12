@@ -339,8 +339,9 @@ function Tables({ areaId, areaName }) {
                             <button
                                 className="btn-bill"
                                 onClick={() => {
-                                    // สมมุติใช้ order_token ซ่อนไว้ใน url
-                                    const token = qrUrl.split('/').pop(); // ได้ order_token จาก url
+                                    if (!qrUrl) return alertSwal('ยังไม่มีลิงก์สำหรับสั่งอาหาร', '', 'info');
+                                    const token = qrUrl.split('/').pop();
+                                    if (!token) return alertSwal('ไม่พบ token ของคิวอาร์', '', 'warning');
                                     window.open(`/print-qr/${token}`, '_blank');
                                 }}
                             >
@@ -377,8 +378,9 @@ function Tables({ areaId, areaName }) {
                         setTables(updatedTables.data);
 
                         // 3. setSelectedTable โต๊ะปลายทาง (ค้นหาจาก table_name หรือ id ที่รับมา)
-                        const target = updatedTables.find(t => t.table_name === targetTableCode);
-                        if (target) setSelectedTable(target);
+                        const target = Array.isArray(updatedTables.data)
+                            ? updatedTables.data.find(t => t.table_name === targetTableCode)
+                            : null;
                         // ถ้าต้องการเคลียร์ให้ user เลือกโต๊ะเอง setSelectedTable(null);
                     }}
                 />
