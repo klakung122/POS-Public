@@ -84,6 +84,9 @@ app.use('/api/categories', categoryRoutes);
 
 scheduleDailyFiveBills()
 
+app.get('/health', (req, res) => res.json({ ok: true }));
+app.get('/api/health', (req, res) => res.json({ ok: true })); // เผื่อสองทาง
+
 server.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 Server running at http://localhost:${PORT}`);
 });
