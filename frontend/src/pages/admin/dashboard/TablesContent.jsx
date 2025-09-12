@@ -24,9 +24,10 @@ function TablesContent() {
     useEffect(() => {
         axios.get(`${API_BASE}/api/areas`)
             .then(res => {
-                setAreas(res.data);
-                if (res.data.length > 0 && !selectedAreaId) {
-                    setSelectedAreaId(res.data[0].id);
+                const arr = Array.isArray(res.data) ? res.data : [];
+                setAreas(arr);
+                if (arr.length > 0 && !selectedAreaId) {
+                    setSelectedAreaId(arr[0].id);
                 }
             })
             .catch(err => {
@@ -77,7 +78,7 @@ function Tables({ areaId, areaName }) {
         if (!areaId) return;
         axios.get(`${API_BASE}/api/tables`, { params: { area_id: areaId } })
             .then(res => {
-                setTables(res.data);
+                setTables(Array.isArray(res.data) ? res.data : []);
                 setSelectedTable(null);
             })
             .catch(err => {
@@ -124,11 +125,9 @@ function Tables({ areaId, areaName }) {
             setQrUrl(result.order_url);
 
             const updated = await axios.get(`${API_BASE}/api/tables`, { params: { area_id: areaId } });
-            setTables(updated.data);
-            console.log('[tables] type:', Array.isArray(updated?.data), updated?.data);
-            const updatedSelected = Array.isArray(updated?.data)
-                ? updated.data.find(t => t.id === selectedTable.id)
-                : null;
+            const data = Array.isArray(updated?.data) ? updated.data : [];
+            setTables(data);
+            const updatedSelected = data.find(t => t.id === selectedTable.id);
             if (updatedSelected) setSelectedTable(updatedSelected);
 
         } catch (err) {
@@ -168,8 +167,9 @@ function Tables({ areaId, areaName }) {
             setQrUrl(result.order_url);
 
             const updated = await axios.get(`${API_BASE}/api/tables`, { params: { area_id: areaId } });
-            setTables(updated.data);
-            const updatedSelected = updated.data.find(t => t.id === selectedTable.id);
+            const data = Array.isArray(updated?.data) ? updated.data : [];
+            setTables(data);
+            const updatedSelected = data.find(t => t.id === selectedTable.id);
             if (updatedSelected) setSelectedTable(updatedSelected);
 
             setShowBuffetPopup(false);
