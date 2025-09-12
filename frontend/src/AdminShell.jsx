@@ -10,9 +10,12 @@ export default function AdminShell() {
         return () => { document.body.style.backgroundColor = ''; };
     }, [location.pathname]);
 
+    // เงื่อนไข route ที่ไม่อยากให้มี Sidebar
+    const hideSidebar = location.pathname === '/admin/orders/full';
+
     return (
         <>
-            <Sidebar />
+            {!hideSidebar && <Sidebar />}
             <Outlet />
         </>
     );
