@@ -17,7 +17,9 @@ import DragScroll from '../../../components/DragScroll';
 function TablesContent() {
     const [selectedAreaId, setSelectedAreaId] = useState(null);
     const [areas, setAreas] = useState([]);
-    const selectedArea = areas.find(area => area.id === selectedAreaId);
+    const selectedArea = Array.isArray(areas)
+        ? areas.find(area => area.id === selectedAreaId)
+        : null;
 
     useEffect(() => {
         axios.get(`${API_BASE}/api/areas`)
@@ -123,7 +125,10 @@ function Tables({ areaId, areaName }) {
 
             const updated = await axios.get(`${API_BASE}/api/tables`, { params: { area_id: areaId } });
             setTables(updated.data);
-            const updatedSelected = updated.data.find(t => t.id === selectedTable.id);
+            console.log('[tables] type:', Array.isArray(updated?.data), updated?.data);
+            const updatedSelected = Array.isArray(updated?.data)
+                ? updated.data.find(t => t.id === selectedTable.id)
+                : null;
             if (updatedSelected) setSelectedTable(updatedSelected);
 
         } catch (err) {
@@ -378,9 +383,11 @@ function Tables({ areaId, areaName }) {
                         setTables(updatedTables.data);
 
                         // 3. setSelectedTable โต๊ะปลายทาง (ค้นหาจาก table_name หรือ id ที่รับมา)
-                        const target = Array.isArray(updatedTables.data)
+                        console.log('[popup move] type:', Array.isArray(updatedTables?.data), updatedTables?.data);
+                        const target = Array.isArray(updatedTables?.data)
                             ? updatedTables.data.find(t => t.table_name === targetTableCode)
                             : null;
+                        if (target) setSelectedTable(target);
                         // ถ้าต้องการเคลียร์ให้ user เลือกโต๊ะเอง setSelectedTable(null);
                     }}
                 />
