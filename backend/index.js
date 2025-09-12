@@ -33,7 +33,7 @@ const PORT = process.env.PORT || 5000;
 const io = new Server(server, { cors: { origin: "*" } });
 
 app.use(cors({
-    origin: process.env.FRONTEND_URL,
+    origin: process.env.CORS_ORIGIN,
     credentials: true
 }));
 
