@@ -30,12 +30,17 @@ dotenv.config();
 const app = express();
 const server = http.createServer(app);
 const PORT = process.env.PORT || 5000;
-const io = new Server(server, { cors: { origin: "*" } });
+const ORIGIN = process.env.CORS_ORIGIN || 'https://pos.watcharakon.info';
 
 app.use(cors({
-    origin: process.env.CORS_ORIGIN,
+    origin: ORIGIN,
     credentials: true
 }));
+
+const io = new Server(server, {
+    cors: { origin: ORIGIN, credentials: true }
+    // ถ้าเลือกจะวาง socket ใต้ /api: ใส่ path: "/api/socket.io"
+});
 
 app.use(express.json());
 app.use(cookieParser());

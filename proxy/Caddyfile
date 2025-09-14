@@ -1,6 +1,11 @@
 {$APP_DOMAIN} {
   encode gzip
 
+  # socket.io ต้องเข้าหลังบ้าน
+  handle /socket.io* {
+    reverse_proxy app_api:5000
+  }
+
   # ไม่ strip /api และชี้ชื่อคอนเทนเนอร์จริง
   handle /api* {
     reverse_proxy app_api:5000
