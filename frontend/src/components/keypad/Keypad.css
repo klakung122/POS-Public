@@ -45,3 +45,37 @@
     background: none;
     color: rgb(68, 68, 68);
 }
+
+@media (max-height: 900px) {
+    .display {
+        font-size: 22px;
+        height: 30px;
+        margin-bottom: 10px;
+    }
+
+    .keypad {
+        grid-template-columns: repeat(3, 60px);
+    }
+
+    .keypad button {
+        width: 60px;
+        height: 60px;
+    }
+
+    .keypad-btn {
+        margin-top: 10px;
+        padding: 5px;
+    }
+}
+
+@media (max-height: 819px) {
+
+    .keypad {
+        grid-template-columns: repeat(3, 50px);
+    }
+
+    .keypad button {
+        width: 50px;
+        height: 50px;
+    }
+}

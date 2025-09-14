@@ -378,3 +378,13 @@
         height: calc(100vh - 345px);
     }
 }
+
+@media (max-height: 900px) {
+    .tablecontent .con {
+        gap: 5px;
+    }
+
+    .tablecontent .con .sub-head {
+        font-size: 20px;
+    }
+}
