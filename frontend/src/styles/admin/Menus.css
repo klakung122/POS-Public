@@ -192,8 +192,8 @@ input:checked+.slider.ch:before {
     padding: 24px;
     width: fit-content;
     min-width: 400px;
-    max-width: 90%;
-    max-height: 90%;
+    max-width: 80%;
+    max-height: 80%;
     overflow-y: auto;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
     transform: scale(0.9);
