@@ -206,27 +206,44 @@ export const uploadLogo = async (req, res) => {
     }
 };
 
+function normalizeUploadPath(raw) {
+    if (!raw) return null;
+    try {
+        // ถ้ามาเป็น absolute URL → ดึง path + query ออกมา
+        if (raw.startsWith('http://') || raw.startsWith('https://')) {
+            const u = new URL(raw);
+            return `${u.pathname}${u.search || ''}`;
+        }
+    } catch (_) { }
+    // ถ้าเป็น path อยู่แล้ว (เช่น /uploads/logo/logo.png) → ใช้เลย
+    return raw.startsWith('/') ? raw : `/${raw}`;
+}
+
+function toHttpsAbsolute(req, path) {
+    if (!path) return null;
+    // ถ้าอยู่หลัง proxy + ใช้ TLS อยู่แล้ว ก็ให้ https ตลอดไป เพื่อกัน Mixed Content
+    const host = req.get('host');
+    const base = `https://${host}`;
+    return `${base}${path}`;
+}
+
 export const getLogo = async (req, res) => {
     try {
         const [rows] = await db.query(
             "SELECT value, status FROM settings WHERE name='logo'"
         );
-        const logo = rows[0];
-        const baseUrl = `${req.protocol}://${req.get('host')}`;
+        const logo = rows?.[0];
 
-        // ถ้าไม่มีโลโก้หรือ status != 1
         if (!logo?.value || logo.status != 1) {
-            // ส่งกลับ url เป็น null และ status = 0
             return res.json({ url: null, status: 0 });
         }
 
-        // ถ้ามีโลโก้และ status = 1
-        res.json({
-            url: `${baseUrl}${logo.value}`,
-            status: logo.status
-        });
+        const path = normalizeUploadPath(logo.value);     // ทำให้เป็น /uploads/... เสมอ
+        const url = toHttpsAbsolute(req, path);          // แปลงเป็น https://<host>/uploads/...
+
+        return res.json({ url, status: Number(logo.status) || 0 });
     } catch (err) {
-        res.status(500).json({ error: 'Database error', detail: err.message });
+        return res.status(500).json({ error: 'Database error', detail: err.message });
     }
 };
 
