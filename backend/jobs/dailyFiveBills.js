@@ -6,9 +6,9 @@ import tz from 'dayjs/plugin/timezone.js'
 dayjs.extend(utc); dayjs.extend(tz)
 
 const TZ = 'Asia/Bangkok'
-const BILLS_PER_DAY = 5      // = 5 บิล/วัน
-const ITEMS_PER_BILL = 5     // = 5 เมนู/บิล
-const BILL_STATUS = 'completed' // ให้เป็นบิลจบแล้วสำหรับรีพอร์ต
+const BILLS_PER_DAY = 5
+const ITEMS_PER_BILL = 5
+const BILL_STATUS = 'completed'
 
 const q = (conn, sql, params = []) => conn.query(sql, params)
 
@@ -91,16 +91,14 @@ function calcTotals(subtotal, { vat_percent, vat_mode, service_charge_percent, r
     }
 }
 
-async function createOneBill(conn, { bkkDate, seq }) {
-    // เวลาในวันนั้นแบบสุ่ม (เพื่อให้กราฟดูเนียน)
-    const randSec = Math.floor(Math.random() * 86400)
-    const createdAtUtc = dayjs.tz(bkkDate, TZ).add(randSec, 'second').utc().format('YYYY-MM-DD HH:mm:ss')
-
+/**
+ * สร้าง bill โดยรับเวลา created/close ที่คำนวณมาจากฝั่ง caller
+ */
+async function createOneBill(conn, { bkkDate, seq, createdAtUtc, closeAtUtc }) {
     const user = await pickRandomUser(conn)
     const tbl = await pickRandomTable(conn)
-    const menus = await pickRandomMenus(conn, ITEMS_PER_BILL) // 5 เมนู
+    const menus = await pickRandomMenus(conn, ITEMS_PER_BILL)
 
-    // qty = 1 ต่อเมนู (ถ้าอยากสุ่ม 1-3 ก็เปลี่ยนตรงนี้)
     const items = menus.map(m => ({
         menu_id: m.id,
         menu_name: m.name,
@@ -118,21 +116,22 @@ async function createOneBill(conn, { bkkDate, seq }) {
     INSERT INTO bill_headers
       (bill_name, user_id, username, user_name, table_id, table_name, area_name,
        subtotal_price, vat_percent, vat_amount, vat_mode, service_charge_percent, service_charge_amount,
-       rounding_mode, rounding_amount, total_price, final_price, status, created_at)
+       rounding_mode, rounding_amount, total_price, final_price, status, created_at, close_at)
     VALUES (?,?,?,?,?,?,?,
             ?,?,?,?,?,?,
-            ?,?,?,?, ?, ?)
+            ?,?,?,?, ?, ?, ?)
   `, [
         name, user.id, user.username, user.name,
         tbl.table_id, tbl.table_name, tbl.area_name,
         totals.subtotal_price, totals.vat_percent, totals.vat_amount, totals.vat_mode,
         totals.service_charge_percent, totals.service_charge_amount,
         totals.rounding_mode, totals.rounding_amount, totals.total_price, totals.final_price,
-        BILL_STATUS, createdAtUtc
+        BILL_STATUS,
+        // created_at = UTC timestamp, close_at = UTC datetime string
+        createdAtUtc, closeAtUtc
     ])
     const billId = ins.insertId
 
-    // bill_items
     for (const it of items) {
         await q(conn, `
       INSERT INTO bill_items (bill_id, menu_id, menu_name, quantity, total_price, note)
@@ -150,10 +149,10 @@ export function scheduleDailyFiveBills() {
         try {
             await conn.beginTransaction()
 
-            const bkkToday = dayjs().tz(TZ).startOf('day')
+            const bkkToday = dayjs().tz(TZ).startOf('day').hour(9)
             const todayStr = bkkToday.format('YYYY-MM-DD')
 
-            // นับบิลที่มีอยู่ของ "วันนี้" เพื่อให้ suffix ต่อเนื่องแบบ BLLDDMMYY##
+            // นับบิลของวันนี้ (แปลง created_at จาก UTC -> BKK เพื่อให้แม่น)
             const [[cnt]] = await q(conn, `
         SELECT COUNT(*) AS bill_count
         FROM bill_headers
@@ -161,12 +160,27 @@ export function scheduleDailyFiveBills() {
       `, [todayStr])
             const start = Number(cnt.bill_count) || 0
 
+            // สร้างเวลาทีละ 1 นาที: index 0 = 00:00, 1 = 00:01, ...
             for (let i = 1; i <= BILLS_PER_DAY; i++) {
-                await createOneBill(conn, { bkkDate: bkkToday, seq: start + i })
+                const minuteIndex = start + (i - 1)
+
+                const createdAtBkk = bkkToday.add(minuteIndex, 'minute')            // Asia/Bangkok
+                const closeAtBkk = createdAtBkk.add(5, 'minute')
+
+                // เก็บลง DB เป็น UTC string ให้สอดคล้องกับการใช้งาน
+                const createdAtUtc = createdAtBkk.utc().format('YYYY-MM-DD HH:mm:ss')
+                const closeAtUtc = closeAtBkk.utc().format('YYYY-MM-DD HH:mm:ss')
+
+                await createOneBill(conn, {
+                    bkkDate: bkkToday,
+                    seq: start + i,
+                    createdAtUtc,
+                    closeAtUtc
+                })
             }
 
             await conn.commit()
-            console.log(`✅ seeded ${BILLS_PER_DAY} random bills for ${todayStr}`)
+            console.log(`✅ seeded ${BILLS_PER_DAY} bills (1-min spacing) for ${todayStr}`)
         } catch (e) {
             await conn.rollback()
             console.error('❌ daily seed bills failed:', e)
