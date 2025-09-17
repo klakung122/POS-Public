@@ -78,7 +78,11 @@ function PieChart({ dateRange }) {
         plugins: {
             legend: {
                 position: 'right',
-                labels: { font: { size: 14 } }
+                labels: {
+                    font: { size: 12 }, // ขนาดตัวอักษรเล็กลง
+                    boxWidth: 14,       // ขนาดช่องสีเล็กลง
+                    padding: 10         // ระยะห่างแต่ละรายการ
+                }
             },
             datalabels: {
                 color: "#213547",
@@ -100,7 +104,7 @@ function PieChart({ dateRange }) {
                 }
             }
         },
-        cutout: '55%' // donut look
+        cutout: '55%'
     };
 
     return (
