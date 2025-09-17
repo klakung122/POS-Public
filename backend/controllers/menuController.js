@@ -65,7 +65,7 @@ export const getMenuBuffets = async (req, res) => {
 export const getMenuStats = async (req, res) => {
     try {
         const [[{ total }]] = await db.query(
-            'SELECT COUNT(*) as total FROM menus'
+            'SELECT COUNT(*) as total FROM menus WHERE is_active = 0'
         );
         res.json({ total });
     } catch (err) {
@@ -208,27 +208,38 @@ export const getMenusByCustomer = async (req, res) => {
 
 export const toggleMenuStatus = async (req, res) => {
     const { id } = req.params;
-    const { is_active } = req.body;
+    const isActiveNum = Number(req.body.is_active);
 
-    // ตรวจสอบว่า is_active เป็น 0 หรือ 1 เท่านั้น
-    if (is_active !== 0 && is_active !== 1) {
+    if (![0, 1].includes(isActiveNum)) {
         return res.status(400).json({ error: 'ค่าของ is_active ต้องเป็น 0 หรือ 1' });
     }
 
+    const conn = await db.getConnection();
     try {
-        const [result] = await db.query(
+        await conn.beginTransaction();
+
+        const [result] = await conn.query(
             'UPDATE menus SET is_active = ? WHERE id = ?',
-            [is_active, id]
+            [isActiveNum, id]
         );
 
         if (result.affectedRows === 0) {
+            await conn.rollback();
             return res.status(404).json({ error: 'ไม่พบเมนูนี้' });
         }
 
-        res.json({ message: 'อัปเดตสถานะเรียบร้อย', id, is_active });
+        await conn.commit();
+
+        const io = req.app.get('io');
+        io.emit('menus:changed', { id: Number(id), is_active: isActiveNum });
+
+        res.json({ message: 'อัปเดตสถานะเรียบร้อย', id: Number(id), is_active: isActiveNum });
     } catch (err) {
+        await conn.rollback();
         console.error('❌ toggle is_active ล้มเหลว:', err);
         res.status(500).json({ error: 'Database error', detail: err.message });
+    } finally {
+        conn.release();
     }
 };
 

@@ -50,6 +50,17 @@ function Dashboard() {
         }
     };
 
+    // เพิ่มฟังก์ชันนี้
+    const fetchMenuStats = async () => {
+        try {
+            // หลังบ้านแก้ให้ /api/menus/stats นับ is_active = 0 อยู่แล้ว
+            const res = await axios.get(`${API_BASE}/api/menus/stats`);
+            setMenuStats(res.data || { total: 0 });
+        } catch {
+            setMenuStats({ total: 0 });
+        }
+    };
+
     const fetchBillsSummary = () => {
         axios.get(`${API_BASE}/api/bills/summary/today`)
             .then(res => {
@@ -69,15 +80,18 @@ function Dashboard() {
         fetchBillsSummary();
 
         fetchStat();
+        fetchMenuStats();
 
         socket.on("tables:stat", fetchTableStats);
         socket.on("notification:changed", fetchStat);
+        socket.on("menus:changed", fetchMenuStats);
         socket.on("bills:summary", fetchBillsSummary);
 
         return () => {
             socket.off("tables:stat", fetchTableStats);
             socket.off("notification:changed", fetchStat);
             socket.off("bills:summary", fetchBillsSummary);
+            socket.off("menus:changed", fetchMenuStats);
         };
     }, []);
 
@@ -134,7 +148,7 @@ function Dashboard() {
                         )}
                         <Box
                             title="จัดการสต๊อก"
-                            label1={`${menuStats.total} : รายการ`}
+                            label1={`${menuStats.total} : เมนูปิดใช้งาน`}
                             icon="alert"
                             onClick={() => handleBoxClick('stock')}
                             isActive={activeComponent === 'stock'}
