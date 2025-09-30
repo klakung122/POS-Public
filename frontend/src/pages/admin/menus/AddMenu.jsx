@@ -576,9 +576,8 @@ function AddMenu({ onBack, editData, defaultTranslations = {} }) {
                 )}
 
                 <label>คำอธิบาย(ถ้ามี)</label>
-                <input
-                    type="text"
-                    className="input"
+                <textarea
+                    className="textarea"
                     value={description}
                     onChange={e => {
                         setDescription(e.target.value);
@@ -594,9 +593,8 @@ function AddMenu({ onBack, editData, defaultTranslations = {} }) {
                 {multiLangMode && langs.map(lang => (
                     <div className="form-input" key={lang.code}>
                         <label>คำอธิบาย {lang.name}</label>
-                        <input
-                            className="input"
-                            type="text"
+                        <textarea
+                            className="textarea"
                             value={descTranslations[lang.code] || ''}
                             onChange={e => handleDescTranslationChange(lang.code, e.target.value)}
                         />

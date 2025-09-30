@@ -278,6 +278,18 @@ input:checked+.slider.ch:before {
     box-shadow: 0 0 0 2px rgba(0, 45, 191, 0.2);
 }
 
+.textarea {
+    min-width: 50vh;
+    min-height: 80px;
+    font-size: 16px;
+    padding: 12px 16px;
+    border: 2px solid #5b64b8;
+    border-radius: 8px;
+    transition: 0.3s ease;
+    resize: vertical;
+    /* ยืด/หดเฉพาะแนวตั้ง */
+}
+
 .input.input-error {
     border-color: #d35656;
     box-shadow: 0 0 0 2px rgba(191, 0, 0, 0.2);
