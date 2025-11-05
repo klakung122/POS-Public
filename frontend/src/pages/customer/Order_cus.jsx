@@ -163,6 +163,19 @@ function Order_cus() {
         },
     };
 
+    const noteLabelByLang = {
+        th: "หมายเหตุ",
+        en: "Note",
+        ja: "備考",
+        zh: "备注",
+        ko: "비고",
+        fr: "Remarque",
+        de: "Hinweis",
+        ru: "Примечание",
+        es: "Nota",
+        vi: "Ghi chú",
+    };
+
     return (
         <>
             {error ? (
@@ -203,7 +216,7 @@ function Order_cus() {
                                                     ))}
                                                 </div>
                                             )}
-                                            {item.note && <div className="cart-note">หมายเหตุ: {item.note}</div>}
+                                            {item.note && <div className="cart-note">{noteLabelByLang[lang]}: {item.note}</div>}
                                             <div className={
                                                 "status no-select" +
                                                 (item.status === "completed" ? " fi" : item.status === "cancelled" ? " can" : "")
