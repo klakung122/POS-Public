@@ -94,10 +94,12 @@ function Purchase() {
 
                     {svcenabled && (
                         <div className="add">
-                            <form>
+                            <form className='pur-label'>
                                 <label className='label-input'>
                                     อัตราค่าบริการ
-                                    <input type="number" className='input' value={svcPercent} onChange={handleSvcPercentChange} /> %
+                                    <div>
+                                        <input type="number" className='input' value={svcPercent} onChange={handleSvcPercentChange} /> %
+                                    </div>
                                 </label>
                             </form>
                         </div>
@@ -119,10 +121,12 @@ function Purchase() {
 
                     {vatenabled && (
                         <div className="add">
-                            <form>
+                            <form className='pur-label'>
                                 <label className='label-input'>
                                     อัตราภาษีมูลค่าเพิ่ม
-                                    <input type="number" className='input' value={vatPercent} onChange={handleVatPercentChange} /> %
+                                    <div>
+                                        <input type="number" className='input' value={vatPercent} onChange={handleVatPercentChange} /> %
+                                    </div>
                                 </label>
 
                                 <label className='radio-row no-select'>

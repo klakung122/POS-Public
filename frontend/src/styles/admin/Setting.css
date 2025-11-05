@@ -98,7 +98,7 @@
 .purchase-con {
     display: flex;
     flex-direction: column;
-    width: 60vh;
+    width: 80vh;
     gap: 20px;
 }
 
@@ -122,8 +122,19 @@
 
 .label-input {
     display: flex;
-    gap: 10px;
+    justify-content: space-between;
     align-items: center;
+}
+
+.label-input div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.pur-label {
+    width: 100%;
+    box-sizing: border-box;
 }
 
 .label-input input {
